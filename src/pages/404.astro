@@ -1,0 +1,20 @@
+---
+import Base from "../layouts/Base.astro";
+
+// Rendered on demand so routes can rewrite to it (invalid repository names).
+export const prerender = false;
+Astro.response.status = 404;
+---
+
+<Base title="Not found" description="This page does not exist." noindex>
+  <main class="mx-auto max-w-5xl px-4 pt-24 sm:px-6">
+    <p class="font-mono text-sm text-muted">404</p>
+    <h1 class="mt-2 text-3xl font-semibold tracking-tight">This page does not exist.</h1>
+    <p class="mt-4 max-w-xl text-muted">
+      Repository pages live at <code class="font-mono text-fg">instl.sh/owner/repo</code>, install scripts at
+      <code class="font-mono text-fg">instl.sh/owner/repo/linux</code>, <code class="font-mono text-fg">/macos</code> and
+      <code class="font-mono text-fg">/windows</code>.
+    </p>
+    <p class="mt-6"><a href="/" class="text-sm underline underline-offset-4 hover:text-accent">Back to the start page</a></p>
+  </main>
+</Base>

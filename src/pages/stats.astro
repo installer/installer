@@ -1,0 +1,81 @@
+---
+import DailyChart from "../components/DailyChart.astro";
+import Base from "../layouts/Base.astro";
+import { platformNames, platforms } from "../lib/instl";
+import { statsCacheControl } from "../lib/server/http";
+import { getStatsDatabase } from "../lib/server/stats";
+import { fullCount, getSiteStats, historyDays, listingThreshold, type SiteStats } from "../lib/stats";
+
+export const prerender = false;
+
+let stats: SiteStats | undefined;
+const db = getStatsDatabase();
+if (db) {
+  try {
+    stats = await getSiteStats(db);
+  } catch (error) {
+    console.error("instl: site stats failed", error);
+  }
+}
+Astro.response.headers.set("Cache-Control", statsCacheControl);
+---
+
+<Base title="Stats" description="How often instl.sh installs GitHub releases, per platform and per repository.">
+  <main class="mx-auto max-w-5xl px-4 pt-16 sm:px-6 sm:pt-20">
+    <div class="flex items-baseline justify-between">
+      <h1 class="text-3xl font-semibold tracking-tight">Stats</h1>
+      <a href="/api/stats" class="text-sm text-muted hover:text-fg">JSON</a>
+    </div>
+    <p class="mt-3 max-w-2xl text-muted">
+      Every install script that a terminal downloads counts as one install. Browsers and crawlers don't count, and nothing about the person installing is stored.
+    </p>
+
+    {
+      stats ? (
+        <>
+          <dl class="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
+            <div class="bg-bg p-4">
+              <dt class="text-sm text-muted">All installs</dt>
+              <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{fullCount(stats.total)}</dd>
+            </div>
+            {platforms.map((platform) => (
+              <div class="bg-bg p-4">
+                <dt class="text-sm text-muted">{platformNames[platform]}</dt>
+                <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{fullCount(stats.platforms[platform])}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <section class="mt-10" aria-labelledby="daily">
+            <h2 id="daily" class="mb-3 text-sm text-muted">Last {historyDays} days</h2>
+            <DailyChart daily={stats.daily} label="Daily installs" />
+          </section>
+
+          <section class="mt-16" aria-labelledby="top">
+            <h2 id="top" class="text-lg font-semibold tracking-tight">Most installed</h2>
+            {stats.top.length === 0 ? (
+              <p class="mt-3 text-muted">No repository has reached {listingThreshold} installs yet.</p>
+            ) : (
+              <ol class="mt-5 divide-y divide-border border-y border-border">
+                {stats.top.map(({ repo, count }, i) => (
+                  <li class="flex items-center gap-4 py-2.5">
+                    <span class="w-6 text-right text-sm text-subtle tabular-nums">{i + 1}</span>
+                    <a href={`/${repo}`} class="min-w-0 flex-1 truncate font-mono text-sm hover:text-accent">
+                      {repo}
+                    </a>
+                    <span class="text-sm tabular-nums">{fullCount(count)}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p class="mt-4 text-sm text-muted">
+              Repositories appear here after {listingThreshold} installs. {fullCount(stats.repositories)} repositories have been installed in total.
+            </p>
+          </section>
+        </>
+      ) : (
+        <p class="mt-10 text-muted">Install counts are not available right now. The install commands work as usual.</p>
+      )
+    }
+  </main>
+</Base>
