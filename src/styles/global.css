@@ -1,0 +1,92 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Design tokens. Monochrome with one accent: terminal green, used for marks
+ * (the prompt, step glyphs, the primary action), never for running text.
+ */
+:root {
+  --bg: #ffffff;
+  --fg: #171717;
+  --muted: #666666;
+  --subtle: #8f8f8f;
+  --border: #e5e5e5;
+  --surface: #fafafa;
+  --accent: #1a7f37;
+  --accent-fg: #ffffff;
+  --term-bg: #0a0a0a;
+  --term-fg: #ededed;
+  --term-muted: #8f8f8f;
+  --term-accent: #3fb950;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #000000;
+    --fg: #ededed;
+    --muted: #a1a1a1;
+    --subtle: #7d7d7d;
+    --border: #262626;
+    --surface: #0a0a0a;
+    --accent: #3fb950;
+    --accent-fg: #000000;
+    --term-bg: #0a0a0a;
+    --term-fg: #ededed;
+    --term-muted: #8f8f8f;
+    --term-accent: #3fb950;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #000000;
+  --fg: #ededed;
+  --muted: #a1a1a1;
+  --subtle: #7d7d7d;
+  --border: #262626;
+  --surface: #0a0a0a;
+  --accent: #3fb950;
+  --accent-fg: #000000;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-term-bg: var(--term-bg);
+  --color-term-fg: var(--term-fg);
+  --color-term-muted: var(--term-muted);
+  --color-term-accent: var(--term-accent);
+}
+
+@layer base {
+  html {
+    background: var(--bg);
+    color: var(--fg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 25%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}

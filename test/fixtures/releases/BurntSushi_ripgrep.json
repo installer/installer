@@ -1,0 +1,209 @@
+{
+  "tag_name": "16.0.0",
+  "assets": [
+    {
+      "name": "ripgrep-16.0.0-aarch64-apple-darwin.tar.gz",
+      "size": 1750703,
+      "digest": "sha256:5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-apple-darwin.tar.gz.sha256",
+      "size": 109,
+      "digest": "sha256:608bc0984b8eccd5093eebaf38ca3407a3447d829f19e0278141bc9b51c13e27",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-apple-darwin.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-pc-windows-msvc.zip",
+      "size": 1672586,
+      "digest": "sha256:3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-pc-windows-msvc.zip.sha256",
+      "size": 179,
+      "digest": "sha256:801e70e9934c83309a1071b691f75c3ef064621f761dc63e05fffe8de1ee0599",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz",
+      "size": 1857628,
+      "digest": "sha256:0b0bddcfaf42be1f3c56bf929d70defd1a2d96f2577aecbd7029a3734ddb4740",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz.sha256",
+      "size": 114,
+      "digest": "sha256:f62c308351b742af72b85ca5dfacaa357ed0e8d810f20682701d9dc09bc1e439",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz",
+      "size": 1988157,
+      "digest": "sha256:374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz.sha256",
+      "size": 115,
+      "digest": "sha256:571baa462241e23e8d73d951e423ed6b765b5e7d274092052a5fbfd60458aa9f",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-armv7-unknown-linux-gnueabihf.tar.gz",
+      "size": 1783543,
+      "digest": "sha256:34f84c03854e848fe468fef17621deb312fdc4eba793cbe2fb909f4665b4299c",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-armv7-unknown-linux-gnueabihf.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-armv7-unknown-linux-gnueabihf.tar.gz.sha256",
+      "size": 118,
+      "digest": "sha256:14b311f4c04153fb5e6766a7dbb25a14e730336bffe669e0619196caaffca4e3",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-armv7-unknown-linux-gnueabihf.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-armv7-unknown-linux-musleabi.tar.gz",
+      "size": 1789379,
+      "digest": "sha256:1819abc85943710f2b5ba7614a52e8038f1c87a00aca61afc8178d738b0cbfb1",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-armv7-unknown-linux-musleabi.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-armv7-unknown-linux-musleabi.tar.gz.sha256",
+      "size": 117,
+      "digest": "sha256:0788815970eec0bfa807d037e8859e732a8bc97a0d62b6e20d9715bd6fcbe464",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-armv7-unknown-linux-musleabi.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-armv7-unknown-linux-musleabihf.tar.gz",
+      "size": 1795334,
+      "digest": "sha256:dd89e7c118d141a39e4ff965e4d79d5e985abffdc9344bc89e86380f7c035421",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-armv7-unknown-linux-musleabihf.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-armv7-unknown-linux-musleabihf.tar.gz.sha256",
+      "size": 119,
+      "digest": "sha256:69c30d80f576dfd8c7132a0db04fafd72f59055ebfd6c882b999b6f00ae4c783",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-armv7-unknown-linux-musleabihf.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-i686-pc-windows-msvc.zip",
+      "size": 1631464,
+      "digest": "sha256:13516d80b8851949e5929b27accfa07b5df2228791f93f8422a6c7a25b7b2980",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-i686-pc-windows-msvc.zip"
+    },
+    {
+      "name": "ripgrep-16.0.0-i686-pc-windows-msvc.zip.sha256",
+      "size": 176,
+      "digest": "sha256:71bd261f2ac03d5f8b7005a4d982df2c8490db2ffeed56af97956815050a91e8",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-i686-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-i686-unknown-linux-gnu.tar.gz",
+      "size": 1916215,
+      "digest": "sha256:fee567ba05a983438bcb601cf7fd6217ce0bd274354563e9cc36e9a022ed7a37",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-i686-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-i686-unknown-linux-gnu.tar.gz.sha256",
+      "size": 111,
+      "digest": "sha256:1f138d37aaf306ab0010a91fa6791980316243b3a4022bcb9a5b20b8751dee2d",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-i686-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-riscv64gc-unknown-linux-gnu.tar.gz",
+      "size": 1907393,
+      "digest": "sha256:fb151edb904ee874346678ef5bc6985dbb042230d3e2531091d9e4dcafb68e5f",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-riscv64gc-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-riscv64gc-unknown-linux-gnu.tar.gz.sha256",
+      "size": 116,
+      "digest": "sha256:7f3f07ae39a0a0a7ee9db5cea6fddf4446eb340de791f94d92eb6ee923994ff1",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-riscv64gc-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-s390x-unknown-linux-gnu.tar.gz",
+      "size": 2257562,
+      "digest": "sha256:ef1deed920962602a1209ff6817be05e3aa46715d3eb8ff9a8fd7cf198e4240a",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-s390x-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-s390x-unknown-linux-gnu.tar.gz.sha256",
+      "size": 112,
+      "digest": "sha256:e8c7761091de737368f48527be8d0e549c3239591d4713c5362289ea14031652",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-s390x-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-apple-darwin.tar.gz",
+      "size": 1855282,
+      "digest": "sha256:aa9183b0e0bfac03c5818895ad18b75001c402d230063898abfe5a58cd413caa",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-apple-darwin.tar.gz.sha256",
+      "size": 108,
+      "digest": "sha256:b26781111e1268358c6d6b38be71ae96bdf4610b32119997c31fe2a3b335a458",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-apple-darwin.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-pc-windows-gnu.zip",
+      "size": 1858622,
+      "digest": "sha256:4167eae8ee118ac3b16e95685cdce1f2d90f4f1e30110685c15310d63cf32144",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-gnu.zip"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-pc-windows-gnu.zip.sha256",
+      "size": 177,
+      "digest": "sha256:d69852e9bc1e04da4439270ad3c82ebdda306cd118c9b11231d8fddc1ca70aee",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-gnu.zip.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+      "size": 1782487,
+      "digest": "sha256:f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-pc-windows-msvc.zip.sha256",
+      "size": 178,
+      "digest": "sha256:de3e77194ed67b6c176326f6a7ff1551918e75d9234076ae64c4eedbd95864fc",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz",
+      "size": 1970751,
+      "digest": "sha256:165451eaf35f977c0bd6cff1fb93e4fcce0ebd87e90a4b5e976507baf50f4a03",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz.sha256",
+      "size": 113,
+      "digest": "sha256:a6610e6c2ef421ae4838d97dece0a275683abe0ce8b43865500e68ffcc9005c1",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz",
+      "size": 2230229,
+      "digest": "sha256:54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz.sha256",
+      "size": 114,
+      "digest": "sha256:778449b5b0ac1eb31f6cc7748eed2e4203cf3050e1df36dbbd0190db6c769513",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "ripgrep_16.0.0-1_amd64.deb",
+      "size": 1700988,
+      "digest": "sha256:85805ba7789271983505acf690c9d9dcc53219e71cff87311e84e64cd1632939",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep_16.0.0-1_amd64.deb"
+    },
+    {
+      "name": "ripgrep_16.0.0-1_amd64.deb.sha256",
+      "size": 93,
+      "digest": "sha256:51b6287e06b351a34944f853dac80932ce46de5e587799e7819b8c3dcddd9e26",
+      "browser_download_url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep_16.0.0-1_amd64.deb.sha256"
+    }
+  ]
+}

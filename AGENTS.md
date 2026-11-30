@@ -1,0 +1,31 @@
+# installer
+
+Install script generator for GitHub releases, served at **instl.sh** (the short domain; the project is called installer). `curl -fsSL https://instl.sh/{owner}/{repo}/linux | sh` and `irm https://instl.sh/{owner}/{repo}/windows | iex` return a generated script that installs the latest release on the user's machine.
+
+The script URLs are a public contract embedded in READMEs across GitHub. A change to a script path, its query parameters, its `INSTL_*` environment variables or the legacy routes in `src/pages/api/v1/` breaks other people's installs.
+
+## Commands
+
+`task --list` shows everything. The ones every change needs:
+
+- `task dev`: Astro dev server on http://localhost:4321.
+- `task check`: typecheck, tests and `astro build`. Run it before every commit.
+- `task test:update`: refresh the script snapshots after an intended template change, then review the diff.
+
+## Stack
+
+Astro (SSR on Vercel via `@astrojs/vercel`, function region `fra1`), TypeScript strict, Tailwind CSS 4, React only for islands, Vitest, pnpm. Postgres through Drizzle ORM and postgres.js.
+
+## Architecture
+
+- `src/lib/instl/`: script generation as pure TypeScript with zero framework imports. `generateScript({ owner, repo, platform, ... })` returns the script text. Templates are real `.sh` / `.ps1` files in `src/lib/instl/templates/`. The generated scripts call the GitHub API on the user's machine; the server never calls GitHub.
+- `src/lib/stats/`: Drizzle schema, queries and `countInstall()`.
+- `src/pages/`: thin Astro routes that call those modules. Static routes win over the dynamic `[owner]/[repo]` routes; keep it that way when adding pages.
+
+## Rules
+
+- Generated scripts run on other people's work machines. The Unix script is POSIX `sh` (it must also run under `bash`, `dash` and busybox `ash`) and passes `shellcheck -s sh`; the Windows script runs on Windows PowerShell 5.1 and PowerShell 7. Never require sudo or admin rights.
+- Install counting runs in `waitUntil` after the response is built. A database error never changes the script response.
+- Store only `owner/repo` (lowercased), platform, day and a count. No IPs, no user agents.
+- Postgres sits behind PgBouncer in transaction mode: keep `prepare: false` and a small pool. `DATABASE_URL` (pooled) is the only connection source at runtime; migrations use `DATABASE_URL_UNPOOLED`. Load both with `mjw secrets run instl-database-url instl-database-url-unpooled -- <command>`.
+- Brand name in prose is "installer". On users' machines the identifier is `instl`: `INSTL_*` env vars, `instl` directories, the `# added by instl.sh` rc marker.

@@ -1,0 +1,257 @@
+{
+  "tag_name": "0.13.10",
+  "assets": [
+    {
+      "name": "dist-manifest.json",
+      "size": 48491,
+      "digest": "sha256:e1e83dcd7eedcfc94aed8dd5154fc011ba5ea53c2dcbc12abb5913eb4751f879",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/dist-manifest.json"
+    },
+    {
+      "name": "sha256.sum",
+      "size": 1901,
+      "digest": "sha256:598bba2ef7d3da5b09dbf824720ac59ad95d8ccb3e683e31cb2eb3c0eba3c7f2",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/sha256.sum"
+    },
+    {
+      "name": "source.tar.gz",
+      "size": 9092284,
+      "digest": "sha256:c74718c9167796fbb82956637e4b162303b3e10d275c3056276c6143dab713fa",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/source.tar.gz"
+    },
+    {
+      "name": "source.tar.gz.sha256",
+      "size": 81,
+      "digest": "sha256:31fcbfd9ae9d97aa6ca15cbb65b6319ffa4edd742f0cef5796ea95e60f60050f",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/source.tar.gz.sha256"
+    },
+    {
+      "name": "uv-aarch64-apple-darwin.tar.gz",
+      "size": 14700626,
+      "digest": "sha256:e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "uv-aarch64-apple-darwin.tar.gz.sha256",
+      "size": 97,
+      "digest": "sha256:9bad7a272d7d8e410098ab506ef936df1caab1774921fcb3cb83d01bf8836eaa",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-apple-darwin.tar.gz.sha256"
+    },
+    {
+      "name": "uv-aarch64-pc-windows-msvc.zip",
+      "size": 15841571,
+      "digest": "sha256:f223bcd3fa010174ffeeb885cc1d5334bb81388640c65baa5b8b42b47017337e",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "uv-aarch64-pc-windows-msvc.zip.sha256",
+      "size": 97,
+      "digest": "sha256:418ffdaa7d4a4464ca7902bc30759124e92516fe50eda4ffc4dc83636a42abab",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "uv-aarch64-unknown-linux-gnu.tar.gz",
+      "size": 16275135,
+      "digest": "sha256:14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "uv-aarch64-unknown-linux-gnu.tar.gz.sha256",
+      "size": 102,
+      "digest": "sha256:76c097d940546f5a8a66f073a6e67f328847defe989b38c90e0fd68d91ab4d67",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "uv-aarch64-unknown-linux-musl.tar.gz",
+      "size": 17347393,
+      "digest": "sha256:68174084fe40b6300361c5b2038066120dc62c92920c22a0f31f6fc74b066b57",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "uv-aarch64-unknown-linux-musl.tar.gz.sha256",
+      "size": 103,
+      "digest": "sha256:58eadab37d853424ccb8d36c23e8b06b3a8006e57d34a53c4af7735a9fc1d382",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "uv-arm-unknown-linux-musleabihf.tar.gz",
+      "size": 18028659,
+      "digest": "sha256:804708f73ca25cbb63ec63fe645b7eaa84b5abf05c2035191434e4417d2cc38e",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-arm-unknown-linux-musleabihf.tar.gz"
+    },
+    {
+      "name": "uv-arm-unknown-linux-musleabihf.tar.gz.sha256",
+      "size": 105,
+      "digest": "sha256:285fed2dae1cb40785a9b8ca8fd678a10283288c661f9d42ff2e69aa48100fbc",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-arm-unknown-linux-musleabihf.tar.gz.sha256"
+    },
+    {
+      "name": "uv-armv7-unknown-linux-gnueabihf.tar.gz",
+      "size": 17500925,
+      "digest": "sha256:ab7a68a76962f7403fe66418c4a005e0b17d822518f7fea9d3c1bd036e8f530f",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-armv7-unknown-linux-gnueabihf.tar.gz"
+    },
+    {
+      "name": "uv-armv7-unknown-linux-gnueabihf.tar.gz.sha256",
+      "size": 106,
+      "digest": "sha256:77abf5d8ad69b394c14c23b7f0e4f0dc431ad780975886877adec5cf05e32936",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-armv7-unknown-linux-gnueabihf.tar.gz.sha256"
+    },
+    {
+      "name": "uv-armv7-unknown-linux-musleabihf.tar.gz",
+      "size": 17460249,
+      "digest": "sha256:f6980b09607379c9974241da2ae11bde7960010d2f9b7a21099fae67ffbad30a",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-armv7-unknown-linux-musleabihf.tar.gz"
+    },
+    {
+      "name": "uv-armv7-unknown-linux-musleabihf.tar.gz.sha256",
+      "size": 107,
+      "digest": "sha256:30e4e0a6afb68afab7313fb17f05d1ee1f648988c468b82e1c94d9a783d9fc00",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-armv7-unknown-linux-musleabihf.tar.gz.sha256"
+    },
+    {
+      "name": "uv-i686-pc-windows-msvc.zip",
+      "size": 16384844,
+      "digest": "sha256:ea400c4d77a201e300b986387d83a65b26080bd5154b90e339de73395b08ce84",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-i686-pc-windows-msvc.zip"
+    },
+    {
+      "name": "uv-i686-pc-windows-msvc.zip.sha256",
+      "size": 94,
+      "digest": "sha256:d14398db87b7d4353f1d75ec5604ab5821aa9fcfe266eec396df278cb9839c51",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-i686-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "uv-i686-unknown-linux-gnu.tar.gz",
+      "size": 18443515,
+      "digest": "sha256:621ae75ab65facd2c6eec13b73173f726a0aa1ddc8133b4047d1423a6c33e55c",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-i686-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "uv-i686-unknown-linux-gnu.tar.gz.sha256",
+      "size": 99,
+      "digest": "sha256:c3500c9895b03a1f4ee4a3ab29d12862f671e5dfbe47d68b8042d5b58a81b7b2",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-i686-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "uv-i686-unknown-linux-musl.tar.gz",
+      "size": 17865842,
+      "digest": "sha256:f33b8e6753bc873e047fe58e48edddd42cca82d528648810031dd4b0b44c3170",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-i686-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "uv-i686-unknown-linux-musl.tar.gz.sha256",
+      "size": 100,
+      "digest": "sha256:11a47a8b980cb8867c7a4763aefb6139eace5b8eb7bd891152be31ab5518e97b",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-i686-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "uv-installer.ps1",
+      "size": 23293,
+      "digest": "sha256:5b8e12d392c80cd6ccf0f758b71fa82fe6f5e0dead5871dc94e96afc44876269",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-installer.ps1"
+    },
+    {
+      "name": "uv-installer.sh",
+      "size": 71308,
+      "digest": "sha256:51781aafe6950cc659f79873e1bdca55fbb9da6e0ef650bf98093a0f0aaaf453",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-installer.sh"
+    },
+    {
+      "name": "uv-powerpc64le-unknown-linux-gnu.tar.gz",
+      "size": 19703511,
+      "digest": "sha256:4173e6edf7630a655497969dad32cf7788f6a7b4f0d8d51b654650ea0b16ddb1",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-powerpc64le-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "uv-powerpc64le-unknown-linux-gnu.tar.gz.sha256",
+      "size": 106,
+      "digest": "sha256:d3b28cd3d1221c8fa45a5a2be4ac3b7ac0f39f31ba52c85348dfe1ffd6066119",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-powerpc64le-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "uv-riscv64gc-unknown-linux-gnu.tar.gz",
+      "size": 18024224,
+      "digest": "sha256:cad2291ff12d9adee6673be5c5389eecf86d2a92d8d227826fbfe66462aebe5c",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-riscv64gc-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "uv-riscv64gc-unknown-linux-gnu.tar.gz.sha256",
+      "size": 104,
+      "digest": "sha256:4e8b2e63786e78d0ecacb50e9a1868287d6cc7b43018f15db4f24426e1cc3c26",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-riscv64gc-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "uv-riscv64gc-unknown-linux-musl.tar.gz",
+      "size": 17971205,
+      "digest": "sha256:1f177435625d0e56aafb565f8ffbabb18fa3cf76364f57eec4cc1d606f51df35",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-riscv64gc-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "uv-riscv64gc-unknown-linux-musl.tar.gz.sha256",
+      "size": 105,
+      "digest": "sha256:cb6f7838e15aa3d408734b8d16704b2c09c654cbc2b2259a7d8547257c6260e9",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-riscv64gc-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "uv-s390x-unknown-linux-gnu.tar.gz",
+      "size": 19664705,
+      "digest": "sha256:175449a8d5dca11f3f964afe712c63f0db966da0ea7ecf500b6cb7913c9f1b23",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-s390x-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "uv-s390x-unknown-linux-gnu.tar.gz.sha256",
+      "size": 100,
+      "digest": "sha256:2d2c6ec1e7601c6f5324b0385874f3fe9173174fc19fa272558f603d4fca607e",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-s390x-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "uv-x86_64-apple-darwin.tar.gz",
+      "size": 17489953,
+      "digest": "sha256:153e03197588204c04fc4c81cc4bafbfa4280222a385e4ee36a87aeec0ae63b4",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "uv-x86_64-apple-darwin.tar.gz.sha256",
+      "size": 96,
+      "digest": "sha256:241b28aded14afd5144637d74c139592b60732f1ce7cf8b279da74ad6f1c35c7",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-apple-darwin.tar.gz.sha256"
+    },
+    {
+      "name": "uv-x86_64-pc-windows-msvc.zip",
+      "size": 15641577,
+      "digest": "sha256:297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "uv-x86_64-pc-windows-msvc.zip.sha256",
+      "size": 96,
+      "digest": "sha256:0c3d92175b34a3e5aefd565c166712b12431576e8be8abe1b9ce0f4aaeb89a36",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "uv-x86_64-unknown-linux-gnu.tar.gz",
+      "size": 17113138,
+      "digest": "sha256:bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "uv-x86_64-unknown-linux-gnu.tar.gz.sha256",
+      "size": 101,
+      "digest": "sha256:00e644a6812c0c7f5156403e84266178fa14473eee841daeb773ce40a8322eb0",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "uv-x86_64-unknown-linux-musl.tar.gz",
+      "size": 18964884,
+      "digest": "sha256:5597970380083a340b7983af05a84824b4db1c62b7059c796935b7fd6dc95fd2",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "uv-x86_64-unknown-linux-musl.tar.gz.sha256",
+      "size": 102,
+      "digest": "sha256:004b1cf19dd5f99e677ebaf2446a855775688b378c45c96ebde014b1ba9fd384",
+      "browser_download_url": "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-musl.tar.gz.sha256"
+    }
+  ]
+}

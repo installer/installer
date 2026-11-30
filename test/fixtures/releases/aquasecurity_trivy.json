@@ -1,0 +1,287 @@
+{
+  "tag_name": "v0.76.2",
+  "assets": [
+    {
+      "name": "bom.json",
+      "size": 743689,
+      "digest": "sha256:6714c5a3c07a3c4050f930e0a11e1d5d8e053c1db871c488e333e60726d70f16",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/bom.json"
+    },
+    {
+      "name": "trivy_0.76.2_checksums.txt",
+      "size": 2121,
+      "digest": "sha256:802e4ac1418ed967cd3c4b901f4f71ca00b7363ede67778665a22d9f13f58c83",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_checksums.txt"
+    },
+    {
+      "name": "trivy_0.76.2_checksums.txt.sigstore.json",
+      "size": 10131,
+      "digest": "sha256:cad63baf28b8234abfc4388ead21a555c524b3358ecc4f9eff60e8fd0fc7d870",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_checksums.txt.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_FreeBSD-64bit.tar.gz",
+      "size": 52531455,
+      "digest": "sha256:e5628bf9b843e18910e0d1f7a92bf6b323737f844af51793f94696c98bb8e18a",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_FreeBSD-64bit.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_FreeBSD-64bit.tar.gz.sigstore.json",
+      "size": 10235,
+      "digest": "sha256:0f6e834c0fed087f36e1438b126fc66e3514ae7043a274ffb5408308a7d4101d",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_FreeBSD-64bit.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-32bit.deb",
+      "size": 48229158,
+      "digest": "sha256:85ea8123fb34620a6679e3e617f72eacf4de8faf0e30cb701d1f409a79db82ed",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-32bit.deb"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-32bit.deb.sigstore.json",
+      "size": 10219,
+      "digest": "sha256:249bcb76e3eba524b26460567ed9ebead3a7a8348d37ada5da1545a2a3846ec5",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-32bit.deb.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-32bit.rpm",
+      "size": 48200675,
+      "digest": "sha256:710630bc5ee0252e16d64d7dfe2239edafe6db15630b06b26efb2dad9872b975",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-32bit.rpm"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-32bit.rpm.sigstore.json",
+      "size": 10379,
+      "digest": "sha256:4987d05a142d9c2515a7f254ffc6ffb7dab83c0b67c5377e5fc35dbffc7a6f18",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-32bit.rpm.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-32bit.tar.gz",
+      "size": 48233384,
+      "digest": "sha256:650ff1f35e4f32e8dedcca87800986d42b6cd3c04e842f6da448ff62bfd10830",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-32bit.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-32bit.tar.gz.sigstore.json",
+      "size": 10239,
+      "digest": "sha256:4937e7599b3a4dd8ed08061d0143bdd2d48fc2e81f4401d13837808b819f1992",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-32bit.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-64bit.deb",
+      "size": 52708528,
+      "digest": "sha256:7edaf64c8a2a0ae02137f776c6e56adf285fc36ec76b045274afdc462f20f092",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.deb"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-64bit.deb.sigstore.json",
+      "size": 10283,
+      "digest": "sha256:2e411554539ef23ebf38a555a4733f2af8b4214f615b04098b321cc2f2eb09f1",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.deb.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-64bit.rpm",
+      "size": 52673934,
+      "digest": "sha256:0adb8681adba00c6207fcfa2066464837b46075bf26ace33f6026fe14f583c1c",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.rpm"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-64bit.rpm.sigstore.json",
+      "size": 10243,
+      "digest": "sha256:5cbf41e5e52e9c5394488826cb21bd4bc009c7665c1156a3ba0a24999ee6cf19",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.rpm.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-64bit.tar.gz",
+      "size": 52714130,
+      "digest": "sha256:bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-64bit.tar.gz.sigstore.json",
+      "size": 10335,
+      "digest": "sha256:cb12a2b2801d871e1ee08720c3f22546fd40df818314769d9ea80707a31decb3",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM.deb",
+      "size": 48896352,
+      "digest": "sha256:b67b2b6d86ca2810dc2568596d68ecd12f6721f755f1a64f40bf2f61e6af0b32",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM.deb"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM.deb.sigstore.json",
+      "size": 10431,
+      "digest": "sha256:b3a30e6013785375451e50dc6a23344d1e7ac6f87c002a95c858465915806779",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM.deb.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM.rpm",
+      "size": 48775429,
+      "digest": "sha256:b1ba29cce13fa374d9997e707bc12260fe93b2da6cf3f440d60f4156d95074ca",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM.rpm"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM.rpm.sigstore.json",
+      "size": 10239,
+      "digest": "sha256:719cacd27098f0130d52110b8f770b11337107f522efed525e2be2b4c97a864a",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM.rpm.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM.tar.gz",
+      "size": 48901896,
+      "digest": "sha256:d02eef09f9855334cfcc89f705e191ee1d9cc56d624a216f32769a3c1b23372a",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM.tar.gz.sigstore.json",
+      "size": 10187,
+      "digest": "sha256:d8d02c8739ddb3a92733beb049ada3b90a5e9612edefc81e88556f81bff0c60b",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM64.deb",
+      "size": 47435576,
+      "digest": "sha256:0c576cd78352a2084435d393ea31565a3637cc129dd052c422f1e72fd678ee76",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM64.deb"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM64.deb.sigstore.json",
+      "size": 10235,
+      "digest": "sha256:c887a0bd02eb51228fc40bd70b48f282b20eeedaa880d0c7509e095b1fb1bbee",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM64.deb.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM64.rpm",
+      "size": 47294244,
+      "digest": "sha256:4c7a2a588aba2bf84cfd2a5839cd232fdc5dec9b2e58d8ab4bbaa0fa26b39af9",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM64.rpm"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM64.rpm.sigstore.json",
+      "size": 10287,
+      "digest": "sha256:014910f8189b57e7d9bd5dbb8e1186a5a49573b74f9d15aa472d7e27488f88f9",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM64.rpm.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM64.tar.gz",
+      "size": 47437311,
+      "digest": "sha256:ab9d51f86e6a5fb936f605faff6b593ac51bc378fff4d3e8b9d58358b9c367c3",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM64.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-ARM64.tar.gz.sigstore.json",
+      "size": 10323,
+      "digest": "sha256:eecd4c042e47d339c5a4268440502180475016a4a1812ae00ddaa41a25526aab",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-ARM64.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-PPC64LE.deb",
+      "size": 46921910,
+      "digest": "sha256:99db45dc3cbf71e2bb192e48e6bbfd15fe2d253b34efa12d95f83a6767a935c8",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-PPC64LE.deb"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-PPC64LE.deb.sigstore.json",
+      "size": 10283,
+      "digest": "sha256:700947f44c19feb265921f6f0a27d30344705434c26b40c6a5789732070d21e9",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-PPC64LE.deb.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-PPC64LE.rpm",
+      "size": 46772110,
+      "digest": "sha256:7876d4f2c8d4d523bb94a4b0f752ef310cc558f65512f9924fc2bfd95eaacead",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-PPC64LE.rpm"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-PPC64LE.rpm.sigstore.json",
+      "size": 10223,
+      "digest": "sha256:2259311e0d560cc86fa7dc95e79271ebf4cf2a3ae07ae78b16d9eb28ae750bfb",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-PPC64LE.rpm.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-PPC64LE.tar.gz",
+      "size": 46920651,
+      "digest": "sha256:b58d03e22d2ff06adb005cb6b43b1355ec31a9e79626e80cb522ba43a42d32f5",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-PPC64LE.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-PPC64LE.tar.gz.sigstore.json",
+      "size": 10331,
+      "digest": "sha256:3851407a870ef6553ea9aab6c2cbaafc7c3bf5b1215fa90d5446ec2d155e6ea2",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-PPC64LE.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-s390x.deb",
+      "size": 50302364,
+      "digest": "sha256:c2bd30f595766b76ee33924c762617ac53ce0e66ea2abc238ab77eb02f2479f7",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-s390x.deb"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-s390x.deb.sigstore.json",
+      "size": 10279,
+      "digest": "sha256:e7816ba8641923b5ae4a0214f4a8e5399c0d596feec73746c9ba4b003dc72954",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-s390x.deb.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-s390x.rpm",
+      "size": 50219234,
+      "digest": "sha256:56269f10f83714faf569f206463d6f7229e619b7262d5c489823b7d1c5857616",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-s390x.rpm"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-s390x.rpm.sigstore.json",
+      "size": 10243,
+      "digest": "sha256:0447a8e7e90ec7f160d44e1d4f59e30a4d5b851fa09c3da1d256a09112841636",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-s390x.rpm.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-s390x.tar.gz",
+      "size": 50307780,
+      "digest": "sha256:091ca48dddb0e1faca4c5150f5d0e898bb02f8c17328ccb771f87a0fd9f58c15",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-s390x.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_Linux-s390x.tar.gz.sigstore.json",
+      "size": 10123,
+      "digest": "sha256:d473d5364329bbe7059d0f2dfa654072ac73e2a72fd4ee7a806bbb0d38918aa6",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-s390x.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_macOS-64bit.tar.gz",
+      "size": 53795834,
+      "digest": "sha256:e08bb9ea449ecf66c6bfb03cbb8697c503ff33d35fc585c9747e3eaeb7ed4c7b",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_macOS-64bit.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_macOS-64bit.tar.gz.sigstore.json",
+      "size": 10127,
+      "digest": "sha256:0f890206eb70fc15d4d3b7a1789162446e707ceef3cb21b1b5e8e42be599cc65",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_macOS-64bit.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_macOS-ARM64.tar.gz",
+      "size": 49840394,
+      "digest": "sha256:ae7ea358326960406b703c77b2ac490190797d80b306b5b50c2a27221da0a5b8",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_macOS-ARM64.tar.gz"
+    },
+    {
+      "name": "trivy_0.76.2_macOS-ARM64.tar.gz.sigstore.json",
+      "size": 10415,
+      "digest": "sha256:82014df63f12ffe65bf49c6fd844d7fe39efa7e7abdc12bfe1f5a69682a56747",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_macOS-ARM64.tar.gz.sigstore.json"
+    },
+    {
+      "name": "trivy_0.76.2_windows-64bit.zip",
+      "size": 53905616,
+      "digest": "sha256:691f737a7e5566a673c3a74dab9160552ec32101e953b659e5c77443d16dddb6",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_windows-64bit.zip"
+    },
+    {
+      "name": "trivy_0.76.2_windows-64bit.zip.sigstore.json",
+      "size": 10191,
+      "digest": "sha256:1971d5fcf0cb1664d741fd6668d57b7291dcfd3c270b1c84d4b299e88b03aba4",
+      "browser_download_url": "https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_windows-64bit.zip.sigstore.json"
+    }
+  ]
+}

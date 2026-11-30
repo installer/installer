@@ -1,0 +1,38 @@
+---
+import Base from "../layouts/Base.astro";
+
+const commands = [
+  { platform: "Linux", command: "curl -fsSL https://instl.sh/installer/demo/linux | sh" },
+  { platform: "macOS", command: "curl -fsSL https://instl.sh/installer/demo/macos | sh" },
+  { platform: "Windows", command: "irm https://instl.sh/installer/demo/windows | iex" },
+];
+---
+
+<Base title="installer" description="One command installs the latest release of any GitHub project on Linux, macOS and Windows. No setup for maintainers, no admin rights for users.">
+  <main class="mx-auto max-w-5xl px-4 pt-20 sm:px-6 sm:pt-28">
+    <h1 class="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
+      Install any GitHub release with one command.
+    </h1>
+    <p class="mt-5 max-w-xl text-lg text-pretty text-muted">
+      instl.sh generates an install script for every GitHub repository. It picks the right file for the machine, verifies its checksum and puts the
+      command on your PATH. Maintainers set up nothing.
+    </p>
+
+    <dl class="mt-12 max-w-2xl divide-y divide-border rounded-lg border border-border">
+      {
+        commands.map(({ platform, command }) => (
+          <div class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
+            <dt class="w-20 shrink-0 text-sm text-muted">{platform}</dt>
+            <dd class="min-w-0 overflow-x-auto font-mono text-sm whitespace-nowrap">
+              <span class="text-accent select-none">$ </span>
+              {command}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <p class="mt-4 text-sm text-muted">
+      Replace <code class="font-mono text-fg">installer/demo</code> with any public repository that publishes release files.
+    </p>
+  </main>
+</Base>

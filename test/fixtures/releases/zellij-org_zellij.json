@@ -1,0 +1,209 @@
+{
+  "tag_name": "v0.46.1",
+  "assets": [
+    {
+      "name": "zellij-aarch64-apple-darwin.sha256sum",
+      "size": 109,
+      "digest": "sha256:b20e103e6020c1d051fb0bb74d187c401eb51df2835503717a5c54a9c939828a",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-aarch64-apple-darwin.sha256sum"
+    },
+    {
+      "name": "zellij-aarch64-apple-darwin.tar.gz",
+      "size": 34443047,
+      "digest": "sha256:97ace8e179b98576debd963870424cf208e1ef4fc9bd6180e3c73ff1d798087d",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "zellij-aarch64-unknown-linux-gnu.sha256sum",
+      "size": 114,
+      "digest": "sha256:51ddaf8100a937bb835c4c4b69ff175dd7021b21ace8b1988c816135cd32b418",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-aarch64-unknown-linux-gnu.sha256sum"
+    },
+    {
+      "name": "zellij-aarch64-unknown-linux-gnu.tar.gz",
+      "size": 38150091,
+      "digest": "sha256:f2ff1bc9dddda79d7c019dfb17f95b3c8a180b1fb2011ee339c6882711ae9bbd",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "zellij-aarch64-unknown-linux-musl.sha256sum",
+      "size": 115,
+      "digest": "sha256:89662553fbb55665096538088a2b2574b361d1916d516a6de0db3f0f0538e8eb",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-aarch64-unknown-linux-musl.sha256sum"
+    },
+    {
+      "name": "zellij-aarch64-unknown-linux-musl.tar.gz",
+      "size": 35760072,
+      "digest": "sha256:5371af1eae34a22da0fdc0a2d4c4bff648e3e75345adb341f14d93d678487c5c",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-aarch64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "zellij-desktop-files.sha256sum",
+      "size": 94,
+      "digest": "sha256:41866fd3b62dce40f806f6ca409dde1fd0cd03965cf3ed3e84d051c9610fd4e1",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-desktop-files.sha256sum"
+    },
+    {
+      "name": "zellij-desktop-files.tar.gz",
+      "size": 103010,
+      "digest": "sha256:3651904bb63ca58f2f365daa0fd1196965728156414d33d8a8057069a9b71c12",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-desktop-files.tar.gz"
+    },
+    {
+      "name": "zellij-no-web-aarch64-apple-darwin.sha256sum",
+      "size": 109,
+      "digest": "sha256:8ec6c350899365d0144c89ff5c5675724785207e1cfe003ed6e69fc84d909d61",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-aarch64-apple-darwin.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-aarch64-apple-darwin.tar.gz",
+      "size": 31593980,
+      "digest": "sha256:c7180855182bfed0b25757bc4e63d9957f2988ae41685dc3ba0ffa6289d7128d",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "zellij-no-web-aarch64-unknown-linux-gnu.sha256sum",
+      "size": 114,
+      "digest": "sha256:8945e1a11e846e142a87d61a0b3e8539b6307805f672a20999d34bbc57fe2b11",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-aarch64-unknown-linux-gnu.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-aarch64-unknown-linux-gnu.tar.gz",
+      "size": 35265720,
+      "digest": "sha256:39b501854478d35ddee9fa7ad89cd7453fd404f902dbe37369a21812ad7aa401",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "zellij-no-web-aarch64-unknown-linux-musl.sha256sum",
+      "size": 115,
+      "digest": "sha256:d86905daa8008d5ccc03d7a72188c36586264796c6c8eba728f5593a6dbb5470",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-aarch64-unknown-linux-musl.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-aarch64-unknown-linux-musl.tar.gz",
+      "size": 32925765,
+      "digest": "sha256:c0d303cc8a8af1ac3ffb41be5b96fecdb7658ac0131ea03902039bcc4a0fc7cd",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-aarch64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "zellij-no-web-x86_64-apple-darwin.sha256sum",
+      "size": 108,
+      "digest": "sha256:1eaec48d67fc31492aeefea6801e33843c0f1b30e9f05e827e6014ce4bd496ea",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-apple-darwin.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-x86_64-apple-darwin.tar.gz",
+      "size": 32323324,
+      "digest": "sha256:8d84eed1413f04a5950310df365ec53c121c412a5a29745a4c81d8710b12418c",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "zellij-no-web-x86_64-pc-windows-msvc-installer.msi",
+      "size": 30285824,
+      "digest": "sha256:bfea7c98aa16c610d45dad5eb602b66dbca19ac88cd291174e96c93793cb94bf",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-pc-windows-msvc-installer.msi"
+    },
+    {
+      "name": "zellij-no-web-x86_64-pc-windows-msvc-installer.sha256sum",
+      "size": 118,
+      "digest": "sha256:16ced4d729c60ffee53df1d3293efe164432af9c0256fa57c844434f3858126c",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-pc-windows-msvc-installer.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-x86_64-pc-windows-msvc.sha256sum",
+      "size": 195,
+      "digest": "sha256:2b19de2af5aec758192c78e60a16b1b7298fef4921cabd4853426fd818b07dc9",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-pc-windows-msvc.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-x86_64-pc-windows-msvc.zip",
+      "size": 34440148,
+      "digest": "sha256:80a61e0b1cfbc51751a44d9b23d9c7f0ad917826dfe808a073b85df92b8a4473",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "zellij-no-web-x86_64-unknown-linux-gnu.sha256sum",
+      "size": 113,
+      "digest": "sha256:dbd2a19e52acb25c5ae17f6fc66cf13584f1d9742e0bde97dff80120e7eda705",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-unknown-linux-gnu.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-x86_64-unknown-linux-gnu.tar.gz",
+      "size": 36154675,
+      "digest": "sha256:bff10cefe29799113a9ca5fbd55ccbf5b428224f8e6208a55ad8418a9dfdd229",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "zellij-no-web-x86_64-unknown-linux-musl.sha256sum",
+      "size": 114,
+      "digest": "sha256:948c06b7fe6fb3855773b354fd81ab24ace49ff94b3b92d744feff33cd4d7417",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-unknown-linux-musl.sha256sum"
+    },
+    {
+      "name": "zellij-no-web-x86_64-unknown-linux-musl.tar.gz",
+      "size": 33778975,
+      "digest": "sha256:f3819946d8fd129b46c68890413168bf3abe13f797e620627d7d569b7565f0bf",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-no-web-x86_64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "zellij-x86_64-apple-darwin.sha256sum",
+      "size": 108,
+      "digest": "sha256:4e1f5270ad8ab4691dbd63becc97389f03772478ac6d749062746872670b7d48",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-apple-darwin.sha256sum"
+    },
+    {
+      "name": "zellij-x86_64-apple-darwin.tar.gz",
+      "size": 35387333,
+      "digest": "sha256:39230d4f8306643c6051e76884bb5b1f038e0d41291862da62c9b1830c9a1504",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "zellij-x86_64-pc-windows-msvc-installer.msi",
+      "size": 32755712,
+      "digest": "sha256:7daaee8364a6da0be0baef4245130a83f7390e8850dc10a966b1e047b6175160",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-pc-windows-msvc-installer.msi"
+    },
+    {
+      "name": "zellij-x86_64-pc-windows-msvc-installer.sha256sum",
+      "size": 111,
+      "digest": "sha256:d889cd10d183c08132bbcc48cb0a467c6fe5f2e92ae8a672359b4b587c645e6a",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-pc-windows-msvc-installer.sha256sum"
+    },
+    {
+      "name": "zellij-x86_64-pc-windows-msvc.sha256sum",
+      "size": 195,
+      "digest": "sha256:cf933ffeb1058e6da82a8392587948872186d38b3f39f954b3058774dc77b7cf",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-pc-windows-msvc.sha256sum"
+    },
+    {
+      "name": "zellij-x86_64-pc-windows-msvc.zip",
+      "size": 37445466,
+      "digest": "sha256:a2fe1b52ba8cd08d75a3a7ee8b9ecf66d8a8bbaf65ed6096a506f65a69a2c77b",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "zellij-x86_64-unknown-linux-gnu.sha256sum",
+      "size": 113,
+      "digest": "sha256:b10ed1a23e2c6f5ba839891aabc9c7612c6d0ccbcad73613ceeb0c04091e760c",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-unknown-linux-gnu.sha256sum"
+    },
+    {
+      "name": "zellij-x86_64-unknown-linux-gnu.tar.gz",
+      "size": 39237903,
+      "digest": "sha256:5bbfb977f383b78e9c3cc9342511f9a84d05f2283fb53f158737dcea2d59e2a6",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "zellij-x86_64-unknown-linux-musl.sha256sum",
+      "size": 114,
+      "digest": "sha256:075538e854dd4486227db51b66d6ab16617a44a58c6cfd92fc0ac773954463be",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-unknown-linux-musl.sha256sum"
+    },
+    {
+      "name": "zellij-x86_64-unknown-linux-musl.tar.gz",
+      "size": 36852971,
+      "digest": "sha256:1633211357c236053b51d1ae6415c23f7ff71aaae8e087315e499ceca1b17fa4",
+      "browser_download_url": "https://github.com/zellij-org/zellij/releases/download/v0.46.1/zellij-x86_64-unknown-linux-musl.tar.gz"
+    }
+  ]
+}
