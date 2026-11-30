@@ -1,0 +1,152 @@
+import { and, countDistinct, desc, eq, gte, sum } from "drizzle-orm";
+import { platforms, type Platform } from "../instl";
+import type { StatsDatabase } from "./client";
+import { installs } from "./schema";
+
+export type PlatformCounts = Record<Platform, number>;
+
+export interface DailyCount {
+  /** UTC date, YYYY-MM-DD. */
+  day: string;
+  count: number;
+}
+
+export interface RepoTotal {
+  /** Lowercased "owner/repo". */
+  repo: string;
+  count: number;
+}
+
+export interface SiteStats {
+  total: number;
+  platforms: PlatformCounts;
+  repositories: number;
+  top: RepoTotal[];
+  daily: DailyCount[];
+}
+
+export interface RepoStats {
+  repo: string;
+  total: number;
+  platforms: PlatformCounts;
+  daily: DailyCount[];
+}
+
+/**
+ * Repositories need this many installs to appear in public listings (the
+ * top list and the sitemap). Anyone can request a script for any name, so
+ * the threshold keeps typos and spam out of them.
+ */
+export const listingThreshold = 10;
+
+/** Days covered by the daily series. */
+export const historyDays = 90;
+
+function emptyPlatforms(): PlatformCounts {
+  return Object.fromEntries(platforms.map((platform) => [platform, 0])) as PlatformCounts;
+}
+
+function toPlatformCounts(rows: { platform: string; count: string | number | null }[]): PlatformCounts {
+  const result = emptyPlatforms();
+  for (const row of rows) {
+    if ((platforms as readonly string[]).includes(row.platform)) {
+      result[row.platform as Platform] += Number(row.count ?? 0);
+    }
+  }
+  return result;
+}
+
+/** UTC date `days - 1` days before `today`, so the window includes today. */
+export function windowStart(days: number, today = new Date()): string {
+  const start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - (days - 1)));
+  return start.toISOString().slice(0, 10);
+}
+
+/** Fills missing days with zero, oldest first, ending today. */
+export function fillDays(rows: { day: string; count: string | number | null }[], days: number, today = new Date()): DailyCount[] {
+  const byDay = new Map(rows.map((row) => [row.day, Number(row.count ?? 0)]));
+  const start = new Date(`${windowStart(days, today)}T00:00:00Z`);
+  return Array.from({ length: days }, (_, i) => {
+    const day = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
+    return { day, count: byDay.get(day) ?? 0 };
+  });
+}
+
+export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = new Date() } = {}): Promise<SiteStats> {
+  const since = windowStart(historyDays, today);
+  const repoTotal = sum(installs.count).mapWith(Number);
+  const [platformRows, repoCount, topRows, dailyRows] = await Promise.all([
+    db.select({ platform: installs.platform, count: sum(installs.count) }).from(installs).groupBy(installs.platform),
+    db.select({ value: countDistinct(installs.repo) }).from(installs),
+    db
+      .select({ repo: installs.repo, count: repoTotal })
+      .from(installs)
+      .groupBy(installs.repo)
+      .having(gte(sum(installs.count), listingThreshold))
+      .orderBy(desc(repoTotal), installs.repo)
+      .limit(topLimit),
+    db
+      .select({ day: installs.day, count: sum(installs.count) })
+      .from(installs)
+      .where(gte(installs.day, since))
+      .groupBy(installs.day),
+  ]);
+  const platformCounts = toPlatformCounts(platformRows);
+  return {
+    total: Object.values(platformCounts).reduce((a, b) => a + b, 0),
+    platforms: platformCounts,
+    repositories: repoCount[0]?.value ?? 0,
+    top: topRows.map((row) => ({ repo: row.repo, count: row.count })),
+    daily: fillDays(dailyRows, historyDays, today),
+  };
+}
+
+export async function getTotal(db: StatsDatabase): Promise<number> {
+  const [row] = await db.select({ value: sum(installs.count).mapWith(Number) }).from(installs);
+  return row?.value ?? 0;
+}
+
+export async function getRepoStats(db: StatsDatabase, owner: string, repo: string, { today = new Date() } = {}): Promise<RepoStats> {
+  const slug = `${owner}/${repo}`.toLowerCase();
+  const since = windowStart(historyDays, today);
+  const [platformRows, dailyRows] = await Promise.all([
+    db
+      .select({ platform: installs.platform, count: sum(installs.count) })
+      .from(installs)
+      .where(eq(installs.repo, slug))
+      .groupBy(installs.platform),
+    db
+      .select({ day: installs.day, count: sum(installs.count) })
+      .from(installs)
+      .where(and(eq(installs.repo, slug), gte(installs.day, since)))
+      .groupBy(installs.day),
+  ]);
+  const platformCounts = toPlatformCounts(platformRows);
+  return {
+    repo: slug,
+    total: Object.values(platformCounts).reduce((a, b) => a + b, 0),
+    platforms: platformCounts,
+    daily: fillDays(dailyRows, historyDays, today),
+  };
+}
+
+/** Repositories for the sitemap: every one past the listing threshold. */
+export async function getListedRepos(db: StatsDatabase): Promise<string[]> {
+  const rows = await db
+    .select({ repo: installs.repo })
+    .from(installs)
+    .groupBy(installs.repo)
+    .having(gte(sum(installs.count), listingThreshold))
+    .orderBy(installs.repo);
+  return rows.map((row) => row.repo);
+}
+
+/** Totals per "owner/repo/platform" key, the shape of the legacy /api/v1/stats. */
+export async function getLegacyStats(db: StatsDatabase): Promise<Record<string, number>> {
+  const rows = await db
+    .select({ repo: installs.repo, platform: installs.platform, count: sum(installs.count).mapWith(Number) })
+    .from(installs)
+    .groupBy(installs.repo, installs.platform)
+    .orderBy(installs.repo, installs.platform);
+  return Object.fromEntries(rows.map((row) => [`${row.repo}/${row.platform}`, row.count]));
+}

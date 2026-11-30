@@ -12,3 +12,4 @@ export {
   type RawScriptRequest,
   type ScriptRequest,
 } from "./request";
+export { commandsFor, platformNames, type PlatformCommand } from "./commands";

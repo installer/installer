@@ -1,0 +1,119 @@
+---
+import type { DailyCount } from "../lib/stats";
+
+interface Props {
+  daily: DailyCount[];
+  /** Accessible name of the chart, such as "Daily installs of installer/demo". */
+  label: string;
+}
+
+const { daily, label } = Astro.props;
+
+const width = 900;
+const height = 160;
+const top = 8;
+const bottom = 22;
+const plot = height - top - bottom;
+const slot = width / daily.length;
+const gap = 2;
+const barWidth = Math.min(24, slot - gap);
+const max = Math.max(...daily.map((d) => d.count), 0);
+
+// Round the scale up to a clean number so the top gridline carries a label.
+function niceMax(value: number): number {
+  if (value <= 4) return 4;
+  const magnitude = 10 ** Math.floor(Math.log10(value));
+  const steps = [1, 2, 2.5, 5, 10];
+  for (const step of steps) {
+    if (step * magnitude >= value) return step * magnitude;
+  }
+  return 10 * magnitude;
+}
+
+const scaleMax = niceMax(max);
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+const formatDay = (day: string) => dateFormat.format(new Date(`${day}T00:00:00Z`));
+const total = daily.reduce((sum, d) => sum + d.count, 0);
+const first = daily[0];
+const last = daily.at(-1);
+
+// A bar with a 4px rounded top and a square base on the baseline.
+function barPath(x: number, h: number): string {
+  const baseline = top + plot;
+  const r = Math.min(4, h, barWidth / 2);
+  const y = baseline - h;
+  return `M${x},${baseline}V${y + r}Q${x},${y} ${x + r},${y}H${x + barWidth - r}Q${x + barWidth},${y} ${x + barWidth},${y + r}V${baseline}Z`;
+}
+---
+
+<figure class="daily-chart relative" data-chart>
+  <svg viewBox={`0 0 ${width} ${height}`} class="h-auto w-full overflow-visible" role="img" aria-label={`${label}: ${total.toLocaleString("en-US")} installs in the last ${daily.length} days`}>
+    <line x1="0" x2={width} y1={top} y2={top} class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
+    <line x1="0" x2={width} y1={top + plot / 2} y2={top + plot / 2} class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
+    <line x1="0" x2={width} y1={top + plot} y2={top + plot} class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
+    {
+      daily.map((d, i) => {
+        const h = d.count === 0 ? 0 : Math.max(2, (d.count / scaleMax) * plot);
+        const x = i * slot + (slot - barWidth) / 2;
+        return (
+          <g class="bar" data-day={formatDay(d.day)} data-count={d.count.toLocaleString("en-US")}>
+            <title>{`${formatDay(d.day)}: ${d.count.toLocaleString("en-US")} installs`}</title>
+            <rect x={i * slot} y={top} width={slot} height={plot} fill="transparent" />
+            {h > 0 && <path d={barPath(x, h)} class="fill-accent" />}
+          </g>
+        );
+      })
+    }
+  </svg>
+  <div class="mt-1 flex justify-between text-xs text-muted tabular-nums" aria-hidden="true">
+    <span>{first && formatDay(first.day)}</span>
+    <span>{last && formatDay(last.day)}</span>
+  </div>
+  <div class="pointer-events-none absolute top-0 right-0 text-xs text-muted tabular-nums" aria-hidden="true">
+    {scaleMax.toLocaleString("en-US")}
+  </div>
+  <div
+    class="tooltip pointer-events-none absolute z-10 hidden -translate-x-1/2 rounded-md border border-border bg-bg px-2.5 py-1.5 text-xs whitespace-nowrap shadow-sm"
+    data-tooltip
+    aria-hidden="true"
+  >
+  </div>
+  <table class="sr-only">
+    <caption>{label}</caption>
+    <thead><tr><th scope="col">Date</th><th scope="col">Installs</th></tr></thead>
+    <tbody>{daily.map((d) => <tr><td>{d.day}</td><td>{d.count}</td></tr>)}</tbody>
+  </table>
+</figure>
+
+<style>
+  .bar:hover path {
+    opacity: 0.8;
+  }
+</style>
+
+<script>
+  // Hover tooltip: date and count of the bar under the pointer.
+  for (const chart of document.querySelectorAll<HTMLElement>("[data-chart]")) {
+    const tooltip = chart.querySelector<HTMLElement>("[data-tooltip]");
+    const svg = chart.querySelector("svg");
+    if (!tooltip || !svg) continue;
+    for (const bar of chart.querySelectorAll<SVGGElement>(".bar")) {
+      bar.addEventListener("pointerenter", () => {
+        const box = bar.getBoundingClientRect();
+        const frame = chart.getBoundingClientRect();
+        tooltip.textContent = "";
+        const count = document.createElement("span");
+        count.className = "font-medium text-fg";
+        count.textContent = `${bar.dataset.count} installs`;
+        const day = document.createElement("span");
+        day.className = "ml-2 text-muted";
+        day.textContent = bar.dataset.day ?? "";
+        tooltip.append(count, day);
+        tooltip.style.left = `${Math.min(Math.max(box.left - frame.left + box.width / 2, 60), frame.width - 60)}px`;
+        tooltip.style.top = "-34px";
+        tooltip.classList.remove("hidden");
+      });
+    }
+    svg.addEventListener("pointerleave", () => tooltip.classList.add("hidden"));
+  }
+</script>

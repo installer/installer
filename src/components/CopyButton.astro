@@ -1,0 +1,42 @@
+---
+interface Props {
+  text: string;
+  label?: string;
+}
+
+const { text, label = "Copy" } = Astro.props;
+---
+
+<button
+  type="button"
+  class="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface hover:text-fg"
+  data-copy={text}
+  aria-label={label}
+  title={label}
+>
+  <svg class="copy-icon size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5"></rect>
+    <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5"></path>
+  </svg>
+  <svg class="check-icon hidden size-4 text-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <path d="M3 8.5l3 3 7-7"></path>
+  </svg>
+</button>
+
+<script>
+  document.addEventListener("click", async (event) => {
+    const button = (event.target as Element | null)?.closest<HTMLButtonElement>("button[data-copy]");
+    if (!button) return;
+    await navigator.clipboard.writeText(button.dataset.copy ?? "");
+    const copy = button.querySelector(".copy-icon");
+    const check = button.querySelector(".check-icon");
+    copy?.classList.add("hidden");
+    check?.classList.remove("hidden");
+    button.setAttribute("aria-label", "Copied");
+    window.setTimeout(() => {
+      copy?.classList.remove("hidden");
+      check?.classList.add("hidden");
+      button.setAttribute("aria-label", "Copy");
+    }, 1500);
+  });
+</script>
