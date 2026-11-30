@@ -1,0 +1,173 @@
+{
+  "tag_name": "v0.75.0",
+  "assets": [
+    {
+      "name": "fzf-0.75.0-android_arm64.tar.gz",
+      "size": 2172983,
+      "digest": "sha256:f979312bfa45cbb5ba2ecf6b40337aa4634e4ba2d2a975e36ca5be2f2c4c6f2b",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-android_arm64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-darwin_amd64.tar.gz",
+      "size": 2364718,
+      "digest": "sha256:8fa67fa874468b8e73ecad2df82cc110026f45d10605128aaac6b191262d2844",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-darwin_amd64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-darwin_arm64.tar.gz",
+      "size": 2157108,
+      "digest": "sha256:1e76698eb481436e42119bea6aa6e2bd9552ff090789d769c286e3c3a4e0ded6",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-darwin_arm64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-freebsd_amd64.tar.gz",
+      "size": 2264325,
+      "digest": "sha256:cc7166ea773d1e7570b056dba8fd8d1bc1e039834a3cd1aa16a274dcd3362a76",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-freebsd_amd64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_amd64.tar.gz",
+      "size": 2294235,
+      "digest": "sha256:0d6640f83582d991cf429754baad64b07e3a4e439a6019670f4b91da1314141c",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_amd64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_arm64.tar.gz",
+      "size": 2080077,
+      "digest": "sha256:bd0717badb6a5620387e014bb94209aac4d9eab6ab77b5348eabb0833aeb4d59",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_arm64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_armv5.tar.gz",
+      "size": 2166920,
+      "digest": "sha256:25eddcf479eaf93927d0d43991489918ec9be00a5faddd6e8ecf3131bfa33b84",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_armv5.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_armv6.tar.gz",
+      "size": 2158856,
+      "digest": "sha256:c678e12bf06c9c6dca5652f19610a6c929744af28c0d83f17951d0df5b047eb2",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_armv6.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_armv7.tar.gz",
+      "size": 2154352,
+      "digest": "sha256:761d87f9a8f8a69646959e0b1c047e123f8e358259d138c7ea9ad5c5d544bc17",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_armv7.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_loong64.tar.gz",
+      "size": 2191665,
+      "digest": "sha256:33778240321e7957b1d8f7b10e592902aaca1ff10f89f4ca90c1b1dc989397e1",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_loong64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_ppc64le.tar.gz",
+      "size": 2113069,
+      "digest": "sha256:c76b9d92be502b196dffa2a62b4fa844f3821df7dcb35b228f00b25009353add",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_ppc64le.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_riscv64.tar.gz",
+      "size": 2153420,
+      "digest": "sha256:b4881a9c4feef7bfafcca3014b29717b4776499d6d626b2b729581800f949897",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_riscv64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-linux_s390x.tar.gz",
+      "size": 2201151,
+      "digest": "sha256:9e7f5d1c49da8bcfd95925bd78b2a25ce1ab20c61e86474ad50c44c696479386",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-linux_s390x.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-openbsd_amd64.tar.gz",
+      "size": 2259830,
+      "digest": "sha256:fd05ed240e5821a9269533ae0a6e48683b40bf648af0ebea3aba07e43e387fb0",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-openbsd_amd64.tar.gz"
+    },
+    {
+      "name": "fzf-0.75.0-windows_amd64.msi",
+      "size": 2121728,
+      "digest": "sha256:74f958a79763fd1ffaf27986294aa8eb2e16780c3978e1e4b9d7fac80272ca9d",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-windows_amd64.msi"
+    },
+    {
+      "name": "fzf-0.75.0-windows_amd64.zip",
+      "size": 2546105,
+      "digest": "sha256:e3fb809d48094bea7f9f4df03b2fea33ae6e28a6cd32fdad9970cd79e1103901",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-windows_amd64.zip"
+    },
+    {
+      "name": "fzf-0.75.0-windows_arm64.msi",
+      "size": 1925120,
+      "digest": "sha256:3deb443f0136352e84b3f3e67692a3f6dc5c27d641423106ef7e5da8c2abdbe2",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-windows_arm64.msi"
+    },
+    {
+      "name": "fzf-0.75.0-windows_arm64.zip",
+      "size": 2294775,
+      "digest": "sha256:56c9465827208bdfb7b8dfee56fdd6a7e5932ff0341a659350a908da885ebdca",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf-0.75.0-windows_arm64.zip"
+    },
+    {
+      "name": "fzf_0.75.0_amd64.deb",
+      "size": 2323990,
+      "digest": "sha256:0a784e98a0d6311ea36b558117640fd267f160364022732de17cd18cde728121",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_amd64.deb"
+    },
+    {
+      "name": "fzf_0.75.0_arm64.deb",
+      "size": 2109612,
+      "digest": "sha256:6c5caa80e3d09cf9a030dc58310f94c42a885900e5a1e99c9d6bacff77360902",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_arm64.deb"
+    },
+    {
+      "name": "fzf_0.75.0_armv5.deb",
+      "size": 2194716,
+      "digest": "sha256:f26c2146a2de37794bed468f9be6267cb066047fb62cad4cb61e71e28444edcf",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_armv5.deb"
+    },
+    {
+      "name": "fzf_0.75.0_armv6.deb",
+      "size": 2187052,
+      "digest": "sha256:adcdc2008f3e7e354d246ac3123ddd01d2ba4c4dd61fc5e14761a1c507faa791",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_armv6.deb"
+    },
+    {
+      "name": "fzf_0.75.0_armv7.deb",
+      "size": 2182596,
+      "digest": "sha256:72859611dfa3bb0012f35fe5f9d309aa53828874243f3aef89392f2946f06995",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_armv7.deb"
+    },
+    {
+      "name": "fzf_0.75.0_checksums.txt",
+      "size": 2527,
+      "digest": "sha256:7ac865fdb2d656f32641b4cc3f5c3b75a5afaa20e4a1c3b704df7d71dd2e0470",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_checksums.txt"
+    },
+    {
+      "name": "fzf_0.75.0_loong64.deb",
+      "size": 2221334,
+      "digest": "sha256:395d47a5bd67708f39bb1eb129411efd57b5833f5bc2054b75a563bb28e8b1a6",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_loong64.deb"
+    },
+    {
+      "name": "fzf_0.75.0_ppc64le.deb",
+      "size": 2141090,
+      "digest": "sha256:8de928029c1d3a66a98150d63c75cead95dfd61ff7807127fafef3b575a515f8",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_ppc64le.deb"
+    },
+    {
+      "name": "fzf_0.75.0_riscv64.deb",
+      "size": 2181938,
+      "digest": "sha256:0b02f6eb0f2c58edd486e0a28e0214d1eed5c015d851bdaacbf3cdc956c0e128",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_riscv64.deb"
+    },
+    {
+      "name": "fzf_0.75.0_s390x.deb",
+      "size": 2229946,
+      "digest": "sha256:6f65a58ead7336ecbc899944adf77b25b868df7804adad72b1c28b2f19b7f5d2",
+      "browser_download_url": "https://github.com/junegunn/fzf/releases/download/v0.75.0/fzf_0.75.0_s390x.deb"
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+#!/bin/sh
+#
+# instl.sh uninstaller for github.com/installer/demo
+#
+#   curl -fsSL https://instl.sh/installer/demo/linux/uninstall | sh
+#
+# Removes what the matching installer put on this machine.
+# This script was generated for this repository; read it before you run it.
+# Docs: https://instl.sh/docs
+# Source: https://github.com/installer/installer
+
+[ -n "${ZSH_VERSION:-}" ] && emulate sh
+set -eu
+
+INSTL_ORIGIN='https://instl.sh'
+INSTL_OWNER='installer'
+INSTL_REPO='demo'
+INSTL_SLUG='installer/demo'
+INSTL_VERSION="${INSTL_VERSION:-}"
+INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
+
+# Terminal output. Everything goes to stderr so stdout stays free for callers.
+# Colors use the 16 standard ANSI colors, so the terminal theme decides the
+# actual shades: green is the accent, yellow and red mark warnings and errors. NO_COLOR and FORCE_COLOR follow no-color.org and
+# force-color.org; glyphs fall back to ASCII outside UTF-8 locales.
+
+ui_init() {
+	ui_color=0
+	if [ -n "${NO_COLOR:-}" ]; then
+		ui_color=0
+	elif [ -n "${FORCE_COLOR:-}" ] && [ "${FORCE_COLOR}" != "0" ]; then
+		ui_color=1
+	elif [ -t 2 ] && [ "${TERM:-dumb}" != "dumb" ]; then
+		ui_color=1
+	fi
+
+	if [ "$ui_color" = 1 ]; then
+		esc=$(printf '\033')
+		c_reset="${esc}[0m"
+		c_bold="${esc}[1m"
+		c_dim="${esc}[2m"
+		c_red="${esc}[31m"
+		c_green="${esc}[32m"
+		c_yellow="${esc}[33m"
+		c_clear_line="$(printf '\r')${esc}[2K"
+	else
+		c_reset=""
+		c_bold=""
+		c_dim=""
+		c_red=""
+		c_green=""
+		c_yellow=""
+		c_clear_line=""
+	fi
+
+	# shellcheck disable=SC2034 # Not every script uses every glyph.
+	case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+		*UTF-8* | *utf-8* | *UTF8* | *utf8*)
+			g_head="◆"
+			g_step="◇"
+			g_wait="◒"
+			g_bar="│"
+			g_end="└"
+			g_warn="▲"
+			g_error="■"
+			g_dot="·"
+			g_arrow="→"
+			;;
+		*)
+			g_head="*"
+			g_step="o"
+			g_wait="~"
+			g_bar="|"
+			g_end="'-"
+			g_warn="!"
+			g_error="x"
+			g_dot="-"
+			g_arrow="->"
+			;;
+	esac
+	ui_waiting=0
+}
+
+ui_print() {
+	ui_settle
+	printf '%s\n' "$1" >&2
+}
+
+# Removes a pending "working on it" line before the next line replaces it.
+ui_settle() {
+	if [ "$ui_waiting" = 1 ]; then
+		printf '%s' "$c_clear_line" >&2
+		ui_waiting=0
+	fi
+}
+
+ui_header() {
+	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}instl.sh${c_reset} ${c_dim}${g_dot}${c_reset} $1"
+	ui_bar
+}
+
+ui_bar() {
+	ui_print "${c_dim}${g_bar}${c_reset}"
+}
+
+# A finished step: ui_step <label> <value>
+ui_step() {
+	ui_settle
+	printf '%s  %-11s %s\n' "${c_green}${g_step}${c_reset}" "$1" "$2" >&2
+}
+
+# A step in progress. Only shown on color terminals, where the next line can
+# overwrite it.
+ui_wait() {
+	if [ -n "$c_clear_line" ]; then
+		ui_settle
+		printf '%s  %s' "${c_green}${g_wait}${c_reset}" "${c_dim}$1${c_reset}" >&2
+		ui_waiting=1
+	fi
+}
+
+# A detail line in the gutter.
+ui_note() {
+	ui_print "${c_dim}${g_bar}${c_reset}  $1"
+}
+
+# Diagnostics, shown with INSTL_VERBOSE=1 or the /verbose script URL.
+ui_debug() {
+	if [ "$INSTL_VERBOSE" = 1 ]; then
+		ui_print "${c_dim}${g_bar}  ${g_dot} $1${c_reset}"
+	fi
+}
+
+ui_warn() {
+	ui_print "${c_yellow}${g_warn}${c_reset}  $1"
+}
+
+ui_end() {
+	ui_print "${c_dim}${g_end}${c_reset}  $1"
+}
+
+# Prints an error with optional detail lines and exits.
+die() {
+	ui_print "${c_red}${g_error}${c_reset}  ${c_bold}$1${c_reset}"
+	shift
+	for ui_line in "$@"; do
+		ui_note "$ui_line"
+	done
+	if [ "${instl_changed:-0}" = 1 ]; then
+		ui_end "${c_red}Stopped after a partial change${c_reset}"
+	else
+		ui_end "${c_dim}Nothing was changed${c_reset}"
+	fi
+	exit 1
+}
+
+# Value styling helpers.
+em() {
+	printf '%s' "${c_green}$1${c_reset}"
+}
+
+dim() {
+	printf '%s' "${c_dim}$1${c_reset}"
+}
+
+code() {
+	printf '%s' "${c_bold}$1${c_reset}"
+}
+
+# Replaces a leading $HOME with ~ for display.
+tilde() {
+	case "$1" in
+		"$HOME") printf '~' ;;
+		"$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
+		*) printf '%s' "$1" ;;
+	esac
+}
+
+human_size() {
+	awk -v b="${1:-0}" 'BEGIN {
+		if (b !~ /^[0-9]+$/ || b == 0) exit
+		split("B KB MB GB", u, " ")
+		i = 1
+		while (b >= 1000 && i < 4) { b /= 1000; i++ }
+		printf(i == 1 ? "%d %s" : "%.1f %s", b, u[i])
+	}'
+}
+
+# Host detection: OS, CPU, C library, available tools and install locations.
+
+have() {
+	command -v "$1" >/dev/null 2>&1
+}
+
+detect_host() {
+	host_os_name=$(uname -s)
+	case "$host_os_name" in
+		Linux) host_os=linux ;;
+		Darwin) host_os=darwin ;;
+		FreeBSD) host_os=freebsd ;;
+		NetBSD) host_os=netbsd ;;
+		OpenBSD) host_os=openbsd ;;
+		MINGW* | MSYS* | CYGWIN*)
+			die "This shell runs on Windows" \
+				"Install from PowerShell instead:" \
+				"$(code "irm $INSTL_ORIGIN/$INSTL_OWNER/$INSTL_REPO/windows | iex")"
+			;;
+		*) die "Unsupported operating system: $host_os_name" ;;
+	esac
+
+	host_arch_name=$(uname -m)
+	case "$host_arch_name" in
+		x86_64 | amd64) host_arch=x86_64 ;;
+		aarch64 | arm64) host_arch=arm64 ;;
+		armv7* | armv8l) host_arch=armv7 ;;
+		armv6*) host_arch=armv6 ;;
+		armv5*) host_arch=armv5 ;;
+		i386 | i486 | i586 | i686 | x86) host_arch=i386 ;;
+		riscv64) host_arch=riscv64 ;;
+		ppc64le) host_arch=ppc64le ;;
+		ppc64) host_arch=ppc64 ;;
+		s390x) host_arch=s390x ;;
+		loongarch64) host_arch=loong64 ;;
+		*) host_arch=$host_arch_name ;;
+	esac
+
+	# An x86_64 shell under Rosetta still runs on Apple silicon.
+	if [ "$host_os" = darwin ] && [ "$host_arch" = x86_64 ] &&
+		[ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
+		host_arch=arm64
+	fi
+
+	# A 32-bit userland on a 64-bit kernel needs 32-bit binaries.
+	if [ "$host_os" = linux ] && [ "$(getconf LONG_BIT 2>/dev/null || true)" = 32 ]; then
+		case "$host_arch" in
+			x86_64) host_arch=i386 ;;
+			arm64) host_arch=armv7 ;;
+		esac
+	fi
+
+	host_libc=""
+	if [ "$host_os" = linux ]; then
+		host_libc=gnu
+		if ls /lib/ld-musl-* >/dev/null 2>&1 || { ldd --version 2>&1 || true; } | grep -qi musl; then
+			host_libc=musl
+		fi
+	fi
+
+	# Some projects ship separate builds for x86_64 CPUs without AVX2.
+	host_avx2=1
+	if [ "$host_arch" = x86_64 ]; then
+		case "$host_os" in
+			linux) grep -q avx2 /proc/cpuinfo 2>/dev/null || host_avx2=0 ;;
+			darwin) sysctl -n machdep.cpu.leaf7_features 2>/dev/null | grep -qi avx2 || host_avx2=0 ;;
+		esac
+	fi
+
+	ui_debug "uname: $host_os_name $host_arch_name -> os=$host_os arch=$host_arch libc=${host_libc:-none} avx2=$host_avx2"
+}
+
+detect_tools() {
+	if have curl; then
+		http_tool=curl
+	elif have wget; then
+		http_tool=wget
+	else
+		die "Neither curl nor wget is installed" "Install one of them and run the command again."
+	fi
+	have tar || die "tar is not installed" "Install tar and run the command again."
+	have mktemp || die "mktemp is not installed"
+
+	have_unzip=0
+	if have unzip || have bsdtar || have python3; then
+		have_unzip=1
+	elif have busybox && busybox unzip >/dev/null 2>&1; then
+		have_unzip=1
+	fi
+	have_xz=0
+	have xz && have_xz=1
+	have_bzip2=0
+	have bzip2 && have_bzip2=1
+	have_zstd=0
+	have zstd && have_zstd=1
+
+	sha256_tool=""
+	if have sha256sum; then
+		sha256_tool=sha256sum
+	elif have shasum; then
+		sha256_tool=shasum
+	elif have openssl; then
+		sha256_tool=openssl
+	fi
+
+	ui_debug "tools: http=$http_tool unzip=$have_unzip xz=$have_xz bzip2=$have_bzip2 zstd=$have_zstd sha256=${sha256_tool:-none}"
+}
+
+# Install locations. INSTL_HOME holds one directory per installed repo,
+# INSTL_BIN_DIR the command links. Root installs go system-wide.
+resolve_paths() {
+	if [ "$(id -u)" = 0 ]; then
+		default_home=/usr/local/lib/instl
+		default_bin=/usr/local/bin
+	else
+		[ -n "${HOME:-}" ] || die "HOME is not set"
+		default_home="${XDG_DATA_HOME:-$HOME/.local/share}/instl"
+		default_bin="$HOME/.local/bin"
+	fi
+	instl_home="${INSTL_HOME:-$default_home}"
+	bin_dir="${INSTL_BIN_DIR:-$default_bin}"
+	case "$instl_home" in /*) ;; *) die "INSTL_HOME must be an absolute path: $instl_home" ;; esac
+	case "$bin_dir" in /*) ;; *) die "INSTL_BIN_DIR must be an absolute path: $bin_dir" ;; esac
+
+	app_dir="$instl_home/$INSTL_SLUG"
+	receipt="$app_dir/.instl-receipt"
+	# Where the previous generation of instl.sh installed this repo.
+	legacy_dir="${HOME:-/nonexistent}/.local/bin/.instl/$INSTL_REPO"
+
+	ui_debug "paths: home=$instl_home bin=$bin_dir app=$app_dir"
+}
+
+make_temp_dir() {
+	tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t instl)
+	trap 'rm -rf "$tmp_dir"' EXIT
+	trap 'rm -rf "$tmp_dir"; exit 130' INT
+	trap 'rm -rf "$tmp_dir"; exit 143' TERM
+	ui_debug "temp: $tmp_dir"
+}
+
+# Reads a value from a receipt file: receipt_get <file> <key>
+receipt_get() {
+	[ -f "$1" ] || return 0
+	sed -n "s/^$2=//p" "$1" | head -n 1
+}
+
+# Uninstall flow: removes the command links, the app directory and anything
+# the previous generation of instl.sh left behind. PATH lines stay, since
+# other installs share the same bin directory.
+
+main() {
+	ui_init
+	ui_header "${c_bold}$INSTL_OWNER/$INSTL_REPO${c_reset} $(dim uninstall)"
+	resolve_paths
+
+	removed=0
+	if [ -f "$receipt" ]; then
+		receipt_bin=$(receipt_get "$receipt" bin_dir)
+		[ -n "$receipt_bin" ] || receipt_bin=$bin_dir
+		sed -n 's/^command=//p' "$receipt" >"$receipt.commands"
+		while IFS= read -r name; do
+			target="$receipt_bin/$name"
+			[ -L "$target" ] || continue
+			case "$(readlink "$target")" in
+				"$app_dir"/*)
+					rm -f "$target"
+					instl_changed=1
+					ui_step "Removed" "$(tilde "$target")"
+					;;
+			esac
+		done <"$receipt.commands"
+	fi
+
+	if [ -d "$app_dir" ]; then
+		version=$(receipt_get "$receipt" version)
+		rm -rf "$app_dir"
+		instl_changed=1
+		rmdir "$(dirname "$app_dir")" 2>/dev/null || true
+		ui_step "Removed" "$(tilde "$app_dir")${version:+ $(dim "$g_dot $version")}"
+		removed=1
+	fi
+
+	if [ -d "$legacy_dir" ]; then
+		for link in "$HOME/.local/bin"/*; do
+			[ -L "$link" ] || continue
+			case "$(readlink "$link")" in
+				"$legacy_dir"/*)
+					rm -f "$link"
+					ui_step "Removed" "$(tilde "$link")"
+					;;
+			esac
+		done
+		rm -rf "$legacy_dir"
+		rmdir "$HOME/.local/bin/.instl" 2>/dev/null || true
+		ui_step "Removed" "$(tilde "$legacy_dir")"
+		removed=1
+	fi
+
+	ui_bar
+	if [ "$removed" = 1 ]; then
+		ui_end "Done. Lines marked $(code "# added by instl.sh") in your shell configuration stay, other installs use them"
+	else
+		ui_end "$INSTL_OWNER/$INSTL_REPO is not installed in $(tilde "$instl_home")"
+	fi
+}
+
+main "$@"

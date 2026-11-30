@@ -1,0 +1,161 @@
+{
+  "tag_name": "v0.171.0",
+  "assets": [
+    {
+      "name": "hugo_0.171.0_checksums.txt",
+      "size": 2555,
+      "digest": "sha256:9b1f3338c1021f27ce98352717430eff706acce30e2ac50bf8a8172ac7d08e33",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_checksums.txt"
+    },
+    {
+      "name": "hugo_0.171.0_darwin-universal.pkg",
+      "size": 41468806,
+      "digest": "sha256:432d5077cbc728e003b0b129aa4b36dc5ed6d1dff5649701ffaac2ba474e869a",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_darwin-universal.pkg"
+    },
+    {
+      "name": "hugo_0.171.0_dragonfly-amd64.tar.gz",
+      "size": 21299456,
+      "digest": "sha256:a739b157e99885c9326788c1e87879a0c1927b1f96a9c5f0c5452b680cbef85a",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_dragonfly-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_freebsd-amd64.tar.gz",
+      "size": 21310885,
+      "digest": "sha256:3fd10e498ce25c66fdccb7d995be70073aaa0dd7e13ff64c17b11fbdf1603b18",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_freebsd-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_Linux-64bit.tar.gz",
+      "size": 21361510,
+      "digest": "sha256:1529ee0f88812ade2f8b3dbea82f5947e39af2e95e1d68b2c184deb066180150",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_Linux-64bit.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_linux-amd64.deb",
+      "size": 22255806,
+      "digest": "sha256:6b1413e87fb2fbb482f172546f7adf869ee5701a736249b01d5d95da4243453a",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_linux-amd64.deb"
+    },
+    {
+      "name": "hugo_0.171.0_linux-amd64.tar.gz",
+      "size": 21361510,
+      "digest": "sha256:1529ee0f88812ade2f8b3dbea82f5947e39af2e95e1d68b2c184deb066180150",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_linux-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_linux-arm.tar.gz",
+      "size": 19916942,
+      "digest": "sha256:23e9eb22658a0ca434526e18fb635ebfee7eac1d92f7da3117f6760fad2df3cb",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_linux-arm.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_linux-arm64.deb",
+      "size": 20513456,
+      "digest": "sha256:f7f5562f3b45ca304dad0cca730e4f4cc0d7fef7a104ade3014c6a2cc05188b8",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_linux-arm64.deb"
+    },
+    {
+      "name": "hugo_0.171.0_linux-arm64.tar.gz",
+      "size": 19711051,
+      "digest": "sha256:73721007354eb6f56ea8945d48b7b9020c29f2a61436d24913dfd93cdd896741",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_linux-arm64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_netbsd-amd64.tar.gz",
+      "size": 21295393,
+      "digest": "sha256:144fea2c43a7ce76e607daac9a111f2f09771e5c3e2369ffeac7390824f7aff5",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_netbsd-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_openbsd-amd64.tar.gz",
+      "size": 21314428,
+      "digest": "sha256:3c28177960ee50d08a04c18968a3761ed715d0726fc00c66ad30346efa63091c",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_openbsd-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_solaris-amd64.tar.gz",
+      "size": 21316323,
+      "digest": "sha256:1b11fd63140e40d2ba99e71def8d4707703235677c05bc8bceb27e8ba03dbdaf",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_solaris-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_0.171.0_windows-amd64.zip",
+      "size": 22648226,
+      "digest": "sha256:dfb3ce650476a9dd310f3a0a46af48e57842c7f19460bf2d5d17e023fe12b21f",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_windows-amd64.zip"
+    },
+    {
+      "name": "hugo_0.171.0_windows-arm64.zip",
+      "size": 20756372,
+      "digest": "sha256:2c7ba970cf14179e7c78396a1a0fa3de0dd1cb8d24747f4b14fce076e24ab7ca",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_0.171.0_windows-arm64.zip"
+    },
+    {
+      "name": "hugo_extended_0.171.0_Linux-64bit.tar.gz",
+      "size": 21361510,
+      "digest": "sha256:1529ee0f88812ade2f8b3dbea82f5947e39af2e95e1d68b2c184deb066180150",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_extended_0.171.0_Linux-64bit.tar.gz"
+    },
+    {
+      "name": "hugo_extended_0.171.0_linux-amd64.deb",
+      "size": 22255806,
+      "digest": "sha256:6b1413e87fb2fbb482f172546f7adf869ee5701a736249b01d5d95da4243453a",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_extended_0.171.0_linux-amd64.deb"
+    },
+    {
+      "name": "hugo_extended_0.171.0_linux-amd64.tar.gz",
+      "size": 21361510,
+      "digest": "sha256:1529ee0f88812ade2f8b3dbea82f5947e39af2e95e1d68b2c184deb066180150",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_extended_0.171.0_linux-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_extended_0.171.0_linux-arm64.tar.gz",
+      "size": 19711051,
+      "digest": "sha256:73721007354eb6f56ea8945d48b7b9020c29f2a61436d24913dfd93cdd896741",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_extended_0.171.0_linux-arm64.tar.gz"
+    },
+    {
+      "name": "hugo_extended_0.171.0_windows-amd64.zip",
+      "size": 22648226,
+      "digest": "sha256:dfb3ce650476a9dd310f3a0a46af48e57842c7f19460bf2d5d17e023fe12b21f",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_extended_0.171.0_windows-amd64.zip"
+    },
+    {
+      "name": "hugo_withdeploy_0.171.0_darwin-universal.pkg",
+      "size": 58869820,
+      "digest": "sha256:b3d574c681ffa4558acd294e51d6476113556e51374a3e521f6a4fb8084e27b0",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_withdeploy_0.171.0_darwin-universal.pkg"
+    },
+    {
+      "name": "hugo_withdeploy_0.171.0_linux-amd64.deb",
+      "size": 31751310,
+      "digest": "sha256:305401961a7ebfdd12d5890bc0e4d49b219d5e3f45f9cb3360ac5064282b6f46",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_withdeploy_0.171.0_linux-amd64.deb"
+    },
+    {
+      "name": "hugo_withdeploy_0.171.0_linux-amd64.tar.gz",
+      "size": 30374999,
+      "digest": "sha256:9496cf422f39c8911fc983857f3b98f643e6e21c29f4d89cde2fbe53cf96c821",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_withdeploy_0.171.0_linux-amd64.tar.gz"
+    },
+    {
+      "name": "hugo_withdeploy_0.171.0_linux-arm64.deb",
+      "size": 29043878,
+      "digest": "sha256:edc7dc3eb8cdb9b322b94de13bfbf8eff9c4c9cedcac714b11124936f40ee9f2",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_withdeploy_0.171.0_linux-arm64.deb"
+    },
+    {
+      "name": "hugo_withdeploy_0.171.0_linux-arm64.tar.gz",
+      "size": 27845447,
+      "digest": "sha256:3b1c6a141c04c6869a05c2047ff8669d078f66007030c1255bedb71087df6d3c",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_withdeploy_0.171.0_linux-arm64.tar.gz"
+    },
+    {
+      "name": "hugo_withdeploy_0.171.0_windows-amd64.zip",
+      "size": 32280530,
+      "digest": "sha256:cd0d0bd4da9c3f0d91a2628c1424093e2d46714515f247904f87c2dc657f4feb",
+      "browser_download_url": "https://github.com/gohugoio/hugo/releases/download/v0.171.0/hugo_withdeploy_0.171.0_windows-amd64.zip"
+    }
+  ]
+}

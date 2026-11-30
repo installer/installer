@@ -1,0 +1,407 @@
+{
+  "tag_name": "v2.0.2",
+  "assets": [
+    {
+      "name": "checksums.txt",
+      "size": 6335,
+      "digest": "sha256:297d032d04b71082c1d3c3614c8ffffce9b096a854e97fa363818e64e7652b7d",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/checksums.txt"
+    },
+    {
+      "name": "checksums.txt.sigstore.json",
+      "size": 10279,
+      "digest": "sha256:6dc56c102f8aa5253256f789ba68d00169b9136eb132d5c38f1ba5e9b717debf",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/checksums.txt.sigstore.json"
+    },
+    {
+      "name": "gum-2.0.2-1.aarch64.rpm",
+      "size": 4543109,
+      "digest": "sha256:4048161f1b3b12f04a3d8b977baf8fa11278f80b0662ee8a38ce0142bc56bbc1",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2-1.aarch64.rpm"
+    },
+    {
+      "name": "gum-2.0.2-1.armv6hl.rpm",
+      "size": 4746968,
+      "digest": "sha256:836c01365229206981eaab482ccbed314e319ff75d004d59336aaec79a873628",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2-1.armv6hl.rpm"
+    },
+    {
+      "name": "gum-2.0.2-1.armv7hl.rpm",
+      "size": 4738245,
+      "digest": "sha256:eaf138fff8c73194abf2caa9c9f3b7d75c9cb879a9ad80152f4ded28d2ff9eb8",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2-1.armv7hl.rpm"
+    },
+    {
+      "name": "gum-2.0.2-1.i386.rpm",
+      "size": 4685333,
+      "digest": "sha256:c425b9eedaeb7b18c78b4885705d2a9af8a5e7ed674d14aa492cda0d64c66344",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2-1.i386.rpm"
+    },
+    {
+      "name": "gum-2.0.2-1.x86_64.rpm",
+      "size": 4961632,
+      "digest": "sha256:6a8debd95167bcc4019762f3d4a355305a71990d8d4e972c837db5fea97861cb",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2-1.x86_64.rpm"
+    },
+    {
+      "name": "gum-2.0.2.tar.gz",
+      "size": 71668,
+      "digest": "sha256:98e1699e827243a4372ae8bd53d23b01ab61fd8cfa805d92e5bf1902c944746e",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2.tar.gz"
+    },
+    {
+      "name": "gum-2.0.2.tar.gz.sbom.json",
+      "size": 107491,
+      "digest": "sha256:0f34f8627c5d4f16002aadc25f565c809e41e4828921dd0188821ba16b79fca3",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum-2.0.2.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_aarch64.apk",
+      "size": 4746188,
+      "digest": "sha256:6112c15cdd7607555718660594b3e5fbd7fdbd8e26f32e58666adbd60c37e495",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_aarch64.apk"
+    },
+    {
+      "name": "gum_2.0.2_amd64.deb",
+      "size": 4958026,
+      "digest": "sha256:9aad8600d9d280d91544439f35db4c9583cc0201bb718ac6afcc0f4989ea945b",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_amd64.deb"
+    },
+    {
+      "name": "gum_2.0.2_arm64.deb",
+      "size": 4539576,
+      "digest": "sha256:1e15dd7f82ee175cdd850c674f8c7025c16b263ffc13a3fb5142518e0445dfb7",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_arm64.deb"
+    },
+    {
+      "name": "gum_2.0.2_armhf.apk",
+      "size": 4965650,
+      "digest": "sha256:d0519039d1d5869827df271efe2eef07dbe7574a2e0c2cb8dedd68c3bef7fb74",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_armhf.apk"
+    },
+    {
+      "name": "gum_2.0.2_armhf.deb",
+      "size": 4726852,
+      "digest": "sha256:5644e9bbd6a348e05157d5c94a7d409945fb34c37546bf13da75208ce7173199",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_armhf.deb"
+    },
+    {
+      "name": "gum_2.0.2_armhf6.deb",
+      "size": 4734634,
+      "digest": "sha256:41d2396d6d4773dc09b5a24bc4f2cf97cd71405bcbaba9609c813116b11ee5aa",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_armhf6.deb"
+    },
+    {
+      "name": "gum_2.0.2_armv7.apk",
+      "size": 4955215,
+      "digest": "sha256:f86dcff45d00f3132a012ebe0bdf58260490bb471749192115b9ba544521fdd1",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_armv7.apk"
+    },
+    {
+      "name": "gum_2.0.2_Darwin_arm64.tar.gz",
+      "size": 4714088,
+      "digest": "sha256:4777a69b1170b8db23c95d5889fb32186cfda1a3ac950d339aa17e3513633890",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Darwin_arm64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Darwin_arm64.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:be1d49cf93accb61a28b54137e28da37dc5e0f350845c0c1c072043666ea89a9",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Darwin_arm64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Darwin_x86_64.tar.gz",
+      "size": 5136153,
+      "digest": "sha256:5374966c7c7199ea879fcaa525ddc6d447a098d3d35496e430a9a1ef38d30485",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Darwin_x86_64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Darwin_x86_64.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:e787ee82c28ebc043c8841418d083806fcdf5403c0e9922336aab0833f6d00fd",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Darwin_x86_64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_arm64.tar.gz",
+      "size": 4507692,
+      "digest": "sha256:2d34b415b5957f0b3232ab00c296c98fb7ae015c12c43048b2003c369e830eab",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_arm64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_arm64.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:3a461bd4664fba3c0b630330b2b241c9d84ab474447b26a972ce000f15cf5ea0",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_arm64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_armv6.tar.gz",
+      "size": 4706468,
+      "digest": "sha256:c68357195e2e710305c7f909dbafd93285e0337c9c9aaacd606bed42e5f1a6eb",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_armv6.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_armv6.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:a65393d7661f71ab46733262b569de86b447e75109fa8b98eb00e54561eacea9",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_armv6.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_armv7.tar.gz",
+      "size": 4695161,
+      "digest": "sha256:3ac6b1f0bbac98701164eb29ca939e1290878d9c0dd873d119292cc0d1f46d3b",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_armv7.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_armv7.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:c64a3d90ad6483a5bad83379e3e29e61976a4788af6be94f17dbb6f404f9c802",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_armv7.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_i386.tar.gz",
+      "size": 4648963,
+      "digest": "sha256:ffdaba5473f849b04627a2a753fe71a8102d5c6a417091b326efeb7c8acd09ed",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_i386.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_i386.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:860a45d93a6e2de829315b5b841f61e30b4d40d6574728c9cbefca7f1be69a6f",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_i386.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_x86_64.tar.gz",
+      "size": 4925596,
+      "digest": "sha256:59ed7da50a3a83070d689ce188c093314273fab8acd48bd4f40b8159aaedbca7",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_x86_64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Freebsd_x86_64.tar.gz.sbom.json",
+      "size": 72483,
+      "digest": "sha256:4a3cfe5aa519889c6ef8ec2365ba0a9a220185893a602dee35a92185ce28c8fc",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Freebsd_x86_64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_i386.deb",
+      "size": 4685030,
+      "digest": "sha256:8ea1ef50656d6e3a701f013d6fb40316375925cf4e1072e1aa6a0b01d669e046",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_i386.deb"
+    },
+    {
+      "name": "gum_2.0.2_Linux_arm64.tar.gz",
+      "size": 4543876,
+      "digest": "sha256:8ebf8b54ec1e8c81f2bb58b59ff9b70998186a4d11375f0cf357b80e0ccfa1d5",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_arm64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Linux_arm64.tar.gz.sbom.json",
+      "size": 72048,
+      "digest": "sha256:3504c0e46c190d3bd5391f2d73008e216b303a6a36443488990dbf2c8793429f",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_arm64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Linux_armv6.tar.gz",
+      "size": 4740922,
+      "digest": "sha256:3589848314d33adc47b1852774d10808dd7c0c055f71b09a2cc60b6887429454",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_armv6.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Linux_armv6.tar.gz.sbom.json",
+      "size": 72048,
+      "digest": "sha256:09b541d48134b899ca2263c407bffdad1bec98961037e56d15aa078b92870b1e",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_armv6.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Linux_armv7.tar.gz",
+      "size": 4731034,
+      "digest": "sha256:a7ee9b68052e401c47335982fec7fc1d246868abfe6b542654432ee2df7a8141",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_armv7.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Linux_armv7.tar.gz.sbom.json",
+      "size": 72048,
+      "digest": "sha256:9676749c6a9c19d5aea0ca03209d04155dcc0b34b28869700330e9d1adc3fca1",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_armv7.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Linux_i386.tar.gz",
+      "size": 4686636,
+      "digest": "sha256:43332d42cf809434c884a51ff7f0c624e2c8c5fc2585f5153845ff691b8f45a4",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_i386.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Linux_i386.tar.gz.sbom.json",
+      "size": 71903,
+      "digest": "sha256:d602af44e6e4e1c4fec8da64d54b982135e93741e573453b2f18623adb980b3b",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_i386.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Linux_x86_64.tar.gz",
+      "size": 4963495,
+      "digest": "sha256:d842e06d93dbed90af48cb8dd10698db6f22e331fc40346bb37bbc753109edc2",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_x86_64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Linux_x86_64.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:38d4c2c97e3ecdfce4695541c9c7fd30dbe118d993807b50cf9f46166a95a052",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Linux_x86_64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_arm64.tar.gz",
+      "size": 4503237,
+      "digest": "sha256:6cf24ce2343315320cc40f658b6cf490e7feb2b8de95fa7e8ac7873b55023aba",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_arm64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_arm64.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:285e4d9653d98cdcdfd3a7be3e23c497694aeac3dc84f382cad7ac2d9f1e5411",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_arm64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_armv6.tar.gz",
+      "size": 4695410,
+      "digest": "sha256:864d036f87d41fb7d0b09bac444d4c08bd5eecc16a68f7ce7591ad48e4aca875",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_armv6.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_armv6.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:14eddefc4f2909a3acbbba095f563a855dcba89b73629adbd57804d8e5f1620b",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_armv6.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_armv7.tar.gz",
+      "size": 4688032,
+      "digest": "sha256:78bff490d9de701901b0f02a1dfd2964f63ef6d3e4dc37d696b6f3425dc263d1",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_armv7.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_armv7.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:006211422818730e933832002e9a20f828794c477f1d8211015a82da01d65942",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_armv7.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_i386.tar.gz",
+      "size": 4642245,
+      "digest": "sha256:cc6c63173540a6a409359cdb85f8ea8b65aa509a09068a2c30f91b4564083ad2",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_i386.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_i386.tar.gz.sbom.json",
+      "size": 72048,
+      "digest": "sha256:1e37d342c1b3fd988fb7bcec3958a39c29e672881df3fc919744194e2a059bfb",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_i386.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_x86_64.tar.gz",
+      "size": 4919419,
+      "digest": "sha256:35b853e5b68c69fac4129ca8b519cac3a655466dbd3c0b2b46b97ebae0a1f70e",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_x86_64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Netbsd_x86_64.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:d278266bb914a3274b93e7b2b8ade8dc6557c258e9deb2ce2c42a7ba5c2d35a5",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Netbsd_x86_64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_arm64.tar.gz",
+      "size": 4506805,
+      "digest": "sha256:91bafa4434082614e64ed3adb37e6057780b58fb7557629c45f216cecb4a863d",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_arm64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_arm64.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:6bcd9409147a304c8050c8d247eefc223b22e74f945040a62fde86378dc9b205",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_arm64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_armv6.tar.gz",
+      "size": 4702790,
+      "digest": "sha256:8773c3b645e20d8d3b158788da3c6b3a77bbfd78ea90cc7e07507ed1a6af02e2",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_armv6.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_armv6.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:78798c6ab6fb0ff56173a6201f756d265771c183f54b0838f1693dfdcd612513",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_armv6.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_armv7.tar.gz",
+      "size": 4693757,
+      "digest": "sha256:ae3b14b80fedc0a595c34bb9a21203ebc55e47d7d83167b4ae764340452c2529",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_armv7.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_armv7.tar.gz.sbom.json",
+      "size": 72338,
+      "digest": "sha256:b77326e834d0ad66f1d6c51468463c4dca7faafc624b7ed1b0cc9bcfba9b092e",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_armv7.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_i386.tar.gz",
+      "size": 4648095,
+      "digest": "sha256:3e0de26df97276f9b2fe4bb4a7ef90f0ce9041d94c6893c4ca1cd793b329bbf7",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_i386.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_i386.tar.gz.sbom.json",
+      "size": 72193,
+      "digest": "sha256:0bd2e5913c64ab2bc0310fa85b56d62c24852acd51d83d3372e68a592eb9c0bb",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_i386.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_x86_64.tar.gz",
+      "size": 4923318,
+      "digest": "sha256:bcd0924bcd9bc75f6ee0163d13a7f060fddcd0d9ae97010c3f83ff80d2a33f94",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_x86_64.tar.gz"
+    },
+    {
+      "name": "gum_2.0.2_Openbsd_x86_64.tar.gz.sbom.json",
+      "size": 72483,
+      "digest": "sha256:a510b58543d0f715e2c25e740b58041130c89588bca8fad16b839b6f72268507",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Openbsd_x86_64.tar.gz.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Windows_i386.zip",
+      "size": 4895486,
+      "digest": "sha256:0c2c172568c9ae6d059ca7fe3ef08fc9f5b2842cbbf813c33dfd1985aba01037",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Windows_i386.zip"
+    },
+    {
+      "name": "gum_2.0.2_Windows_i386.zip.sbom.json",
+      "size": 73421,
+      "digest": "sha256:d42c27997c43bd3da3f2ea7d1422333672a8aa1edbe4efa453ce07841926e0ef",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Windows_i386.zip.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_Windows_x86_64.zip",
+      "size": 5093719,
+      "digest": "sha256:0397091dec9b4e8f00e02b90fd3eb07bf45acabbdb61d67437950f18e03a8b79",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Windows_x86_64.zip"
+    },
+    {
+      "name": "gum_2.0.2_Windows_x86_64.zip.sbom.json",
+      "size": 73717,
+      "digest": "sha256:2ee9f57f189ac51539fb68100884cbc5b35f10cb65307de997a92d7955dee3b2",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_Windows_x86_64.zip.sbom.json"
+    },
+    {
+      "name": "gum_2.0.2_x86.apk",
+      "size": 4880309,
+      "digest": "sha256:556145b89c06a931d5a72f961dd8558faaf5982c61a7343062fb3f28c6e8609e",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_x86.apk"
+    },
+    {
+      "name": "gum_2.0.2_x86_64.apk",
+      "size": 5188795,
+      "digest": "sha256:fd46518190e43a9da03d367699633e75ca659d96d38b3d7ccdc40d4b98ee7330",
+      "browser_download_url": "https://github.com/charmbracelet/gum/releases/download/v2.0.2/gum_2.0.2_x86_64.apk"
+    }
+  ]
+}

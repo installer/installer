@@ -1,0 +1,179 @@
+{
+  "tag_name": "jq-1.8.2",
+  "assets": [
+    {
+      "name": "jq-1.8.2.tar.gz",
+      "size": 1959950,
+      "digest": "sha256:71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.tar.gz"
+    },
+    {
+      "name": "jq-1.8.2.zip",
+      "size": 2173796,
+      "digest": "sha256:332dd9ae07c19fb47f6e8c4dd973a141064c0d35363c254235ee84d2d9e0167c",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-1.8.2.zip"
+    },
+    {
+      "name": "jq-attestation.json",
+      "size": 14380,
+      "digest": "sha256:01e9619236573939473c0f2eb2c5c38dc0f066fbdc89a5357a6f3f2954e00eed",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-attestation.json"
+    },
+    {
+      "name": "jq-linux-amd64",
+      "size": 2267912,
+      "digest": "sha256:b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-amd64"
+    },
+    {
+      "name": "jq-linux-arm64",
+      "size": 1797688,
+      "digest": "sha256:8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-arm64"
+    },
+    {
+      "name": "jq-linux-armel",
+      "size": 1700244,
+      "digest": "sha256:d88f6bd640ef8909b3deb587f12c03a0ed38fe8bd5e2e882e2b1bf88f5dab8d2",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-armel"
+    },
+    {
+      "name": "jq-linux-armhf",
+      "size": 1340000,
+      "digest": "sha256:78458244fb546469b4042e9e07cf78714ef6848895eb9515df76b4eb0b1dc992",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-armhf"
+    },
+    {
+      "name": "jq-linux-i386",
+      "size": 2156424,
+      "digest": "sha256:ba996e8ce436973e2f39e2639405a37e8c81ba8c722b71c83996278ad0af16dd",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-i386"
+    },
+    {
+      "name": "jq-linux-mips",
+      "size": 2007040,
+      "digest": "sha256:1e9930ef7c4e69a49c2e5e9a1a5b1240a36d10123fa8524952ddeaedc039ad72",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mips"
+    },
+    {
+      "name": "jq-linux-mips64",
+      "size": 2081176,
+      "digest": "sha256:34e53f8df8298fd609f8e3dcc7eae1d8a741976f289909286601443caf64229a",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mips64"
+    },
+    {
+      "name": "jq-linux-mips64el",
+      "size": 2081176,
+      "digest": "sha256:eb382d2419aa99c82b8fb1cbb0d1cfa3da71b0852108f9140ca1ddcfd3d33d81",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mips64el"
+    },
+    {
+      "name": "jq-linux-mips64r6",
+      "size": 2015472,
+      "digest": "sha256:365c0bcda2e695ab1e6f3372094d812e914784c03aa45ca4b67b93cc54fc78d9",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mips64r6"
+    },
+    {
+      "name": "jq-linux-mips64r6el",
+      "size": 2015472,
+      "digest": "sha256:01bfe1a1579cfac74a680870031e1d4bdd500040fae18fd9e2a27ada8e555a80",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mips64r6el"
+    },
+    {
+      "name": "jq-linux-mipsel",
+      "size": 2072576,
+      "digest": "sha256:9570c9dcbd7d0de85b16a00046a3e5a9ba72aabe4b85c8f5f8b5927aed8d664e",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mipsel"
+    },
+    {
+      "name": "jq-linux-mipsr6",
+      "size": 1941296,
+      "digest": "sha256:d2105ab249e66dc14465982d4b8b3e8cf0e6301eb606fa6116dfe0bfacbfb918",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mipsr6"
+    },
+    {
+      "name": "jq-linux-mipsr6el",
+      "size": 1941296,
+      "digest": "sha256:5e66dcad39eaa2d1e5b2eb01e2f378a3bfdf0ee2ebeb571cc87512ca4f38dec6",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-mipsr6el"
+    },
+    {
+      "name": "jq-linux-powerpc",
+      "size": 2187392,
+      "digest": "sha256:d60c33574fdeab53ae15feb37598249ce4ab6a344adde6f22abba38cf7a8de6e",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-powerpc"
+    },
+    {
+      "name": "jq-linux-ppc64el",
+      "size": 2453424,
+      "digest": "sha256:0dba61281e525ced2111bc00c8bd8078100e8822c33bfb35feee95314bbeeea2",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-ppc64el"
+    },
+    {
+      "name": "jq-linux-riscv64",
+      "size": 1609208,
+      "digest": "sha256:a96e5a78a7b2c5a0575bc2a10dda4b20d84efd8c02c8806539ee5f5e57603e8d",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-riscv64"
+    },
+    {
+      "name": "jq-linux-s390x",
+      "size": 1990096,
+      "digest": "sha256:42b3306c786e3352e3097b8aa03ca0e5631bdc7a6bf133bb8ddd9e4b148d20c8",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux-s390x"
+    },
+    {
+      "name": "jq-linux64",
+      "size": 2267912,
+      "digest": "sha256:b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-linux64"
+    },
+    {
+      "name": "jq-macos-amd64",
+      "size": 871768,
+      "digest": "sha256:e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-macos-amd64"
+    },
+    {
+      "name": "jq-macos-arm64",
+      "size": 841504,
+      "digest": "sha256:2d75340ba57a4b4b4c8708a21c2dc8e958a48aaa8bba13b27f77f6e4c0eca07e",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-macos-arm64"
+    },
+    {
+      "name": "jq-osx-amd64",
+      "size": 871768,
+      "digest": "sha256:e94b266e3c26690550006abe63152b782280f4e14374accdf04cbde844f00bc0",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-osx-amd64"
+    },
+    {
+      "name": "jq-win64.exe",
+      "size": 1035264,
+      "digest": "sha256:a6fc67fedaf9128a3309a1e2ebb8b986aeccf70122ee46d2cb4849e423f0c627",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-win64.exe"
+    },
+    {
+      "name": "jq-windows-amd64.exe",
+      "size": 1035264,
+      "digest": "sha256:a6fc67fedaf9128a3309a1e2ebb8b986aeccf70122ee46d2cb4849e423f0c627",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-windows-amd64.exe"
+    },
+    {
+      "name": "jq-windows-arm64.exe",
+      "size": 973312,
+      "digest": "sha256:083b5377392bc57cf27052b6d20a2d927770683bca844632901ff38b4b7b0ac7",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-windows-arm64.exe"
+    },
+    {
+      "name": "jq-windows-i386.exe",
+      "size": 1082368,
+      "digest": "sha256:a99cb668f95bdd788d9ee20529613b115e5d2a0d7f9127ee6976607e878558ba",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/jq-windows-i386.exe"
+    },
+    {
+      "name": "sha256sum.txt",
+      "size": 2302,
+      "digest": "sha256:dc86824a41c165ece971ff691aff6e08bbfe6e1d1f531688b47ee78c283a85cd",
+      "browser_download_url": "https://github.com/jqlang/jq/releases/download/jq-1.8.2/sha256sum.txt"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+version: "3"
+
+tasks:
+  dev:
+    desc: Start the Astro dev server on http://localhost:4321
+    cmd: pnpm dev
+
+  test:
+    desc: Run the test suite (set PWSH to a pwsh binary to include the PowerShell tests)
+    cmd: pnpm test
+
+  test:update:
+    desc: Refresh the script snapshots after an intended template change
+    cmd: pnpm vitest run --update
+
+  typecheck:
+    desc: Typecheck Astro and TypeScript files
+    cmd: pnpm typecheck
+
+  build:
+    desc: Build the Vercel output
+    cmd: pnpm build
+
+  check:
+    desc: Typecheck, test and build; run before every commit
+    cmds:
+      - task: typecheck
+      - task: test
+      - task: build

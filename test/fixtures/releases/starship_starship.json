@@ -1,0 +1,185 @@
+{
+  "tag_name": "v1.27.0",
+  "assets": [
+    {
+      "name": "starship-aarch64-apple-darwin.tar.gz",
+      "size": 4039405,
+      "digest": "sha256:5362da8cb2928f98f3ce0ffda697cf0f8de70081db000dae316d6d3a404f6cf0",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "starship-aarch64-apple-darwin.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:b69948661c361b36d1624b875bb70a0058272d68a0540c207af69e386db43a4f",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-apple-darwin.tar.gz.sha256"
+    },
+    {
+      "name": "starship-aarch64-pc-windows-msvc.msi",
+      "size": 5644288,
+      "digest": "sha256:aba1dc3753f64a6afc2f142b8a53900bbc21e9b21b14861dda7b33672378ba72",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-pc-windows-msvc.msi"
+    },
+    {
+      "name": "starship-aarch64-pc-windows-msvc.msi.sha256",
+      "size": 65,
+      "digest": "sha256:6ff5ce61d676bc9df9b8663aa9665683b40e095c81453e4c4dd3a9a68e637025",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-pc-windows-msvc.msi.sha256"
+    },
+    {
+      "name": "starship-aarch64-pc-windows-msvc.zip",
+      "size": 4449874,
+      "digest": "sha256:1822b6cf1af28071b056976d3f445359d61df324918ffe76c6d0f851eef9366f",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "starship-aarch64-pc-windows-msvc.zip.sha256",
+      "size": 65,
+      "digest": "sha256:2a6a1eaae991be0d01dbafebe27efc0eca1a2de3a50bf4d4ac2078b6db6ce758",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "starship-aarch64-unknown-linux-musl.tar.gz",
+      "size": 4776202,
+      "digest": "sha256:341f5cbf24699fa0b27ec88965ad25f862ea09e15d35a543fd6ffdff1d2aa00d",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "starship-aarch64-unknown-linux-musl.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:670558b7ba500bb1fc1d20cdfcf74614b24d65c8f5c58a17222e9a26d2bba67f",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-aarch64-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "starship-arm-unknown-linux-musleabihf.tar.gz",
+      "size": 4957085,
+      "digest": "sha256:33531a104304e8f36e1f78657039246ebb730e4c53a7ccdf8c94c0e3630bf6b4",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-arm-unknown-linux-musleabihf.tar.gz"
+    },
+    {
+      "name": "starship-arm-unknown-linux-musleabihf.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:f2a60a1c0c5231309e297863834d9d5325481355a8aa3edc3dbc5842c33971e5",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-arm-unknown-linux-musleabihf.tar.gz.sha256"
+    },
+    {
+      "name": "starship-i686-pc-windows-msvc.msi",
+      "size": 5550080,
+      "digest": "sha256:6081dcd47e46c1397fb9927f53f9f2bcab1d8b7891e398872ef20f0adb03bc30",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-i686-pc-windows-msvc.msi"
+    },
+    {
+      "name": "starship-i686-pc-windows-msvc.msi.sha256",
+      "size": 65,
+      "digest": "sha256:b802b721bb19afd36b44b16f090af7867d4d750c03d9c2f60da20a57ff0f28dd",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-i686-pc-windows-msvc.msi.sha256"
+    },
+    {
+      "name": "starship-i686-pc-windows-msvc.zip",
+      "size": 4367294,
+      "digest": "sha256:66ce8c8d2002684179769c944c30c264f60e4c88e771753b7cb38a6f748b2ffe",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-i686-pc-windows-msvc.zip"
+    },
+    {
+      "name": "starship-i686-pc-windows-msvc.zip.sha256",
+      "size": 65,
+      "digest": "sha256:7c91e6d129da57549e732462c06ed9aa14e826f975eaa716d4eaeede202fbb26",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-i686-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "starship-i686-unknown-linux-musl.tar.gz",
+      "size": 5062569,
+      "digest": "sha256:3ccbd2aca8e8189f13272e71d51549001694bceb82191b28d009efe1ef597f7f",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-i686-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "starship-i686-unknown-linux-musl.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:0f31f8ce183bc7cc347c7fdf0e6d9d198891bd5061c07327487f22a588514093",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-i686-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "starship-riscv64gc-unknown-linux-musl.tar.gz",
+      "size": 5079891,
+      "digest": "sha256:4cbf07f29f7610f4d031263bca5f5552b8bcbcf69c43e2ad225960b8082a0adb",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-riscv64gc-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "starship-riscv64gc-unknown-linux-musl.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:fb1a2c54d06f88b8dbb8672c9e86e5ba93157f02dd83515e5e45cdc14ce3193e",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-riscv64gc-unknown-linux-musl.tar.gz.sha256"
+    },
+    {
+      "name": "starship-x86_64-apple-darwin.tar.gz",
+      "size": 4393052,
+      "digest": "sha256:344e4d38787e0aa86dd522ae5462e6fb6da1227691f81a79ffed480a4563ccb3",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "starship-x86_64-apple-darwin.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:117c060c3f63332db0901bb903caee6dd50ef06cfcc6271f39d71838f0988828",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-apple-darwin.tar.gz.sha256"
+    },
+    {
+      "name": "starship-x86_64-pc-windows-msvc.msi",
+      "size": 6025216,
+      "digest": "sha256:b3b2e17e318d2d96f62d2213830d42587b6c4d35933a8e506b6e83a52151937e",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-pc-windows-msvc.msi"
+    },
+    {
+      "name": "starship-x86_64-pc-windows-msvc.msi.sha256",
+      "size": 65,
+      "digest": "sha256:61b0e8af72c5a46f118e4e8638cc32b4fc32cd1e094ac9c1a720599d70fc293b",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-pc-windows-msvc.msi.sha256"
+    },
+    {
+      "name": "starship-x86_64-pc-windows-msvc.zip",
+      "size": 4818893,
+      "digest": "sha256:7764f861805376af2812dd78c84fadc16b714cf3f346baed9b597bfda8484403",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "starship-x86_64-pc-windows-msvc.zip.sha256",
+      "size": 65,
+      "digest": "sha256:7d3c6ffe203a5779e1c499b73237ad7d5744575badc0c4a26ea8b2f243febe22",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-pc-windows-msvc.zip.sha256"
+    },
+    {
+      "name": "starship-x86_64-unknown-freebsd.tar.gz",
+      "size": 5091491,
+      "digest": "sha256:2d0c8e495069a6f481aba2d7558645e1955c796db48529b796483cbe3f41848b",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-freebsd.tar.gz"
+    },
+    {
+      "name": "starship-x86_64-unknown-freebsd.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:cf7efed509d022ef05bdd16e803e2296ee0d1c47ffe33bf1283371e5dbd4e6a2",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-freebsd.tar.gz.sha256"
+    },
+    {
+      "name": "starship-x86_64-unknown-linux-gnu.tar.gz",
+      "size": 5140037,
+      "digest": "sha256:3b94758850901717eb36aa1b53f8492c1322506ec6d41273bc6151e79ed8e4a1",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "starship-x86_64-unknown-linux-gnu.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:25d8e97bad6ccdff0239fb91f74ab2e02ab5b1faecfa1b8de475b9b5f23d8333",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-linux-gnu.tar.gz.sha256"
+    },
+    {
+      "name": "starship-x86_64-unknown-linux-musl.tar.gz",
+      "size": 5215016,
+      "digest": "sha256:10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "starship-x86_64-unknown-linux-musl.tar.gz.sha256",
+      "size": 65,
+      "digest": "sha256:f12116109cb6ce8af5c7923be8a34539042130bb382a42b6cfef3c002d030708",
+      "browser_download_url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-linux-musl.tar.gz.sha256"
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "tag_name": "v0.27.0",
+  "assets": [
+    {
+      "name": "bat-musl_0.27.0_musl-linux-amd64.deb",
+      "size": 3394690,
+      "digest": "sha256:732cea56a5ba0d3532b6ef654da0af6b682c13c3ee32676e70b5ef34443bfa27",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-musl_0.27.0_musl-linux-amd64.deb"
+    },
+    {
+      "name": "bat-musl_0.27.0_musl-linux-arm64.deb",
+      "size": 3216790,
+      "digest": "sha256:163bb06bf6bc0fd3f75076aae0958fe0ed821e5319f1e67f5018050939528345",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-musl_0.27.0_musl-linux-arm64.deb"
+    },
+    {
+      "name": "bat-musl_0.27.0_musl-linux-armhf.deb",
+      "size": 3272040,
+      "digest": "sha256:6390cb33ea6b06530dceb84344abe1d583de198008bb1480518e404a511de8c2",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-musl_0.27.0_musl-linux-armhf.deb"
+    },
+    {
+      "name": "bat-musl_0.27.0_musl-linux-i686.deb",
+      "size": 3385906,
+      "digest": "sha256:292a6eca936989b295f0fca67c5050d6110bb1d92c02f77fef2997f57fd514e0",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-musl_0.27.0_musl-linux-i686.deb"
+    },
+    {
+      "name": "bat-v0.27.0-aarch64-apple-darwin.tar.gz",
+      "size": 3720532,
+      "digest": "sha256:3bd50d70e1a2c52c57b4ffaaee3113595ec970604bf1b4e2e0992e3e1752c23b",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-aarch64-pc-windows-msvc.zip",
+      "size": 3828480,
+      "digest": "sha256:6ff99417cb09e0a269eeba854d80972663a9a0aaed29673b47201c142e6774f9",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "bat-v0.27.0-aarch64-unknown-linux-gnu.tar.gz",
+      "size": 3821275,
+      "digest": "sha256:42227d776ba1ee48f7f66d666264e36fbfcb826104bea565b740a6240727635e",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-aarch64-unknown-linux-musl.tar.gz",
+      "size": 3826547,
+      "digest": "sha256:4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-aarch64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-arm-unknown-linux-gnueabihf.tar.gz",
+      "size": 3832077,
+      "digest": "sha256:5f448534ecf1175da040c03313b2734932971cee868c9f5f49ac57920e041513",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-arm-unknown-linux-gnueabihf.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-arm-unknown-linux-musleabihf.tar.gz",
+      "size": 3873446,
+      "digest": "sha256:58d59fee2d1acf5e607209cbc631e8528c611ab75788fa95a6e1bde0bec19fe6",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-arm-unknown-linux-musleabihf.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-i686-pc-windows-msvc.zip",
+      "size": 3773283,
+      "digest": "sha256:43780327d82fe34942dd15a7a84c09d0114226b2168f2aa16a38d9a9a1bbd3e4",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-i686-pc-windows-msvc.zip"
+    },
+    {
+      "name": "bat-v0.27.0-i686-unknown-linux-gnu.tar.gz",
+      "size": 4012569,
+      "digest": "sha256:cf806c9d2f5fc7d0597abbd692b763842ebfa27fdf7be1ae880aedd9439d0d58",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-i686-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-i686-unknown-linux-musl.tar.gz",
+      "size": 3970625,
+      "digest": "sha256:04791fdc1adc2b2103d5eaf65a3dfb527c1e65258cd7853ae27587e7f8cd72df",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-i686-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-x86_64-apple-darwin.tar.gz",
+      "size": 3875446,
+      "digest": "sha256:29029a4aaecef1ec873aa319047bf70803026bd3eaff664011fff650f73355f9",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-apple-darwin.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-x86_64-pc-windows-msvc.zip",
+      "size": 4014447,
+      "digest": "sha256:3c0b0a9765bd4679de82a1f2772c522025eea5a1de5f7b97c6fa119c25721b1b",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-pc-windows-msvc.zip"
+    },
+    {
+      "name": "bat-v0.27.0-x86_64-unknown-linux-gnu.tar.gz",
+      "size": 3986830,
+      "digest": "sha256:0ac86f417ef02d5dc07ac641c84ee979d3781a6482656fa957b3803737955223",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-unknown-linux-gnu.tar.gz"
+    },
+    {
+      "name": "bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz",
+      "size": 4053773,
+      "digest": "sha256:350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat-v0.27.0-x86_64-unknown-linux-musl.tar.gz"
+    },
+    {
+      "name": "bat_0.27.0_amd64.deb",
+      "size": 3323424,
+      "digest": "sha256:cbcdec9f7a1fa051a2ff931a6db3219cc714717eb0b316368baecda34df824ab",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat_0.27.0_amd64.deb"
+    },
+    {
+      "name": "bat_0.27.0_arm64.deb",
+      "size": 3200880,
+      "digest": "sha256:84d4bd0939bea5c9d7d7ffc85074ea44fdadb81ac15963c82a341cbebeb8ae9a",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat_0.27.0_arm64.deb"
+    },
+    {
+      "name": "bat_0.27.0_armhf.deb",
+      "size": 3235448,
+      "digest": "sha256:9bc1ade9b4fd2bbeb0ccaa05c32f75f2004e61fdc15a233cb4e0cd00cf5c8298",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat_0.27.0_armhf.deb"
+    },
+    {
+      "name": "bat_0.27.0_i386.deb",
+      "size": 3420854,
+      "digest": "sha256:02de12d13c1192a2f9baf0901b07d91dca1a2465c1d7a0270244ff714acf2f12",
+      "browser_download_url": "https://github.com/sharkdp/bat/releases/download/v0.27.0/bat_0.27.0_i386.deb"
+    }
+  ]
+}

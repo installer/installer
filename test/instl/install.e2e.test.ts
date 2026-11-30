@@ -1,0 +1,319 @@
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readlinkSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { beforeEach, describe, expect, it } from "vitest";
+import { generateScript, type ScriptRequest } from "../../src/lib/instl";
+import { run } from "../helpers";
+
+// The generated script runs for real against a fake GitHub: a `curl` stub
+// first on PATH answers from files under $FAKE_GITHUB.
+const fakeCurl = `#!/bin/sh
+out=""; format=""; url=""
+while [ $# -gt 0 ]; do
+	case "$1" in
+		--output) out=$2; shift ;;
+		--write-out) format=$2; shift ;;
+		--config) cat >/dev/null; shift ;;
+		--proto | --retry | --retry-delay | --connect-timeout | --user-agent) shift ;;
+		-*) ;;
+		*) url=$1 ;;
+	esac
+	shift
+done
+printf '%s\\n' "$url" >>"$FAKE_GITHUB/requests.log"
+case "$url" in
+	https://api.github.com/*) file="$FAKE_GITHUB/api/\${url#https://api.github.com/}.json" ;;
+	https://github.com/*) file="$FAKE_GITHUB/files/\${url#https://github.com/}" ;;
+esac
+if [ -f "$file" ]; then
+	cp "$file" "$out"
+	status=200
+else
+	printf '{"message":"Not Found"}' >"$out"
+	status=404
+fi
+if [ -n "$format" ]; then
+	printf '%s' "$status"
+	exit 0
+fi
+[ "$status" = 200 ] || exit 22
+`;
+
+const request: ScriptRequest = {
+  owner: "acme",
+  repo: "tool",
+  platform: "linux",
+  action: "install",
+  verbose: false,
+  origin: "https://instl.sh",
+};
+
+/** A file that passes the installer's ELF magic check. */
+function fakeBinary(label: string): Buffer {
+  return Buffer.concat([Buffer.from([0x7f, 0x45, 0x4c, 0x46]), Buffer.from(`\n${label}\n`)]);
+}
+
+function sha256(file: string): string {
+  return createHash("sha256").update(readFileSync(file)).digest("hex");
+}
+
+let work: string;
+let home: string;
+let fake: string;
+
+function write(path: string, content: string | Buffer) {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content);
+}
+
+interface AssetSpec {
+  name: string;
+  /** Files inside a tar.gz; a bare binary when omitted. */
+  files?: Record<string, Buffer | string>;
+  binary?: Buffer;
+  digest?: "valid" | "wrong" | "none";
+}
+
+/** Publishes a release of acme/tool and optionally makes it the latest. */
+function publish(tag: string, assets: AssetSpec[], { latest = true } = {}) {
+  const listed = assets.map((asset) => {
+    const path = join(fake, "files/acme/tool/releases/download", tag, asset.name);
+    mkdirSync(dirname(path), { recursive: true });
+    if (asset.files) {
+      const staging = mkdtempSync(join(work, "stage-"));
+      for (const [file, content] of Object.entries(asset.files)) {
+        write(join(staging, file), content);
+        if (Buffer.isBuffer(content)) chmodSync(join(staging, file), 0o755);
+      }
+      const result = run("tar", ["-czf", path, "-C", staging, "."]);
+      expect(result.status).toBe(0);
+    } else {
+      writeFileSync(path, asset.binary ?? fakeBinary(tag));
+    }
+    const digest =
+      asset.digest === "none" ? null : asset.digest === "wrong" ? `sha256:${"0".repeat(64)}` : `sha256:${sha256(path)}`;
+    return {
+      name: asset.name,
+      size: readFileSync(path).length,
+      digest,
+      browser_download_url: `https://github.com/acme/tool/releases/download/${tag}/${asset.name}`,
+    };
+  });
+  const release = JSON.stringify({ tag_name: tag, assets: listed }, null, 2);
+  write(join(fake, `api/repos/acme/tool/releases/tags/${tag}.json`), release);
+  if (latest) write(join(fake, "api/repos/acme/tool/releases/latest.json"), release);
+}
+
+function install(env: Record<string, string> = {}, scriptRequest: Partial<ScriptRequest> = {}) {
+  const script = generateScript({ ...request, ...scriptRequest });
+  writeFileSync(join(fake, "requests.log"), "");
+  const result = run("sh", [], {
+    input: script,
+    env: {
+      PATH: `${join(work, "fakebin")}:/usr/bin:/bin`,
+      HOME: home,
+      SHELL: "/bin/bash",
+      LANG: "C.UTF-8",
+      TERM: "dumb",
+      FAKE_GITHUB: fake,
+      ...env,
+    },
+  });
+  return { ...result, requests: readFileSync(join(fake, "requests.log"), "utf8").trim().split("\n") };
+}
+
+const appDir = () => join(home, ".local/share/instl/acme/tool");
+const link = (name = "tool") => join(home, ".local/bin", name);
+
+beforeEach(() => {
+  work = mkdtempSync(join(tmpdir(), "instl-e2e-"));
+  home = join(work, "home");
+  fake = join(work, "github");
+  mkdirSync(home);
+  write(join(work, "fakebin/curl"), fakeCurl);
+  chmodSync(join(work, "fakebin/curl"), 0o755);
+  write(join(fake, "api/repos/acme/tool.json"), '{"full_name":"acme/tool"}');
+  return () => rmSync(work, { recursive: true, force: true });
+});
+
+const archive = (tag: string): AssetSpec => ({
+  name: `tool_${tag.slice(1)}_linux_amd64.tar.gz`,
+  files: { [`tool-${tag}/tool`]: fakeBinary(tag), [`tool-${tag}/README.md`]: "readme" },
+});
+
+describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generated install script", () => {
+  it("installs, links the command and records a receipt", () => {
+    publish("v1.0.0", [archive("v1.0.0"), { name: "tool_1.0.0_darwin_arm64.tar.gz", files: { tool: fakeBinary("mac") } }]);
+    const result = install();
+
+    expect(result.stderr).toContain("Verified    sha256 · GitHub digest");
+    expect(result.status).toBe(0);
+    expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0");
+    expect(existsSync(join(appDir(), "README.md"))).toBe(true);
+    const receipt = readFileSync(join(appDir(), ".instl-receipt"), "utf8");
+    expect(receipt).toContain("version=v1.0.0\n");
+    expect(receipt).toContain("asset=tool_1.0.0_linux_amd64.tar.gz\n");
+    expect(receipt).toContain("command=tool\n");
+    // Without a terminal the current shell (bash) gets the PATH line.
+    expect(readFileSync(join(home, ".bashrc"), "utf8")).toBe('\n# added by instl.sh\nexport PATH="$HOME/.local/bin:$PATH"\n');
+    expect(readFileSync(join(home, ".profile"), "utf8")).toContain("# added by instl.sh");
+  });
+
+  it("does nothing when the same release is installed, then upgrades in place", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+
+    const again = install();
+    expect(again.status).toBe(0);
+    expect(again.stderr).toContain("v1.0.0 is already installed");
+    expect(again.requests.some((url) => url.includes("/download/"))).toBe(false);
+    // The PATH line is written once.
+    expect(readFileSync(join(home, ".bashrc"), "utf8").match(/added by instl\.sh/g)).toHaveLength(1);
+
+    publish("v2.0.0", [archive("v2.0.0")]);
+    const upgrade = install();
+    expect(upgrade.status).toBe(0);
+    expect(upgrade.stderr).toContain("Upgraded    v1.0.0 → v2.0.0");
+    expect(readFileSync(link(), "utf8")).toContain("v2.0.0");
+  });
+
+  it("installs a pinned release", () => {
+    publish("v1.0.0", [archive("v1.0.0")], { latest: false });
+    publish("v2.0.0", [archive("v2.0.0")]);
+    const result = install({}, { version: "v1.0.0" });
+    expect(result.status).toBe(0);
+    expect(result.requests[0]).toBe("https://api.github.com/repos/acme/tool/releases/tags/v1.0.0");
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0");
+  });
+
+  it("aborts on a checksum mismatch and keeps the previous install", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    publish("v2.0.0", [{ ...archive("v2.0.0"), digest: "wrong" }]);
+
+    const result = install();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Checksum mismatch for tool_2.0.0_linux_amd64.tar.gz");
+    expect(result.stderr).toContain("Nothing was changed");
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0");
+  });
+
+  it("verifies against a checksum file when GitHub has no digest", () => {
+    publish("v1.0.0", [{ ...archive("v1.0.0"), digest: "none" }]);
+    const tarball = join(fake, "files/acme/tool/releases/download/v1.0.0/tool_1.0.0_linux_amd64.tar.gz");
+    write(join(fake, "files/acme/tool/releases/download/v1.0.0/checksums.txt"), `${sha256(tarball)}  tool_1.0.0_linux_amd64.tar.gz\n`);
+    const release = JSON.parse(readFileSync(join(fake, "api/repos/acme/tool/releases/latest.json"), "utf8")) as { assets: unknown[] };
+    release.assets.push({ name: "checksums.txt", size: 1, digest: null, browser_download_url: "https://github.com/acme/tool/releases/download/v1.0.0/checksums.txt" });
+    write(join(fake, "api/repos/acme/tool/releases/latest.json"), JSON.stringify(release));
+
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Verified    sha256 · checksums.txt");
+  });
+
+  it("warns about unverifiable downloads unless a checksum is required", () => {
+    publish("v1.0.0", [{ ...archive("v1.0.0"), digest: "none" }]);
+    const required = install({ INSTL_REQUIRE_CHECKSUM: "1" });
+    expect(required.status).toBe(1);
+    expect(required.stderr).toContain("Could not verify");
+    expect(existsSync(link())).toBe(false);
+
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Not verified: the release publishes no checksum");
+  });
+
+  it("refuses to replace a command it does not own", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    write(link(), "#!/bin/sh\necho mine\n");
+
+    const result = install();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("~/.local/bin/tool already exists");
+    expect(existsSync(appDir())).toBe(false);
+    expect(readFileSync(link(), "utf8")).toContain("mine");
+
+    const forced = install({ INSTL_FORCE: "1" });
+    expect(forced.status).toBe(0);
+    expect(lstatSync(link()).isSymbolicLink()).toBe(true);
+  });
+
+  it("names a bare binary after its command", () => {
+    publish("v1.0.0", [{ name: "tool-linux-amd64", binary: fakeBinary("bare") }]);
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
+  });
+
+  it("replaces an install made by the previous instl.sh", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const legacy = join(home, ".local/bin/.instl/tool");
+    write(join(legacy, "tool"), "old");
+    symlinkSync(join(legacy, "tool"), link());
+
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Removed the old install");
+    expect(existsSync(legacy)).toBe(false);
+    expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
+  });
+
+  it("leaves shell files alone when asked and explains the PATH line", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const result = install({ INSTL_MODIFY_PATH: "no" });
+    expect(result.status).toBe(0);
+    expect(existsSync(join(home, ".bashrc"))).toBe(false);
+    expect(result.stderr).toContain('export PATH="$HOME/.local/bin:$PATH"');
+  });
+
+  it("adds the bin directory to $GITHUB_PATH in GitHub Actions", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const githubPath = join(work, "github_path");
+    writeFileSync(githubPath, "");
+    const result = install({ GITHUB_PATH: githubPath, CI: "true" });
+    expect(result.status).toBe(0);
+    expect(readFileSync(githubPath, "utf8")).toBe(`${join(home, ".local/bin")}\n`);
+  });
+
+  it("explains a missing release and a missing repository", () => {
+    const noRelease = install();
+    expect(noRelease.status).toBe(1);
+    expect(noRelease.stderr).toContain("acme/tool has no published release");
+
+    rmSync(join(fake, "api/repos/acme/tool.json"));
+    const noRepo = install();
+    expect(noRepo.status).toBe(1);
+    expect(noRepo.stderr).toContain("Repository acme/tool not found");
+  });
+
+  it("explains a release without a matching file", () => {
+    publish("v1.0.0", [{ name: "tool_1.0.0_windows_amd64.zip", files: { "tool.exe": "x" } }]);
+    const result = install();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("No file in release v1.0.0 fits linux/x86_64");
+    expect(result.stderr).toContain("tool_1.0.0_windows_amd64.zip");
+  });
+
+  it("uninstalls what it installed", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    const result = install({}, { action: "uninstall" });
+    expect(result.status).toBe(0);
+    expect(existsSync(link())).toBe(false);
+    expect(existsSync(appDir())).toBe(false);
+    expect(result.stderr).toContain("Removed     ~/.local/share/instl/acme/tool · v1.0.0");
+  });
+});

@@ -1,0 +1,359 @@
+{
+  "tag_name": "v4.54.3",
+  "assets": [
+    {
+      "name": "checksums",
+      "size": 110676,
+      "digest": "sha256:0237239201d0a506a46074aec1232041d963326599327392b8bf97dc64d30f84",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/checksums"
+    },
+    {
+      "name": "checksums-bsd",
+      "size": 162363,
+      "digest": "sha256:3be55853f1e3d454cb52b3be4fc84a6dd2513ea5d89a9f579d1eb8eb83c623fa",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/checksums-bsd"
+    },
+    {
+      "name": "checksums-bsd.bundle",
+      "size": 9943,
+      "digest": "sha256:fdf21f9746c8e20b277981c15516b9e719a08aa786d024cd1452928af9638516",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/checksums-bsd.bundle"
+    },
+    {
+      "name": "checksums.bundle",
+      "size": 9891,
+      "digest": "sha256:7488762cb21f2462e9687e41512cf5483f181e31b89e247c5e5d805153acf1a0",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/checksums.bundle"
+    },
+    {
+      "name": "checksums_hashes_order",
+      "size": 252,
+      "digest": "sha256:5f19ad6a428e9d819a489e22da8a824dcaedd4f39818ad40fd3f2f9aaf0beb48",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/checksums_hashes_order"
+    },
+    {
+      "name": "extract-checksum.sh",
+      "size": 1871,
+      "digest": "sha256:c7434813751c40a98b8debbba669d191423a2ffb72e2cfe340a717a2ec2845f5",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/extract-checksum.sh"
+    },
+    {
+      "name": "yq_darwin_amd64",
+      "size": 15757424,
+      "digest": "sha256:96d5105ffd693d6845c54fbd825b2d1bbdb8619e0a2ce6af95e5654e841e0984",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_amd64"
+    },
+    {
+      "name": "yq_darwin_amd64.tar.gz",
+      "size": 6396530,
+      "digest": "sha256:5874384a8a7ed8731c76da33fa571d1dc30c95a63e9689266bf8aeb4f0e94b01",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_amd64.tar.gz"
+    },
+    {
+      "name": "yq_darwin_arm64",
+      "size": 14637666,
+      "digest": "sha256:a2aebb93b5bdcb61bb76f630e42a0ef6a3ee10842a6516cd7b9e4080786ec593",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_arm64"
+    },
+    {
+      "name": "yq_darwin_arm64.tar.gz",
+      "size": 5838803,
+      "digest": "sha256:153069933ca07d6a3a2212641a4393f198aea0c7bfc7418a4a9d11445792cd6d",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_darwin_arm64.tar.gz"
+    },
+    {
+      "name": "yq_freebsd_386",
+      "size": 14983338,
+      "digest": "sha256:7c78f3388298a2922deaa12b53e9a8ccd60b9b9751af8c030e0fff7008932b21",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_freebsd_386"
+    },
+    {
+      "name": "yq_freebsd_386.tar.gz",
+      "size": 6131000,
+      "digest": "sha256:4fb5d55f2a268c0d11fec7f8a1e9f8d6bbe25cb73bc8926722bcd1d807673e4c",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_freebsd_386.tar.gz"
+    },
+    {
+      "name": "yq_freebsd_amd64",
+      "size": 15433898,
+      "digest": "sha256:0a2627068efadf74c564ffd4d66c5ccad0c4b9fe744467b74b5acd81fe43c3b7",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_freebsd_amd64"
+    },
+    {
+      "name": "yq_freebsd_amd64.tar.gz",
+      "size": 6293022,
+      "digest": "sha256:fed7f8a8aaa0f54a52e3c1f1a330b2626f283e12483036d19b62bd5c398010ba",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_freebsd_amd64.tar.gz"
+    },
+    {
+      "name": "yq_freebsd_arm",
+      "size": 15270058,
+      "digest": "sha256:003039193f46e0e2c4165802c8f31acc97d288724dd99fa42a1ded53ce41de8a",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_freebsd_arm"
+    },
+    {
+      "name": "yq_freebsd_arm.tar.gz",
+      "size": 6076384,
+      "digest": "sha256:9a67a61710d59ca842bc7725896ac0a2fced4be200faebf8650b6fdc82c62640",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_freebsd_arm.tar.gz"
+    },
+    {
+      "name": "yq_linux_386",
+      "size": 15159456,
+      "digest": "sha256:110b5088bb4c665ef75e663a54f2087c0db04c533a92e23e2326da96723ee855",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_386"
+    },
+    {
+      "name": "yq_linux_386.tar.gz",
+      "size": 6169066,
+      "digest": "sha256:8af34b536a4e2b073c69c53a53d2932a273c1f8257e33cb9c88d5d343f3d1523",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_386.tar.gz"
+    },
+    {
+      "name": "yq_linux_amd64",
+      "size": 15499424,
+      "digest": "sha256:129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64"
+    },
+    {
+      "name": "yq_linux_amd64.tar.gz",
+      "size": 6326527,
+      "digest": "sha256:09a25baa0e136b8633949e03117fc82cb9e50d10910f988ef17a1305539ebce4",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64.tar.gz"
+    },
+    {
+      "name": "yq_linux_arm",
+      "size": 15270048,
+      "digest": "sha256:71311f235a15772e3e520e696f9399a60fe43c56db2813400b288411c4ef617c",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm"
+    },
+    {
+      "name": "yq_linux_arm.tar.gz",
+      "size": 6103921,
+      "digest": "sha256:d77a4b37aac951b837819b6adbb4f79f41981a01bdf56be0088b353ba646a7cd",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm.tar.gz"
+    },
+    {
+      "name": "yq_linux_arm64",
+      "size": 14352544,
+      "digest": "sha256:89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64"
+    },
+    {
+      "name": "yq_linux_arm64.tar.gz",
+      "size": 5647991,
+      "digest": "sha256:980de87c439acb5172707560dd137e9fe4a1628af5aaf6f33b293f04c71d4e9d",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_arm64.tar.gz"
+    },
+    {
+      "name": "yq_linux_loong64",
+      "size": 15335584,
+      "digest": "sha256:c5ec364c833298a6315c7a855d0a107d0353feb817fcaa01b0fb547f9aa82c3e",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_loong64"
+    },
+    {
+      "name": "yq_linux_loong64.tar.gz",
+      "size": 5959210,
+      "digest": "sha256:640215352cbd27be391835325596f9ac3247bcad9f63af87d84c8d460fd61d83",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_loong64.tar.gz"
+    },
+    {
+      "name": "yq_linux_mips",
+      "size": 17105087,
+      "digest": "sha256:b01eed7c12ba136e4f41ccd1c3277d8e6e13ae5f7a36e552ac09866208f93133",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mips"
+    },
+    {
+      "name": "yq_linux_mips.tar.gz",
+      "size": 5911879,
+      "digest": "sha256:00fac2f1a2b107e2b3c6a056991eb0570b44b9e2dda26379cdc7a62bc8c95ae1",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mips.tar.gz"
+    },
+    {
+      "name": "yq_linux_mips64",
+      "size": 17236128,
+      "digest": "sha256:accf58252e7a364baadcc3363b6d89b1376cd2df306252f9d2492ecd798c2a52",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mips64"
+    },
+    {
+      "name": "yq_linux_mips64.tar.gz",
+      "size": 5687563,
+      "digest": "sha256:ff58ce6d2ab41f8711148907c9292430f2955ebdeda1f5d68e74fa458bcdbe71",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mips64.tar.gz"
+    },
+    {
+      "name": "yq_linux_mips64le",
+      "size": 17170592,
+      "digest": "sha256:573369b74835df74af2bf9a64759a53aa8ab7f95d51a07b9051cdc5f53145dac",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mips64le"
+    },
+    {
+      "name": "yq_linux_mips64le.tar.gz",
+      "size": 5582259,
+      "digest": "sha256:c40d4575c2a94a0c675d82272949cf1b632908cda964b4800ea774d87723436a",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mips64le.tar.gz"
+    },
+    {
+      "name": "yq_linux_mipsle",
+      "size": 17039551,
+      "digest": "sha256:48b0aa57e5538019a5b855ffa64a29a432f4221eae18aa8cacb7bd36bf04cc54",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mipsle"
+    },
+    {
+      "name": "yq_linux_mipsle.tar.gz",
+      "size": 5811506,
+      "digest": "sha256:ef8a81c299ea1a81047081c222ec50dc4f057c5dd05b8922b7152282618639ae",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_mipsle.tar.gz"
+    },
+    {
+      "name": "yq_linux_ppc64",
+      "size": 15138976,
+      "digest": "sha256:5dc8ea8a5f43705f9a4c84d84851bd97c638baddcc4fb3c80e17f02b40a89f8e",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_ppc64"
+    },
+    {
+      "name": "yq_linux_ppc64.tar.gz",
+      "size": 5807856,
+      "digest": "sha256:5d68f33b29135b53a73182e84c564b76d41166a02f42f8584a6450a13bf5cb9d",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_ppc64.tar.gz"
+    },
+    {
+      "name": "yq_linux_ppc64le",
+      "size": 15138976,
+      "digest": "sha256:5500dd7ce777dfffb4970739ac76bbfc076a676f7f0edfbea8bd1567e996840c",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_ppc64le"
+    },
+    {
+      "name": "yq_linux_ppc64le.tar.gz",
+      "size": 5756400,
+      "digest": "sha256:c8a4b7e2188f18873b9d49d083a42980a826d0d65b4aee20cd3e1aaaba5b80df",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_ppc64le.tar.gz"
+    },
+    {
+      "name": "yq_linux_riscv64",
+      "size": 13631648,
+      "digest": "sha256:6308bdd8b18e381d10953333221f7b80838f60fe11682e50f0c470465c0a511f",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_riscv64"
+    },
+    {
+      "name": "yq_linux_riscv64.tar.gz",
+      "size": 5942093,
+      "digest": "sha256:c8176fa499067a905ad91b1be5480d49ff333c755da85da8d34c4d26e298218f",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_riscv64.tar.gz"
+    },
+    {
+      "name": "yq_linux_s390x",
+      "size": 16056480,
+      "digest": "sha256:4c9a77dc1afff9b56521bc26b4a7e5607dac477d75b7b0d25cffb9d4a5880525",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_s390x"
+    },
+    {
+      "name": "yq_linux_s390x.tar.gz",
+      "size": 6219741,
+      "digest": "sha256:8430140ad5e30ae0912e67b76a28aff814c39128e719fcce5b7f6bfd2c8f2d4c",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_s390x.tar.gz"
+    },
+    {
+      "name": "yq_man_page_only.tar.gz",
+      "size": 50784,
+      "digest": "sha256:23f2af15723d51db671a647f17dc386678d9ca85bc314025db466b102d47c1f3",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_man_page_only.tar.gz"
+    },
+    {
+      "name": "yq_netbsd_386",
+      "size": 14958771,
+      "digest": "sha256:fa5be1a5dccbe6aa73da0d690c4fc91fa20e7a89acbf3b0a39c0e399823c24d0",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_netbsd_386"
+    },
+    {
+      "name": "yq_netbsd_386.tar.gz",
+      "size": 6121121,
+      "digest": "sha256:2719a9d5aaf826ff723b429814ce8b7170a7dd427487d1a65a5d88f7d99d179c",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_netbsd_386.tar.gz"
+    },
+    {
+      "name": "yq_netbsd_amd64",
+      "size": 15405235,
+      "digest": "sha256:e3114421a8dcaeb71d2af4f1a5e44557ee8e8e0bdbe65979f4a56fa2008303e7",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_netbsd_amd64"
+    },
+    {
+      "name": "yq_netbsd_amd64.tar.gz",
+      "size": 6279179,
+      "digest": "sha256:8a8d7bbe232321794e51aa60da2053e40b3f11267ff6b939508282d1d945b864",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_netbsd_amd64.tar.gz"
+    },
+    {
+      "name": "yq_netbsd_arm",
+      "size": 15204531,
+      "digest": "sha256:bf2d394088f42ce852d15f5cd1d29819b23e838abe8cbd050c45135b6eb3293e",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_netbsd_arm"
+    },
+    {
+      "name": "yq_netbsd_arm.tar.gz",
+      "size": 6064582,
+      "digest": "sha256:ca29c0b36f80daf6037a0361fcbe434bae22e85be6f0f8af85618a42fa53fb40",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_netbsd_arm.tar.gz"
+    },
+    {
+      "name": "yq_openbsd_386",
+      "size": 14991641,
+      "digest": "sha256:86ec61a4605a730582987808f2859696bd5af4d3a4143a57b9e278131207be93",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_openbsd_386"
+    },
+    {
+      "name": "yq_openbsd_386.tar.gz",
+      "size": 6129853,
+      "digest": "sha256:ec6f848a0a3d02956ba3204775c8b615c88c47a5bbf23d1b26125c9af71fbdd7",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_openbsd_386.tar.gz"
+    },
+    {
+      "name": "yq_openbsd_amd64",
+      "size": 15442203,
+      "digest": "sha256:7cdf952f36885473a8c5ca4426de486598d3060e4b48d40bf3bf3cbbb037f0e2",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_openbsd_amd64"
+    },
+    {
+      "name": "yq_openbsd_amd64.tar.gz",
+      "size": 6288849,
+      "digest": "sha256:83362103351c936c84cef60215d5bfeccf05f1cd4dfc52d6cba2e4c79a22a579",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_openbsd_amd64.tar.gz"
+    },
+    {
+      "name": "yq_windows_386.exe",
+      "size": 15648768,
+      "digest": "sha256:2ccf7e1707f80e1f46dc80102164fe57c34657384906b2707321515dd9c97495",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_386.exe"
+    },
+    {
+      "name": "yq_windows_386.zip",
+      "size": 6399589,
+      "digest": "sha256:a7797680d966f6c9c0cf8d64ad99c433e2c574b18dea64c2137cdcdca0cc5a7d",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_386.zip"
+    },
+    {
+      "name": "yq_windows_amd64.exe",
+      "size": 15990784,
+      "digest": "sha256:066ea0a09a282e47588ec1e1867280ff5ede458f7183617a2d99012e4e34f18a",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_amd64.exe"
+    },
+    {
+      "name": "yq_windows_amd64.zip",
+      "size": 6442579,
+      "digest": "sha256:2f771df86cd8970054dcb4a2bd19412ff4da72811aa7a9a4c8cb21580b2e3fcf",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_amd64.zip"
+    },
+    {
+      "name": "yq_windows_arm64.exe",
+      "size": 14576640,
+      "digest": "sha256:a0c37ad85f4dafdabeaaf46127e408356fd480b7096e3a41e5dede2f3e46080d",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_arm64.exe"
+    },
+    {
+      "name": "yq_windows_arm64.zip",
+      "size": 5697207,
+      "digest": "sha256:25404065b8be8bab35b344ec97724e5899f328dc91f4c444cf666b6ccf352e59",
+      "browser_download_url": "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_windows_arm64.zip"
+    }
+  ]
+}

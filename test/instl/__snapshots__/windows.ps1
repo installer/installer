@@ -1,0 +1,746 @@
+#
+# instl.sh installer for github.com/installer/demo
+#
+#   irm https://instl.sh/installer/demo/windows | iex
+#
+# Installs the latest release for the current user, without admin rights.
+# This script was generated for this repository; read it before you run it.
+# Docs: https://instl.sh/docs
+# Source: https://github.com/installer/installer
+
+& {
+    Set-StrictMode -Version 3.0
+    $ErrorActionPreference = 'Stop'
+
+    $InstlOrigin = 'https://instl.sh'
+    $InstlOwner = 'installer'
+    $InstlRepo = 'demo'
+    $InstlSlug = 'installer/demo'
+    $InstlVersion = if ($env:INSTL_VERSION) { $env:INSTL_VERSION } else { '' }
+    $InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $false }
+
+    # Shared runtime for the Windows scripts. Runs on Windows PowerShell 5.1 and
+    # PowerShell 7. All state lives in $Instl so nothing leaks into the session
+    # that ran `irm | iex`.
+
+    $Instl = @{
+        Changed = $false
+        Waiting = $false
+    }
+
+    # ---- Terminal output -------------------------------------------------------
+    # 16-color ANSI so the terminal theme decides the shades (green accent,
+    # yellow warnings, red errors); NO_COLOR and
+    # FORCE_COLOR are honored. Glyphs fall back to ASCII outside terminals known
+    # to render them.
+
+    function Initialize-InstlUi {
+        $color = $false
+        if ($env:NO_COLOR) {
+            $color = $false
+        } elseif ($env:FORCE_COLOR -and $env:FORCE_COLOR -ne '0') {
+            $color = $true
+        } elseif ($Host.UI.SupportsVirtualTerminal -and -not [Console]::IsOutputRedirected) {
+            $color = $true
+        }
+        $e = [char]27
+        $Instl.C = @{}
+        foreach ($pair in @(@('Reset', '0'), @('Bold', '1'), @('Dim', '2'), @('Red', '31'), @('Green', '32'), @('Yellow', '33'))) {
+            $Instl.C[$pair[0]] = if ($color) { "$e[$($pair[1])m" } else { '' }
+        }
+        $Instl.C.ClearLine = if ($color) { "`r$e[2K" } else { '' }
+
+        $unicode = [bool]($env:WT_SESSION -or $env:TERM_PROGRAM -or $env:ConEmuANSI -eq 'ON')
+        if ($unicode) {
+            $Instl.G = @{ Head = [string][char]0x25C6; Step = [string][char]0x25C7; Wait = [string][char]0x25D2; Bar = [string][char]0x2502; End = [string][char]0x2514; Warn = [string][char]0x25B2; Error = [string][char]0x25A0; Dot = [string][char]0x00B7; Arrow = [string][char]0x2192 }
+        } else {
+            $Instl.G = @{ Head = '*'; Step = 'o'; Wait = '~'; Bar = '|'; End = "'-"; Warn = '!'; Error = 'x'; Dot = '-'; Arrow = '->' }
+        }
+    }
+
+    function Step-InstlSettle {
+        if ($Instl.Waiting) {
+            Write-Host -NoNewline $Instl.C.ClearLine
+            $Instl.Waiting = $false
+        }
+    }
+
+    function Write-InstlLine([string]$Text) {
+        Step-InstlSettle
+        Write-Host $Text
+    }
+
+    function Format-Em([string]$Text) { "$($Instl.C.Green)$Text$($Instl.C.Reset)" }
+    function Format-Dim([string]$Text) { "$($Instl.C.Dim)$Text$($Instl.C.Reset)" }
+    function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
+
+    function Write-InstlHeader([string]$Title) {
+        Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'instl.sh') $(Format-Dim $Instl.G.Dot) $Title"
+        Write-InstlBar
+    }
+
+    function Write-InstlBar { Write-InstlLine (Format-Dim $Instl.G.Bar) }
+
+    function Write-InstlStep([string]$Label, [string]$Value) {
+        Write-InstlLine ("{0}  {1,-11} {2}" -f "$($Instl.C.Green)$($Instl.G.Step)$($Instl.C.Reset)", $Label, $Value)
+    }
+
+    function Write-InstlWait([string]$Text) {
+        if ($Instl.C.ClearLine) {
+            Step-InstlSettle
+            Write-Host -NoNewline "$($Instl.C.Green)$($Instl.G.Wait)$($Instl.C.Reset)  $(Format-Dim $Text)"
+            $Instl.Waiting = $true
+        }
+    }
+
+    function Write-InstlNote([string]$Text) { Write-InstlLine "$(Format-Dim $Instl.G.Bar)  $Text" }
+
+    function Write-InstlDebug([string]$Text) {
+        if ($InstlVerbose) { Write-InstlLine (Format-Dim "$($Instl.G.Bar)  $($Instl.G.Dot) $Text") }
+    }
+
+    function Write-InstlWarn([string]$Text) { Write-InstlLine "$($Instl.C.Yellow)$($Instl.G.Warn)$($Instl.C.Reset)  $Text" }
+
+    function Write-InstlEnd([string]$Text) { Write-InstlLine "$(Format-Dim $Instl.G.End)  $Text" }
+
+    # Stops the script with an error. Throws instead of calling exit, which would
+    # close the caller's PowerShell window.
+    function Stop-Instl([string]$Message, [string[]]$Details = @()) {
+        Write-InstlLine "$($Instl.C.Red)$($Instl.G.Error)$($Instl.C.Reset)  $(Format-Code $Message)"
+        foreach ($detail in $Details) { if ($detail) { Write-InstlNote $detail } }
+        if ($Instl.Changed) {
+            Write-InstlEnd "$($Instl.C.Red)Stopped after a partial change$($Instl.C.Reset)"
+        } else {
+            Write-InstlEnd (Format-Dim 'Nothing was changed')
+        }
+        throw [System.OperationCanceledException]::new("instl.sh: $Message")
+    }
+
+    function Format-Tilde([string]$Path) {
+        if ($Path.StartsWith($env:LOCALAPPDATA, [StringComparison]::OrdinalIgnoreCase)) {
+            return '%LOCALAPPDATA%' + $Path.Substring($env:LOCALAPPDATA.Length)
+        }
+        return $Path
+    }
+
+    function Format-Size([long]$Bytes) {
+        $units = @('B', 'KB', 'MB', 'GB')
+        $value = [double]$Bytes
+        $i = 0
+        while ($value -ge 1000 -and $i -lt 3) { $value /= 1000; $i++ }
+        if ($i -eq 0) { return "$Bytes B" }
+        return ('{0:0.0} {1}' -f $value, $units[$i]).Replace(',', '.')
+    }
+
+    # ---- Host and paths --------------------------------------------------------
+
+    function Get-InstlArch {
+        # The machine-wide value names the native CPU even when this PowerShell
+        # runs under x64 emulation on ARM64 or as a 32-bit process.
+        $native = [Environment]::GetEnvironmentVariable('PROCESSOR_ARCHITECTURE', 'Machine')
+        if (-not $native) { $native = $env:PROCESSOR_ARCHITECTURE }
+        switch ($native) {
+            'AMD64' { return 'x86_64' }
+            'ARM64' { return 'arm64' }
+            'x86' { return 'i386' }
+            default { return $native.ToLowerInvariant() }
+        }
+    }
+
+    function Test-InstlAvx2 {
+        try {
+            return [bool][System.Runtime.Intrinsics.X86.Avx2]::IsSupported
+        } catch {
+            return $true
+        }
+    }
+
+    function Resolve-InstlPaths {
+        $base = if ($env:INSTL_HOME) { $env:INSTL_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\instl' }
+        if (-not [IO.Path]::IsPathRooted($base)) { Stop-Instl "INSTL_HOME must be an absolute path: $base" }
+        $Instl.Home = $base
+        $Instl.AppDir = Join-Path $base ($InstlSlug -replace '/', '\')
+        $Instl.Receipt = Join-Path $Instl.AppDir '.instl-receipt'
+        # Where the previous generation of instl.sh installed this repo.
+        $Instl.LegacyDir = Join-Path $HOME "instl\$InstlRepo"
+        Write-InstlDebug "paths: home=$($Instl.Home) app=$($Instl.AppDir)"
+    }
+
+    function Get-InstlReceipt([string]$Key) {
+        if (-not (Test-Path -LiteralPath $Instl.Receipt)) { return , @() }
+        $values = @()
+        foreach ($line in [IO.File]::ReadAllLines($Instl.Receipt)) {
+            if ($line.StartsWith("$Key=")) { $values += $line.Substring($Key.Length + 1) }
+        }
+        return , $values
+    }
+
+    # ---- User PATH -------------------------------------------------------------
+    # The user PATH is read and written through the registry so entries such as
+    # %USERPROFILE%\bin stay unexpanded (REG_EXPAND_SZ); setx would expand and
+    # truncate them.
+
+    function Get-InstlUserPath {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment')
+        if (-not $key) { return '' }
+        try {
+            return [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+        } finally {
+            $key.Close()
+        }
+    }
+
+    function Set-InstlUserPath([string]$Value) {
+        $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+        try {
+            $key.SetValue('Path', $Value, [Microsoft.Win32.RegistryValueKind]::ExpandString)
+        } finally {
+            $key.Close()
+        }
+        # Setting any user variable through .NET broadcasts WM_SETTINGCHANGE, so
+        # Explorer and new terminals pick up the new PATH without a sign-out.
+        [Environment]::SetEnvironmentVariable('INSTL_PATH_REFRESH', '1', 'User')
+        [Environment]::SetEnvironmentVariable('INSTL_PATH_REFRESH', $null, 'User')
+    }
+
+    function Get-InstlPathEntry([string]$Dir) {
+        if ($Dir.StartsWith($env:LOCALAPPDATA + '\', [StringComparison]::OrdinalIgnoreCase)) {
+            return '%LOCALAPPDATA%' + $Dir.Substring($env:LOCALAPPDATA.Length)
+        }
+        return $Dir
+    }
+
+    function Test-InstlPathContains([string]$PathValue, [string]$Dir) {
+        foreach ($entry in ($PathValue -split ';')) {
+            if (-not $entry) { continue }
+            $expanded = [Environment]::ExpandEnvironmentVariables($entry).TrimEnd('\')
+            if ($expanded -ieq $Dir.TrimEnd('\')) { return $true }
+        }
+        return $false
+    }
+
+    function Remove-InstlPathEntries([string]$PathValue, [string[]]$Dirs) {
+        $kept = @()
+        foreach ($entry in ($PathValue -split ';')) {
+            if (-not $entry) { continue }
+            $expanded = [Environment]::ExpandEnvironmentVariables($entry).TrimEnd('\')
+            $drop = $false
+            foreach ($dir in $Dirs) { if ($expanded -ieq $dir.TrimEnd('\')) { $drop = $true } }
+            if (-not $drop) { $kept += $entry }
+        }
+        return ($kept -join ';')
+    }
+
+    function Remove-InstlFromSessionPath([string[]]$Dirs) {
+        $env:Path = Remove-InstlPathEntries $env:Path $Dirs
+    }
+
+    # ---- Release lookup --------------------------------------------------------
+    # The lookup runs on this machine, against the public GitHub API.
+    # GITHUB_TOKEN or GH_TOKEN raises the rate limit; it is only sent to
+    # api.github.com.
+
+    function Invoke-InstlApi([string]$Path) {
+        $url = "https://api.github.com$Path"
+        $headers = @{ 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'instl.sh' }
+        $token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } elseif ($env:GH_TOKEN) { $env:GH_TOKEN } else { '' }
+        if ($token) { $headers['Authorization'] = "Bearer $token" }
+        Write-InstlDebug ("GET $url" + $(if ($token) { ' (with token)' } else { '' }))
+        try {
+            $body = Invoke-RestMethod -Uri $url -Headers $headers -UseBasicParsing
+            return @{ Status = 200; Body = $body; Message = '' }
+        } catch {
+            $status = 0
+            $response = $_.Exception.PSObject.Properties['Response']
+            if ($response -and $response.Value) { $status = [int]$response.Value.StatusCode }
+            $message = ''
+            if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
+                try { $message = [string](ConvertFrom-Json $_.ErrorDetails.Message).message } catch { $message = '' }
+            }
+            if ($status -eq 0) { $message = $_.Exception.Message }
+            Write-InstlDebug "HTTP $status $message"
+            return @{ Status = $status; Body = $null; Message = $message }
+        }
+    }
+
+    function Get-InstlRelease {
+        $pinned = $InstlVersion -and $InstlVersion -ne 'latest'
+        if ($pinned) {
+            if ($InstlVersion -notmatch '^[A-Za-z0-9._+/-]+$') { Stop-Instl "INSTL_VERSION contains unsupported characters: $InstlVersion" }
+            $path = "/repos/$InstlOwner/$InstlRepo/releases/tags/$InstlVersion"
+        } else {
+            $path = "/repos/$InstlOwner/$InstlRepo/releases/latest"
+        }
+        Write-InstlWait 'Looking up the release'
+        $result = Invoke-InstlApi $path
+        $releases = "https://github.com/$InstlOwner/$InstlRepo/releases"
+        switch ($result.Status) {
+            200 { return $result.Body }
+            404 {
+                $repo = Invoke-InstlApi "/repos/$InstlOwner/$InstlRepo"
+                if ($repo.Status -eq 404) {
+                    Stop-Instl "Repository $InstlOwner/$InstlRepo not found" @("It may be private, renamed or deleted. Check $(Format-Em "https://github.com/$InstlOwner/$InstlRepo")")
+                } elseif ($pinned) {
+                    Stop-Instl "Release $InstlVersion not found in $InstlOwner/$InstlRepo" @("See the published releases at $(Format-Em $releases)")
+                } else {
+                    Stop-Instl "$InstlOwner/$InstlRepo has no published release" @("Drafts and pre-releases are not installed. Releases: $(Format-Em $releases)")
+                }
+            }
+            401 { Stop-Instl 'GitHub rejected the token in GITHUB_TOKEN or GH_TOKEN' @('Unset it or replace it with a valid token.') }
+            { $_ -eq 403 -or $_ -eq 429 } {
+                if ($result.Message -match 'rate limit') {
+                    Stop-Instl 'GitHub API rate limit reached' @('Anonymous requests are limited to 60 per hour per IP address.', 'Wait a while, or set $env:GITHUB_TOKEN to a GitHub token and run the command again.')
+                }
+                Stop-Instl "GitHub refused the request (HTTP $($result.Status))" @($result.Message)
+            }
+            0 { Stop-Instl 'Could not reach api.github.com' @('Check your network connection and proxy settings.', $result.Message) }
+            default { Stop-Instl "GitHub returned HTTP $($result.Status)" @($result.Message) }
+        }
+    }
+
+    # ---- Asset choice ----------------------------------------------------------
+    # A port of the rules in the POSIX installer's assets.awk; keep both in sync.
+
+    $InstlArchOf = @{
+        'amd64' = 'x86_64'; 'x64' = 'x86_64'; '64bit' = 'x86_64'
+        'i386' = 'i386'; 'i486' = 'i386'; 'i586' = 'i386'; 'i686' = 'i386'; '386' = 'i386'; 'x86' = 'i386'; '32bit' = 'i386'; 'ia32' = 'i386'
+        'arm64' = 'arm64'
+        'armv7' = 'armv7'; 'armv7l' = 'armv7'; 'armv7hl' = 'armv7'; 'armv7a' = 'armv7'; 'armhf' = 'armv7'
+        'arm' = 'armv6'; 'armv6' = 'armv6'; 'armv6l' = 'armv6'; 'armv6hl' = 'armv6'
+        'armv5' = 'armv5'; 'armv5te' = 'armv5'; 'armel' = 'armv5'
+        'riscv64' = 'riscv64'; 'riscv64gc' = 'riscv64'
+        'ppc64le' = 'ppc64le'; 'ppc64el' = 'ppc64le'; 'powerpc64le' = 'ppc64le'; 'ppc64' = 'ppc64'; 's390x' = 's390x'
+        'loong64' = 'loong64'; 'loongarch64' = 'loong64'
+        'mips' = 'mips'; 'mipsle' = 'mipsle'; 'mipsel' = 'mipsle'; 'mips64' = 'mips64'; 'mips64le' = 'mips64le'; 'mips64el' = 'mips64le'
+        'universal' = 'universal'; 'all' = 'universal'; 'fat' = 'universal'
+    }
+    $InstlOsWords = @('linux', 'darwin', 'macos', 'macosx', 'osx', 'mac', 'windows', 'win', 'freebsd', 'netbsd', 'openbsd', 'dragonfly', 'illumos', 'solaris')
+    $InstlSkipWords = @('debug', 'dbg', 'symbols', 'pdb', 'dsym', 'source', 'sources', 'src')
+
+    function Split-InstlTokens([string]$Name) {
+        $s = $Name.ToLowerInvariant()
+        $s = $s -replace 'x86[-_]64', 'amd64' -replace 'aarch64', 'arm64' -replace '64-bit', '64bit' -replace '32-bit', '32bit'
+        return , @($s -split '[^a-z0-9]+' | Where-Object { $_ })
+    }
+
+    # Returns @(os, impliedArch) for a token, or $null when it names no OS.
+    function Get-InstlTokenOs([string]$Token) {
+        $base = $Token
+        $suffix = ''
+        if ($Token -match '^(.*?)([0-9]+)$') { $base = $Matches[1]; $suffix = $Matches[2] }
+        if ($InstlOsWords -notcontains $base) { return $null }
+        $implied = ''
+        if ($suffix -eq '64') { $implied = 'x86_64' }
+        elseif ($suffix -eq '32') { $implied = 'i386' }
+        elseif ($suffix -and $base -ne 'macos' -and $base -ne 'macosx') { return $null }
+        $os = $base
+        if (@('macos', 'macosx', 'osx', 'mac') -contains $base) { $os = 'darwin' }
+        if ($base -eq 'win') { $os = 'windows' }
+        return , @($os, $implied)
+    }
+
+    function Get-InstlFormat([string]$Lower) {
+        if ($Lower -match '\.(tar\.gz|tgz)$') { return 'tar.gz' }
+        if ($Lower -match '\.zip$') { return 'zip' }
+        if ($Lower -match '\.exe$') { return 'exe' }
+        return ''
+    }
+
+    function Get-InstlArchScore([string]$AssetArch, [string]$HostArch) {
+        if (-not $AssetArch) { return @{ Score = $(if ($HostArch -eq 'x86_64') { 20 } else { 10 }); Note = '' } }
+        if ($AssetArch -eq $HostArch) { return @{ Score = 100; Note = '' } }
+        if ($HostArch -eq 'arm64' -and $AssetArch -eq 'x86_64') { return @{ Score = 40; Note = 'emulation' } }
+        return $null
+    }
+
+    # Rates one asset name; returns $null when it does not fit this machine.
+    function Measure-InstlAsset([string]$Name, [string]$HostArch, [bool]$Avx2, [string]$Repo) {
+        $lower = $Name.ToLowerInvariant()
+        $format = Get-InstlFormat $lower
+        if (-not $format) { return $null }
+        $formatScore = @{ 'zip' = 10; 'tar.gz' = 8; 'exe' = 6 }[$format]
+        if ($format -eq 'tar.gz' -and -not (Get-Command tar.exe -ErrorAction SilentlyContinue)) { return $null }
+
+        # Tokens inside the repo name never describe the platform ("mac-tool").
+        $body = $lower
+        if ($lower.StartsWith($Repo, [StringComparison]::Ordinal)) { $body = $lower.Substring($Repo.Length) }
+        $assetOs = ''
+        $assetArch = ''
+        $implied = $false
+        $libc = ''
+        $score = 0
+        foreach ($t in (Split-InstlTokens $body)) {
+            if ($InstlSkipWords -contains $t) { return $null }
+            $os = Get-InstlTokenOs $t
+            if ($os) {
+                if (-not $assetOs) { $assetOs = $os[0] }
+                if ($os[1] -and -not $assetArch) { $assetArch = $os[1]; $implied = $true }
+                continue
+            }
+            if ($InstlArchOf.ContainsKey($t)) {
+                if (-not $assetArch -or $implied) { $assetArch = $InstlArchOf[$t]; $implied = $false }
+                continue
+            }
+            if ($t -eq 'msvc') { $libc = 'msvc' }
+            elseif ($t -eq 'android') { return $null }
+            elseif ($t -eq 'profile') { $score -= 50 }
+            elseif ($t -eq 'baseline') { $score += $(if ($Avx2) { -5 } else { 5 }) }
+        }
+        if ($assetOs -ne 'windows') { return $null }
+        $arch = Get-InstlArchScore $assetArch $HostArch
+        if (-not $arch) { return $null }
+        $score += $arch.Score + $formatScore
+        if ($libc -eq 'msvc') { $score += 5 }
+
+        # Prefer the plain build over variants such as "<repo>-extended-...".
+        if ($lower.StartsWith($Repo, [StringComparison]::Ordinal)) {
+            $rest = $lower.Substring($Repo.Length) -replace 'x86[-_]64', 'amd64' -replace 'aarch64', 'arm64'
+            if ($rest -match '^[^a-z0-9]+([a-z0-9]+)') {
+                $next = $Matches[1]
+                if ($next -match '^v?[0-9]' -or (Get-InstlTokenOs $next) -or $InstlArchOf.ContainsKey($next)) { $score += 15 }
+            }
+        }
+        return @{ Score = $score; Format = $format; Note = $arch.Note }
+    }
+
+    function Get-InstlSumsRank([string]$Lower, [string]$BestLower) {
+        $stem = $BestLower -replace '\.(tar\.gz|tgz|zip|exe)$', ''
+        if (@("$BestLower.sha256", "$BestLower.sha256sum") -contains $Lower) { return 4 }
+        if (@("$stem.sha256", "$stem.sha256sum") -contains $Lower) { return 3 }
+        if ($Lower -match '\.(sig|asc|pem|bundle|json|sbom|minisig)$') { return 0 }
+        $rank = 0
+        foreach ($t in (Split-InstlTokens $Lower)) {
+            if (Get-InstlTokenOs $t) { return 0 }
+            if (@('sha256sums', 'sha256sum', 'shasums256', 'sha256') -contains $t) { $rank = 2 }
+            elseif (@('checksums', 'checksum', 'sums') -contains $t -and $rank -lt 1) { $rank = 1 }
+        }
+        return $rank
+    }
+
+    function Select-InstlAsset($Release, [string]$HostArch, [bool]$Avx2) {
+        $repo = $InstlRepo.ToLowerInvariant()
+        $best = $null
+        foreach ($asset in @($Release.assets)) {
+            $rating = Measure-InstlAsset $asset.name $HostArch $Avx2 $repo
+            if (-not $rating) { continue }
+            Write-InstlDebug "candidate: $($rating.Score) $($asset.name)"
+            if (-not $best -or $rating.Score -gt $best.Score -or
+                ($rating.Score -eq $best.Score -and ($asset.name.Length -lt $best.Asset.name.Length -or
+                    ($asset.name.Length -eq $best.Asset.name.Length -and [string]::CompareOrdinal($asset.name, $best.Asset.name) -lt 0)))) {
+                $best = @{ Asset = $asset; Score = $rating.Score; Format = $rating.Format; Note = $rating.Note }
+            }
+        }
+        if (-not $best) { return $null }
+
+        $bestLower = $best.Asset.name.ToLowerInvariant()
+        $best.Sums = $null
+        $sumsRank = 0
+        foreach ($asset in @($Release.assets)) {
+            $rank = Get-InstlSumsRank $asset.name.ToLowerInvariant() $bestLower
+            if ($rank -gt $sumsRank -or ($rank -eq $sumsRank -and $rank -gt 0 -and $asset.name.Length -lt $best.Sums.name.Length)) {
+                $sumsRank = $rank
+                $best.Sums = $asset
+            }
+        }
+        return $best
+    }
+
+    # Command name for a file name: names that carry a platform get cut before
+    # their first OS, arch or version token ("jq-windows-amd64.exe" -> "jq").
+    function Get-InstlCommandName([string]$FileName) {
+        $name = $FileName -replace '\.exe$', ''
+        $tokens = Split-InstlTokens $name
+        $platform = $false
+        for ($i = 1; $i -lt $tokens.Count; $i++) {
+            if ((Get-InstlTokenOs $tokens[$i]) -or $InstlArchOf.ContainsKey($tokens[$i])) { $platform = $true }
+        }
+        if (-not $platform) { return $name }
+        $segments = [regex]::Split($name, '(?=[-_.])')
+        $out = $segments[0]
+        for ($i = 1; $i -lt $segments.Count; $i++) {
+            $seg = $segments[$i].Substring(1).ToLowerInvariant()
+            if ($seg -match '^v?[0-9]' -or (Get-InstlTokenOs $seg) -or $InstlArchOf.ContainsKey($seg) -or $seg -eq 'x86' -or $seg -eq 'aarch64') { break }
+            $out += $segments[$i]
+        }
+        return $out
+    }
+
+    # ---- Verification ----------------------------------------------------------
+
+    function Test-InstlChecksum([string]$File, $Choice) {
+        $actual = (Get-FileHash -Algorithm SHA256 -LiteralPath $File).Hash.ToLowerInvariant()
+        $digestProperty = $Choice.Asset.PSObject.Properties['digest']
+        $digest = if ($digestProperty) { [string]$digestProperty.Value } else { '' }
+        if ($digest -like 'sha256:*') {
+            $expected = $digest.Substring(7).ToLowerInvariant()
+            Write-InstlDebug "sha256 expected=$expected actual=$actual (GitHub digest)"
+            if ($actual -ne $expected) { Stop-Instl "Checksum mismatch for $($Choice.Asset.name)" @("expected $expected", "received $actual", 'The download was discarded.') }
+            return 'GitHub digest'
+        }
+        if ($Choice.Sums) {
+            $sumsFile = Join-Path $Instl.Temp 'sums'
+            Invoke-InstlDownload $Choice.Sums.browser_download_url $sumsFile
+            $lines = @([IO.File]::ReadAllLines($sumsFile) | Where-Object { $_.Trim() })
+            $listedNamed = $false; $okNamed = $false; $listedAny = $false; $okAny = $false
+            foreach ($line in $lines) {
+                $fields = @($line -split '\s+' | Where-Object { $_ })
+                $named = $false
+                foreach ($f in $fields) {
+                    if (($f -replace '^\*', '' -replace '^\./', '' -replace '^\(', '' -replace '\)$', '') -ceq $Choice.Asset.name) { $named = $true }
+                }
+                foreach ($f in $fields) {
+                    $h = $f.ToLowerInvariant()
+                    if ($h -notmatch '^[0-9a-f]{64}$') { continue }
+                    if ($named) { $listedNamed = $true; if ($h -eq $actual) { $okNamed = $true } }
+                    $listedAny = $true
+                    if ($h -eq $actual) { $okAny = $true }
+                }
+            }
+            $result = 'missing'
+            if ($listedNamed) { $result = $(if ($okNamed) { 'ok' } else { 'mismatch' }) }
+            elseif ($lines.Count -eq 1 -and $listedAny) { $result = $(if ($okAny) { 'ok' } else { 'mismatch' }) }
+            Write-InstlDebug "sha256 actual=$actual checksum file=$($Choice.Sums.name) result=$result"
+            if ($result -eq 'ok') { return $Choice.Sums.name }
+            if ($result -eq 'mismatch') { Stop-Instl "Checksum mismatch for $($Choice.Asset.name)" @("$($Choice.Sums.name) lists a different SHA-256.", 'The download was discarded.') }
+            $Instl.UnverifiedReason = "$($Choice.Sums.name) does not list $($Choice.Asset.name)"
+            return ''
+        }
+        $Instl.UnverifiedReason = 'the release publishes no checksum'
+        return ''
+    }
+
+    function Invoke-InstlDownload([string]$Url, [string]$OutFile) {
+        Write-InstlDebug "GET $Url"
+        try {
+            Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'instl.sh' }
+        } catch {
+            Stop-Instl "Could not download $Url" @($_.Exception.Message)
+        }
+    }
+
+    # ---- Install ---------------------------------------------------------------
+
+    function Get-InstlCommands([string]$Root) {
+        $files = @(Get-ChildItem -LiteralPath $Root -Recurse -Depth 2 -File -Filter '*.exe' |
+                Where-Object { $_.Name -notmatch '^(unins|uninstall|setup|install)' } |
+                Sort-Object { ($_.FullName.Substring($Root.Length) -split '\\').Count }, FullName)
+        $seen = @{}
+        $commands = @()
+        foreach ($file in $files) {
+            $name = Get-InstlCommandName $file.Name
+            if ($seen.ContainsKey($name)) { continue }
+            $seen[$name] = $true
+            $commands += @{ File = $file.FullName.Substring($Root.Length).TrimStart('\'); Name = $name }
+        }
+        return , $commands
+    }
+
+    function Expand-InstlAsset([string]$Archive, [string]$Format, [string]$AssetName) {
+        $stage = Join-Path $Instl.Temp 'stage'
+        New-Item -ItemType Directory -Path $stage | Out-Null
+        Write-InstlDebug "unpacking $Format into $stage"
+        try {
+            switch ($Format) {
+                'zip' { Expand-Archive -LiteralPath $Archive -DestinationPath $stage -Force }
+                'tar.gz' {
+                    & tar.exe -xzf $Archive -C $stage
+                    if ($LASTEXITCODE -ne 0) { throw "tar.exe exited with $LASTEXITCODE" }
+                }
+                'exe' { Copy-Item -LiteralPath $Archive -Destination (Join-Path $stage ((Get-InstlCommandName $AssetName) + '.exe')) }
+            }
+        } catch {
+            Stop-Instl "Could not unpack $AssetName" @($_.Exception.Message)
+        }
+        # An archive that wraps everything in one folder gets that folder unwrapped.
+        $entries = @(Get-ChildItem -LiteralPath $stage -Force)
+        if ($entries.Count -eq 1 -and $entries[0].PSIsContainer) { return $entries[0].FullName }
+        return $stage
+    }
+
+    function Add-InstlToPath([string[]]$Dirs) {
+        $userPath = Get-InstlUserPath
+        $missing = @($Dirs | Where-Object { -not (Test-InstlPathContains $userPath $_) })
+        if ($missing.Count -eq 0) {
+            Write-InstlDebug 'already on the user PATH'
+            foreach ($dir in $Dirs) { if (-not (Test-InstlPathContains $env:Path $dir)) { $env:Path = "$env:Path;$dir" } }
+            return
+        }
+
+        $mode = switch -regex ("$env:INSTL_MODIFY_PATH") {
+            '^(all|current|yes|y|1|2)$' { 'yes' }
+            '^(no|n|0)$' { 'no' }
+            '^$' { '' }
+            default { Stop-Instl "INSTL_MODIFY_PATH must be all, current or no, not ""$env:INSTL_MODIFY_PATH""" }
+        }
+        if (-not $mode) {
+            $interactive = [Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not $env:CI
+            if ($interactive) {
+                Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  Add $(Format-Tilde $missing[0]) to your user PATH?"
+                Write-InstlNote "New terminals find $(Format-Code $Instl.FirstCommand) without the full path. This terminal is updated right away."
+                $answer = Read-Host "$(Format-Dim $Instl.G.Bar)  Add it? [Y/n]"
+                $mode = if ($answer -match '^(n|no)$') { 'no' } else { 'yes' }
+            } else {
+                $mode = 'yes'
+            }
+        }
+
+        if ($env:GITHUB_PATH) {
+            foreach ($dir in $missing) { Add-Content -LiteralPath $env:GITHUB_PATH -Value $dir }
+            Write-InstlStep 'PATH' "added to `$GITHUB_PATH $(Format-Dim '(later workflow steps)')"
+        }
+
+        if ($mode -eq 'no') {
+            Write-InstlStep 'PATH' 'unchanged'
+            Write-InstlNote "Run $(Format-Code "$(Join-Path $missing[0] $Instl.FirstCommand).exe") with its full path, or add the folder to PATH."
+            return
+        }
+        $entries = @($missing | ForEach-Object { Get-InstlPathEntry $_ })
+        $newPath = (@($userPath -split ';' | Where-Object { $_ }) + $entries) -join ';'
+        Set-InstlUserPath $newPath
+        $Instl.Changed = $true
+        foreach ($dir in $missing) { if (-not (Test-InstlPathContains $env:Path $dir)) { $env:Path = "$env:Path;$dir" } }
+        Write-InstlStep 'PATH' "added $(Format-Tilde $missing[0]) $(Format-Dim "$($Instl.G.Dot) user PATH and this terminal")"
+    }
+
+    function Remove-InstlLegacy {
+        if (-not (Test-Path -LiteralPath $Instl.LegacyDir)) { return }
+        Remove-Item -LiteralPath $Instl.LegacyDir -Recurse -Force
+        $userPath = Get-InstlUserPath
+        if (Test-InstlPathContains $userPath $Instl.LegacyDir) {
+            Set-InstlUserPath (Remove-InstlPathEntries $userPath @($Instl.LegacyDir))
+        }
+        Remove-InstlFromSessionPath @($Instl.LegacyDir)
+        Write-InstlNote "Removed the old install in $($Instl.LegacyDir)"
+    }
+
+    function Invoke-Instl {
+        $ProgressPreference = 'SilentlyContinue'
+        # Windows PowerShell 5.1 still defaults to TLS 1.0 on some systems.
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+
+        Initialize-InstlUi
+        Write-InstlHeader (Format-Code "$InstlOwner/$InstlRepo")
+        $hostArch = Get-InstlArch
+        $avx2 = Test-InstlAvx2
+        Write-InstlDebug "PowerShell $($PSVersionTable.PSVersion) arch=$hostArch avx2=$avx2"
+        Resolve-InstlPaths
+        $Instl.Temp = Join-Path ([IO.Path]::GetTempPath()) ("instl-" + [Guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Path $Instl.Temp | Out-Null
+        try {
+            $release = Get-InstlRelease
+            $tag = [string]$release.tag_name
+            $choice = Select-InstlAsset $release $hostArch $avx2
+            if (-not $choice) {
+                $names = @($release.assets | ForEach-Object { $_.name } | Select-Object -First 12) -join ' '
+                if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('instl.sh installs prebuilt binaries from release assets.') }
+                Stop-Instl "No file in release $tag fits windows/$hostArch" @("Published files: $names", "How instl.sh picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
+            }
+            $asset = $choice.Asset
+            $pinned = if ($InstlVersion -and $InstlVersion -ne 'latest') { ' ' + (Format-Dim 'pinned') } else { '' }
+            Write-InstlStep 'Release' "$(Format-Em $tag)$pinned $(Format-Dim "$($Instl.G.Dot) windows/$hostArch")"
+            if ($choice.Note -eq 'emulation') { Write-InstlNote 'No native ARM64 build; the x64 build runs under emulation' }
+            if ($asset.browser_download_url -notmatch '^https://(github\.com|objects\.githubusercontent\.com)/') {
+                Stop-Instl "Unexpected download URL for $($asset.name): $($asset.browser_download_url)"
+            }
+
+            $installed = Get-InstlReceipt 'version'
+            $installedAsset = Get-InstlReceipt 'asset'
+            $receiptPaths = Get-InstlReceipt 'path'
+            if ($env:INSTL_FORCE -ne '1' -and $installed.Count -gt 0 -and $installed[0] -eq $tag -and
+                $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $receiptPaths.Count -gt 0) {
+                $commandNames = Get-InstlReceipt 'command'
+                $Instl.FirstCommand = if ($commandNames.Count -gt 0) { $commandNames[0] } else { $InstlRepo }
+                Write-InstlStep 'Installed' "$tag is already installed $(Format-Dim "$($Instl.G.Dot) set INSTL_FORCE=1 to reinstall")"
+                Add-InstlToPath $receiptPaths
+                Write-InstlBar
+                Write-InstlEnd "Done. Run $(Format-Code $Instl.FirstCommand) to get started"
+                return
+            }
+
+            Write-InstlWait "Downloading $($asset.name)"
+            $download = Join-Path $Instl.Temp $asset.name
+            Invoke-InstlDownload $asset.browser_download_url $download
+            Write-InstlStep 'Downloaded' "$($asset.name) $(Format-Dim "$($Instl.G.Dot) $(Format-Size ([long]$asset.size))")"
+
+            $verifiedBy = Test-InstlChecksum $download $choice
+            if ($verifiedBy) {
+                Write-InstlStep 'Verified' "sha256 $(Format-Dim "$($Instl.G.Dot) $verifiedBy")"
+            } elseif ($env:INSTL_REQUIRE_CHECKSUM -eq '1') {
+                Stop-Instl "Could not verify $($asset.name)" @("Reason: $($Instl.UnverifiedReason).", 'INSTL_REQUIRE_CHECKSUM=1 requires a verified download.')
+            } else {
+                Write-InstlWarn "Not verified: $($Instl.UnverifiedReason)"
+            }
+
+            $payload = Expand-InstlAsset $download $choice.Format $asset.name
+            $commands = Get-InstlCommands $payload
+            if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('instl.sh adds the folder holding the release''s executables to PATH.') }
+            # Rename platform-suffixed executables to their command name.
+            foreach ($command in $commands) {
+                $file = Join-Path $payload $command.File
+                $wanted = "$($command.Name).exe"
+                if ((Split-Path -Leaf $file) -ne $wanted) {
+                    Rename-Item -LiteralPath $file -NewName $wanted
+                    $command.File = Join-Path (Split-Path -Parent $command.File) $wanted
+                }
+            }
+            Write-InstlDebug ("commands: " + (($commands | ForEach-Object { $_.File }) -join ' '))
+
+            $previous = Get-InstlReceipt 'version'
+            $parent = Split-Path -Parent $Instl.AppDir
+            New-Item -ItemType Directory -Path $parent -Force | Out-Null
+            $next = "$($Instl.AppDir).new"
+            if (Test-Path -LiteralPath $next) { Remove-Item -LiteralPath $next -Recurse -Force }
+            Move-Item -LiteralPath $payload -Destination $next
+            $Instl.Changed = $true
+            if (Test-Path -LiteralPath $Instl.AppDir) {
+                try {
+                    Remove-Item -LiteralPath $Instl.AppDir -Recurse -Force
+                } catch {
+                    Stop-Instl "Could not replace $(Format-Tilde $Instl.AppDir)" @('A program from the previous install is probably still running. Close it and run the command again.')
+                }
+            }
+            Move-Item -LiteralPath $next -Destination $Instl.AppDir
+
+            $dirs = @($commands | ForEach-Object {
+                    $sub = Split-Path -Parent $_.File
+                    if ($sub) { Join-Path $Instl.AppDir $sub } else { $Instl.AppDir }
+                } | Select-Object -Unique)
+            $receiptLines = @(
+                "source=$InstlOrigin/$InstlOwner/$InstlRepo",
+                "version=$tag",
+                "asset=$($asset.name)",
+                "installed=$([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))"
+            ) + @($dirs | ForEach-Object { "path=$_" }) + @($commands | ForEach-Object { "command=$($_.Name)" })
+            [IO.File]::WriteAllLines($Instl.Receipt, [string[]]$receiptLines)
+
+            if ($previous.Count -gt 0 -and $previous[0] -ne $tag) {
+                Write-InstlStep 'Upgraded' "$($previous[0]) $($Instl.G.Arrow) $tag $(Format-Dim "$($Instl.G.Dot) $(Format-Tilde $Instl.AppDir)")"
+            } else {
+                Write-InstlStep 'Installed' (Format-Tilde $Instl.AppDir)
+            }
+            $label = 'Commands'
+            foreach ($command in $commands) {
+                Write-InstlStep $label "$(Format-Code $command.Name) $(Format-Dim "$($Instl.G.Arrow) $(Format-Tilde (Join-Path $Instl.AppDir $command.File))")"
+                $label = ''
+            }
+            Remove-InstlLegacy
+
+            $Instl.FirstCommand = $commands[0].Name
+            Add-InstlToPath $dirs
+            foreach ($command in $commands) {
+                $first = Get-Command "$($command.Name).exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                $expected = Join-Path $Instl.AppDir $command.File
+                if ($first -and $first.Source -ine $expected) {
+                    Write-InstlWarn "$(Format-Code $command.Name) resolves to $($first.Source), which comes first on PATH"
+                }
+            }
+            Write-InstlBar
+            Write-InstlEnd "Done. Run $(Format-Code $Instl.FirstCommand) to get started"
+        } finally {
+            Step-InstlSettle
+            Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    Invoke-Instl
+}

@@ -1,0 +1,59 @@
+{
+  "tag_name": "v1.0.4",
+  "assets": [
+    {
+      "name": "checksums.txt",
+      "size": 768,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/checksums.txt"
+    },
+    {
+      "name": "instl-demo_Darwin_arm64.tar.gz",
+      "size": 617805,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Darwin_arm64.tar.gz"
+    },
+    {
+      "name": "instl-demo_Darwin_x86_64.tar.gz",
+      "size": 628511,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Darwin_x86_64.tar.gz"
+    },
+    {
+      "name": "instl-demo_Linux_arm64.tar.gz",
+      "size": 530569,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Linux_arm64.tar.gz"
+    },
+    {
+      "name": "instl-demo_Linux_i386.tar.gz",
+      "size": 555091,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Linux_i386.tar.gz"
+    },
+    {
+      "name": "instl-demo_Linux_x86_64.tar.gz",
+      "size": 563847,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Linux_x86_64.tar.gz"
+    },
+    {
+      "name": "instl-demo_Windows_arm64.zip",
+      "size": 566996,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Windows_arm64.zip"
+    },
+    {
+      "name": "instl-demo_Windows_i386.zip",
+      "size": 603172,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Windows_i386.zip"
+    },
+    {
+      "name": "instl-demo_Windows_x86_64.zip",
+      "size": 604945,
+      "digest": null,
+      "browser_download_url": "https://github.com/installer/instl-demo/releases/download/v1.0.4/instl-demo_Windows_x86_64.zip"
+    }
+  ]
+}
