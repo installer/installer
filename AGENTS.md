@@ -27,5 +27,5 @@ Astro (SSR on Vercel via `@astrojs/vercel`, function region `fra1`), TypeScript 
 - Generated scripts run on other people's work machines. The Unix script is POSIX `sh` (it must also run under `bash`, `dash` and busybox `ash`) and passes `shellcheck -s sh`; the Windows script runs on Windows PowerShell 5.1 and PowerShell 7. Never require sudo or admin rights.
 - Install counting runs in `waitUntil` after the response is built. A database error never changes the script response.
 - Store only `owner/repo` (lowercased), platform, day and a count. No IPs, no user agents.
-- Postgres sits behind PgBouncer in transaction mode: keep `prepare: false` and a small pool. `DATABASE_URL` (pooled) is the only connection source at runtime; migrations use `DATABASE_URL_UNPOOLED`. Load both with `mjw secrets run instl-database-url instl-database-url-unpooled -- <command>`.
+- Postgres sits behind PgBouncer in transaction mode: keep `prepare: false` and a small pool. `DATABASE_URL` (pooled) is the only connection source at runtime; migrations use `DATABASE_URL_UNPOOLED` (`task db:migrate`). The dev server reads `DATABASE_URL` from `.env.local` (see `.env.example`) and never counts installs.
 - Brand name in prose is "installer". On users' machines the identifier is `instl`: `INSTL_*` env vars, `instl` directories, the `# added by instl.sh` rc marker.
