@@ -1,5 +1,8 @@
+import { waitUntil } from "@vercel/functions";
 import type { APIContext } from "astro";
-import { errorScript, generateScript, parseScriptRequest, type Action } from "../instl";
+import { errorScript, generateScript, parseScriptRequest, type Action, type ScriptRequest } from "../instl";
+import { countInstall, shouldCount } from "../stats";
+import { getStatsDatabase } from "./stats";
 
 const scriptHeaders = {
   "Content-Type": "text/plain; charset=utf-8",
@@ -27,5 +30,20 @@ export function scriptResponse(context: APIContext, route: ScriptRoute): Respons
   if (!parsed.ok) {
     return new Response(errorScript(parsed.error), { status: 404, headers: scriptHeaders });
   }
-  return new Response(generateScript(parsed.value), { status: 200, headers: scriptHeaders });
+  const response = new Response(generateScript(parsed.value), { status: 200, headers: scriptHeaders });
+  if (route.action === "install" && import.meta.env.PROD && shouldCount(parsed.value.owner, context.request.headers.get("user-agent"))) {
+    waitUntil(recordInstall(parsed.value));
+  }
+  return response;
+}
+
+/** Counts an install. Runs after the response; a failure only gets logged. */
+async function recordInstall({ owner, repo, platform }: ScriptRequest): Promise<void> {
+  const db = getStatsDatabase();
+  if (!db) return;
+  try {
+    await countInstall(db, { owner, repo, platform });
+  } catch (error) {
+    console.error(`instl: could not count an install of ${owner}/${repo} (${platform})`, error);
+  }
 }
