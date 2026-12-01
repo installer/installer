@@ -5,18 +5,22 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /*
- * Design tokens. Monochrome with one accent: terminal green, used for marks
- * (the prompt, step glyphs, the primary action), never for running text.
+ * Design tokens. Black and white with terminal green as the brand accent, used
+ * for marks (the prompt, step glyphs, the primary action), never for running
+ * text. Blue and violet are GitHub's siblings of that green and carry meaning
+ * only: blue marks an operating system, violet a CPU architecture.
  */
 :root {
   --bg: #ffffff;
   --fg: #171717;
-  --muted: #666666;
+  --muted: #5f5f5f;
   --subtle: #8f8f8f;
   --border: #e5e5e5;
   --surface: #fafafa;
   --accent: #1a7f37;
   --accent-fg: #ffffff;
+  --blue: #0969da;
+  --violet: #8250df;
   --term-bg: #0a0a0a;
   --term-fg: #ededed;
   --term-muted: #8f8f8f;
@@ -34,6 +38,8 @@
     --surface: #0a0a0a;
     --accent: #3fb950;
     --accent-fg: #000000;
+    --blue: #4493f8;
+    --violet: #ab7df8;
     --term-bg: #0a0a0a;
     --term-fg: #ededed;
     --term-muted: #8f8f8f;
@@ -51,6 +57,8 @@
   --surface: #0a0a0a;
   --accent: #3fb950;
   --accent-fg: #000000;
+  --blue: #4493f8;
+  --violet: #ab7df8;
   color-scheme: dark;
 }
 
@@ -65,6 +73,8 @@
   --color-surface: var(--surface);
   --color-accent: var(--accent);
   --color-accent-fg: var(--accent-fg);
+  --color-blue: var(--blue);
+  --color-violet: var(--violet);
   --color-term-bg: var(--term-bg);
   --color-term-fg: var(--term-fg);
   --color-term-muted: var(--term-muted);
