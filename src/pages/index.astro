@@ -46,6 +46,9 @@ const steps: { title: string; text: string; lines: OutputLine[] }[] = [
   },
 ];
 
+// Splits a path after each slash, so a narrow line wraps between directories.
+const segments = (text: string) => text.split(/(?<=\/)/);
+
 // The scripts beyond the install. Only the host prefix changes, so the rows
 // align on "installer.dev" to show it.
 const hosts = [
@@ -157,7 +160,7 @@ const faqSchema = {
           {
             steps.map(({ title, text, lines }) => (
               <li class="step grid grid-cols-1 gap-y-3 lg:col-span-2 lg:grid-cols-subgrid">
-                <div class="lines rounded-lg bg-term-bg px-4 py-3 font-mono text-[13px] leading-6 text-term-fg lg:rounded-none lg:px-6 lg:py-6" aria-hidden="true">
+                <div class="lines rounded-lg bg-term-bg px-3 py-3 font-mono text-xs leading-6 text-term-fg sm:px-4 sm:text-[13px] lg:rounded-none lg:px-6 lg:py-6" aria-hidden="true">
                   {lines.map((line) => (
                     <p class="line">
                       <span class="glyph text-term-accent">{line.glyph}</span>
@@ -170,8 +173,8 @@ const faqSchema = {
                         <>
                           <span>{line.label}</span>
                           <span>
-                            <span class:list={[line.accent && "text-term-accent"]}>{line.value}</span>
-                            {line.detail && <span class="text-term-muted"> {line.detail}</span>}
+                            <span class:list={[line.accent && "text-term-accent"]}>{segments(line.value).map((part) => <span class="inline-block max-w-full">{part}</span>)}</span>
+                            {line.detail && <span class="text-term-muted"> {segments(line.detail).map((part) => <span class="inline-block max-w-full">{part}</span>)}</span>}
                           </span>
                         </>
                       )}
@@ -190,36 +193,38 @@ const faqSchema = {
       </div>
     </section>
 
-    <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center" aria-labelledby="after">
-      <div>
+    <section class="mx-auto mt-24 max-w-6xl px-4 sm:mt-28 sm:px-6" aria-labelledby="after">
+      <div class="output-grid grid grid-cols-1 gap-x-12 gap-y-4 lg:items-baseline">
         <h2 id="after" class="text-3xl font-semibold tracking-tight text-balance">Update and remove with the same command</h2>
-        <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
-          Change the host and the script does a different job. Each one is generated the same way, prints the same kind of output and never asks for admin rights.
-        </p>
-        <p class="mt-4 max-w-lg leading-relaxed text-muted">
-          Without a repository in the path, the update and uninstall scripts work on every project installer.dev installed for your user. They find them through the
-          receipt each install leaves behind.
-        </p>
+        <div class="max-w-xl">
+          <p class="text-lg leading-relaxed text-pretty text-muted">
+            Change the host and the script does a different job. Each one is generated the same way, prints the same kind of output and never asks for admin rights.
+          </p>
+          <p class="mt-4 leading-relaxed text-pretty text-muted">
+            Without a repository in the path, the update and uninstall scripts work on every project installer.dev installed for your user. They find them through the
+            receipt each install leaves behind.
+          </p>
+        </div>
       </div>
 
-      <figure class="overflow-hidden rounded-xl border border-border bg-bg">
-        <ul class="divide-y divide-border">
+      <figure class="mt-12 lg:mt-16">
+        <ul class="divide-y divide-border border-y border-border">
           {
             hosts.map(({ prefix, repo, text, href }) => (
               <li>
                 <a
                   href={href}
-                  class="group grid grid-cols-[10ch_minmax(0,1fr)] gap-y-1 py-4 pr-5 pl-3 font-mono text-xs hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px] sm:pl-5 sm:text-sm"
+                  class="group grid grid-cols-[7ch_minmax(0,1fr)] gap-y-1 py-4 font-mono text-xs focus-visible:outline-offset-4 sm:text-sm lg:grid-cols-[7ch_31ch_minmax(0,1fr)] lg:items-baseline lg:py-5 lg:text-base"
                 >
                   <span class="text-right text-violet">{prefix}</span>
                   <span class="whitespace-nowrap">installer.dev/{repo && <><span class="text-accent">{repo}</span>/</>}<span class="text-blue">linux</span></span>
-                  <span class="col-start-2 font-sans text-sm leading-relaxed text-muted group-hover:text-fg">{text}</span>
+                  <span class="col-start-2 font-sans text-sm leading-relaxed text-muted group-hover:text-fg lg:col-start-3 lg:pl-12 lg:text-base">{text}</span>
                 </a>
               </li>
             ))
           }
         </ul>
-        <figcaption class="border-t border-border px-5 py-3 text-xs leading-relaxed text-muted">
+        <figcaption class="mt-4 text-sm leading-relaxed text-muted">
           Pipe each URL into <code class="font-mono text-fg">sh</code> on Linux and macOS. On Windows, use the <code class="font-mono text-fg">windows</code> platform and
           pipe it into <code class="font-mono text-fg">iex</code>.
         </figcaption>
@@ -312,11 +317,21 @@ const faqSchema = {
     }
   }
 
+  /*
+   * On narrow screens a value wraps after a slash, where its segments meet, and
+   * inside a segment only when that segment alone is too wide. The glyph and
+   * label columns tighten to leave the file name room for one line.
+   */
   .line {
     display: grid;
-    grid-template-columns: 3ch 11ch minmax(0, 1fr);
+    grid-template-columns: 2ch 10ch minmax(0, 1fr);
     column-gap: 1ch;
     overflow-wrap: anywhere;
+  }
+  @media (min-width: 40rem) {
+    .line {
+      grid-template-columns: 3ch 11ch minmax(0, 1fr);
+    }
   }
   .glyph {
     position: relative;
