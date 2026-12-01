@@ -1,22 +1,22 @@
 ---
 title: Update
-description: Update every project that instl.sh installed with one command.
+description: Update every project that installer.dev installed with one command.
 order: 4
 section: Using installer
 ---
 
-`update.instl.sh` updates every project that instl.sh installed for your user to its latest release.
+`update.installer.dev` updates every project that installer.dev installed for your user to its latest release.
 
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://update.instl.sh/linux | sh
+curl -fsSL https://update.installer.dev/linux | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://update.instl.sh/windows | iex
+irm https://update.installer.dev/windows | iex
 ```
 
 To update a single project, run its install command again. It upgrades in place and does nothing when the latest release is already installed.
@@ -26,7 +26,7 @@ To update a single project, run its install command again. It upgrades in place 
 The script finds the installs through their receipts and prints one line per project:
 
 ```text
-◆  instl.sh · update every install
+◆  installer.dev · update every install
 │
 ◇  Found       3 installs in ~/.local/share/instl
 │

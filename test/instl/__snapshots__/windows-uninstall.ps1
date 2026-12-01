@@ -1,18 +1,18 @@
 #
-# instl.sh uninstaller for github.com/installer/demo
+# installer.dev uninstaller for github.com/installer/demo
 #
-#   irm https://un.instl.sh/installer/demo/windows | iex
+#   irm https://uninstall.installer.dev/installer/demo/windows | iex
 #
 # Removes what the matching installer put on this machine.
 # This script was generated for this repository; read it before you run it.
-# Docs: https://instl.sh/docs
+# Docs: https://installer.dev/docs
 # Source: https://github.com/installer/installer
 
 & {
     Set-StrictMode -Version 3.0
     $ErrorActionPreference = 'Stop'
 
-    $InstlOrigin = 'https://instl.sh'
+    $InstlOrigin = 'https://installer.dev'
     $InstlOwner = 'installer'
     $InstlRepo = 'demo'
     $InstlSlug = 'installer/demo'
@@ -82,7 +82,7 @@
     function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
 
     function Write-InstlHeader([string]$Title) {
-        Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'instl.sh') $(Format-Dim $Instl.G.Dot) $Title"
+        Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'installer.dev') $(Format-Dim $Instl.G.Dot) $Title"
         Write-InstlBar
     }
 
@@ -118,14 +118,14 @@
         Write-InstlLine "$($Instl.C.Red)$($Instl.G.Error)$($Instl.C.Reset)  $($Instl.Scope)$(Format-Code $Message)"
         foreach ($detail in $Details) { if ($detail) { Write-InstlNote $detail } }
         if ($Instl.Batch) {
-            throw [System.OperationCanceledException]::new("instl.sh: $Message")
+            throw [System.OperationCanceledException]::new("installer.dev: $Message")
         }
         if ($Instl.Changed) {
             Write-InstlEnd "$($Instl.C.Red)Stopped after a partial change$($Instl.C.Reset)"
         } else {
             Write-InstlEnd (Format-Dim 'Nothing was changed')
         }
-        throw [System.OperationCanceledException]::new("instl.sh: $Message")
+        throw [System.OperationCanceledException]::new("installer.dev: $Message")
     }
 
     function Format-Tilde([string]$Path) {

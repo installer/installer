@@ -9,8 +9,8 @@ type Line =
   | { kind: "end"; text: string };
 
 const lines: Line[] = [
-  { kind: "command", text: "curl -fsSL https://instl.sh/installer/demo/linux | sh" },
-  { kind: "header", title: "instl.sh", detail: "· installer/demo" },
+  { kind: "command", text: "curl -fsSL https://installer.dev/installer/demo/linux | sh" },
+  { kind: "header", title: "installer.dev", detail: "· installer/demo" },
   { kind: "bar" },
   { kind: "step", label: "Release", value: "v2.0.0", detail: "· linux/x86_64", accent: true },
   { kind: "step", label: "Downloaded", value: "instl-demo_Linux_x86_64.tar.gz", detail: "· 762.7 KB" },
@@ -52,7 +52,7 @@ const html = lines.map((line, i) => `<span class="line" style="--i: ${i}">${rend
     <span class="size-2.5 rounded-full bg-white/15"></span>
     <span class="size-2.5 rounded-full bg-white/15"></span>
   </div>
-  <pre class="terminal overflow-x-auto p-5 font-mono text-[13px] leading-6" aria-label="Terminal output of installing installer/demo with instl.sh"><code set:html={html} /></pre>
+  <pre class="terminal overflow-x-auto p-5 font-mono text-[13px] leading-6" aria-label="Terminal output of installing installer/demo with installer.dev"><code set:html={html} /></pre>
 </div>
 
 <style>

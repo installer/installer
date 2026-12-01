@@ -8,9 +8,9 @@ import Base from "../layouts/Base.astro";
 const steps = [
   {
     mark: "start",
-    label: "instl.sh",
+    label: "installer.dev",
     title: "Talks to GitHub directly",
-    text: "The script looks up the release from the user's machine. instl.sh only hands out the script, so a GITHUB_TOKEN goes to api.github.com and nowhere else.",
+    text: "The script looks up the release from the user's machine. installer.dev only hands out the script, so a GITHUB_TOKEN goes to api.github.com and nowhere else.",
   },
   {
     mark: "step",
@@ -40,17 +40,17 @@ const steps = [
     mark: "end",
     label: "Done",
     title: "Upgrades and uninstalls",
-    text: "Run the same command again to upgrade. The same command on un.instl.sh deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
+    text: "Run the same command again to upgrade. The same command on uninstall.installer.dev deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
   },
 ] as const;
 
 // The scripts beyond the install. Only the host prefix changes, so the rows
-// align on "instl.sh" to show it.
+// align on "installer.dev" to show it.
 const hosts = [
   { prefix: "", repo: "OWNER/REPO", text: "Installs a project. Run it again to upgrade.", href: "/docs" },
-  { prefix: "un.", repo: "OWNER/REPO", text: "Removes that project.", href: "/docs/uninstall" },
   { prefix: "update.", repo: "", text: "Updates every project to its latest release. Pinned versions stay.", href: "/docs/update" },
-  { prefix: "remove.", repo: "", text: "Removes every project and the PATH lines it added, after asking.", href: "/docs/remove" },
+  { prefix: "uninstall.", repo: "OWNER/REPO", text: "Removes that project.", href: "/docs/uninstall" },
+  { prefix: "uninstall.", repo: "", text: "Removes every project and the PATH lines they added, after asking.", href: "/docs/uninstall#remove-everything" },
 ];
 
 // A typical release, split into the parts the script matches on.
@@ -68,7 +68,7 @@ const releaseFiles = [
       <div>
         <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-[3.25rem] sm:leading-[1.08]">Install any GitHub release with one command.</h1>
         <p class="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-muted">
-          Put a public GitHub repository in the URL and instl.sh returns a script that installs its latest release. The repository needs no config file, and the script never asks for admin rights.
+          Put a public GitHub repository in the URL and installer.dev returns a script that installs its latest release. The repository needs no config file, and the script never asks for admin rights.
         </p>
         <div class="mt-10">
           <CommandBuilder client:load />
@@ -111,7 +111,8 @@ const releaseFiles = [
           Change the host and the script does a different job. Each one is generated the same way, prints the same kind of output and never asks for admin rights.
         </p>
         <p class="mt-4 max-w-lg leading-relaxed text-muted">
-          The update and remove scripts work on every project instl.sh installed for your user. They find them through the receipt each install leaves behind.
+          Without a repository in the path, the update and uninstall scripts work on every project installer.dev installed for your user. They find them through the
+          receipt each install leaves behind.
         </p>
       </div>
 
@@ -122,12 +123,11 @@ const releaseFiles = [
               <li>
                 <a
                   href={href}
-                  class="group grid gap-x-6 gap-y-1.5 px-5 py-4 hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-baseline"
+                  class="group grid grid-cols-[10ch_minmax(0,1fr)] gap-y-1 py-4 pr-5 pl-3 font-mono text-xs hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px] sm:pl-5 sm:text-sm"
                 >
-                  <span class="w-[32ch] font-mono text-[13px] whitespace-nowrap sm:text-sm">
-                    <span class="inline-block w-[7ch] text-right text-violet">{prefix}</span>instl.sh/{repo && <><span class="text-accent">{repo}</span>/</>}<span class="text-blue">linux</span>
-                  </span>
-                  <span class="text-sm leading-relaxed text-muted group-hover:text-fg">{text}</span>
+                  <span class="text-right text-violet">{prefix}</span>
+                  <span class="whitespace-nowrap">installer.dev/{repo && <><span class="text-accent">{repo}</span>/</>}<span class="text-blue">linux</span></span>
+                  <span class="col-start-2 font-sans text-sm leading-relaxed text-muted group-hover:text-fg">{text}</span>
                 </a>
               </li>
             ))
@@ -149,7 +149,7 @@ const releaseFiles = [
         </p>
         <p class="mt-4 max-w-lg leading-relaxed text-muted">
           Each repository also gets a page with a command builder for pinned versions and CI, its install count, and a badge builder for your README. See{" "}
-          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">instl.sh/installer/demo</a>.
+          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">installer.dev/installer/demo</a>.
         </p>
         <p class="mt-8">
           <a href="/docs/maintainers" class="inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-accent-fg hover:opacity-90">Read the maintainer guide</a>

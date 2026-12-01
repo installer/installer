@@ -5,7 +5,9 @@ order: 1
 section: Using installer
 ---
 
-instl.sh serves an install script for every public GitHub repository that publishes release files. The script downloads the file that fits your machine, checks its SHA-256 and puts its commands on your PATH. It needs no admin rights.
+installer.dev serves an install script for every public GitHub repository that publishes release files. The script downloads the file that fits your machine, checks its SHA-256 and puts its commands on your PATH. It needs no admin rights.
+
+Every command also works on the short domain `instl.sh`, which serves the same scripts. Replace `installer.dev` with `instl.sh` in any URL.
 
 ## Install a project
 
@@ -14,7 +16,7 @@ Replace `OWNER/REPO` with the repository, for example `installer/demo`.
 On Linux and macOS, run this in a terminal:
 
 ```sh
-curl -fsSL https://instl.sh/OWNER/REPO/linux | sh
+curl -fsSL https://installer.dev/OWNER/REPO/linux | sh
 ```
 
 The `macos` URL serves the same script, so either one works on both systems.
@@ -22,13 +24,13 @@ The `macos` URL serves the same script, so either one works on both systems.
 On Windows, run this in PowerShell:
 
 ```powershell
-irm https://instl.sh/OWNER/REPO/windows | iex
+irm https://installer.dev/OWNER/REPO/windows | iex
 ```
 
 To try it first, install the demo project and run it:
 
 ```sh
-curl -fsSL https://instl.sh/installer/demo/linux | sh
+curl -fsSL https://installer.dev/installer/demo/linux | sh
 instl-demo
 ```
 
@@ -37,7 +39,7 @@ instl-demo
 The script runs with your user's rights, so read it before you run it. Open the script URL in a browser, or page through it in the terminal:
 
 ```sh
-curl -fsSL https://instl.sh/installer/demo/linux | less
+curl -fsSL https://installer.dev/installer/demo/linux | less
 ```
 
 The same URL returns the same script for everyone. The server makes no decisions. The script asks GitHub for the release from your machine, so every decision it makes is in the text you just read. [How it works](/docs/how-it-works) walks through each step.
@@ -47,7 +49,7 @@ The same URL returns the same script for everyone. The server makes no decisions
 The script prints one line per step:
 
 ```text
-◆  instl.sh · installer/demo
+◆  installer.dev · installer/demo
 │
 ◇  Release     v2.0.0 · linux/x86_64
 ◇  Downloaded  instl-demo_Linux_x86_64.tar.gz · 762.7 KB
@@ -74,5 +76,5 @@ If `~/.local/bin` is not on your PATH yet, the script asks before it edits a she
 
 - [Configuration](/docs/configuration) lists the URL options and environment variables, for example to pin a version.
 - [Update](/docs/update) brings every install to its latest release.
-- [Uninstall](/docs/uninstall) removes an install again, and [Remove everything](/docs/remove) removes all of them.
+- [Uninstall](/docs/uninstall) removes an install again, or all of them.
 - Maintainers start with [Make your releases installable](/docs/maintainers).

@@ -1,24 +1,24 @@
 #!/bin/sh
 #
-# instl.sh installer for github.com/installer/demo
+# installer.dev installer for github.com/installer/demo
 #
-#   curl -fsSL https://instl.sh/installer/demo/macos | sh
+#   curl -fsSL https://installer.dev/installer/demo/macos | sh
 #
 # Installs the latest release for the current user, without admin rights.
 # This script was generated for this repository; read it before you run it.
-# Docs: https://instl.sh/docs
+# Docs: https://installer.dev/docs
 # Source: https://github.com/installer/installer
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
 set -eu
 
-INSTL_ORIGIN='https://instl.sh'
+INSTL_ORIGIN='https://installer.dev'
 INSTL_OWNER='installer'
 INSTL_REPO='demo'
 INSTL_SLUG='installer/demo'
 INSTL_VERSION="${INSTL_VERSION:-}"
 INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
-instl_windows_command='irm https://instl.sh/installer/demo/windows | iex'
+instl_windows_command='irm https://installer.dev/installer/demo/windows | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the
@@ -101,7 +101,7 @@ ui_settle() {
 }
 
 ui_header() {
-	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}instl.sh${c_reset} ${c_dim}${g_dot}${c_reset} $1"
+	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}installer.dev${c_reset} ${c_dim}${g_dot}${c_reset} $1"
 	ui_bar
 }
 
@@ -368,15 +368,15 @@ api_get() {
 				true
 			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
 				--retry 3 --retry-delay 1 --connect-timeout 20 \
-				--user-agent "instl.sh" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
+				--user-agent "installer.dev" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
 		) || api_status=000
 	else
 		if [ -n "$api_token" ]; then
-			wget --quiet --server-response --output-document="$2" --user-agent="instl.sh" \
+			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
 				--header="Accept: application/vnd.github+json" \
 				--header="Authorization: Bearer $api_token" "$api_url" 2>"$tmp_dir/wget.err" || true
 		else
-			wget --quiet --server-response --output-document="$2" --user-agent="instl.sh" \
+			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
 				--header="Accept: application/vnd.github+json" "$api_url" 2>"$tmp_dir/wget.err" || true
 		fi
 		api_status=$(sed -n 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$tmp_dir/wget.err" | tail -n 1)
@@ -395,9 +395,9 @@ download() {
 	if [ "$http_tool" = curl ]; then
 		curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
 			--retry 3 --retry-delay 1 --connect-timeout 20 \
-			--user-agent "instl.sh" --output "$2" "$1"
+			--user-agent "installer.dev" --output "$2" "$1"
 	else
-		wget --quiet --user-agent="instl.sh" --output-document="$2" "$1"
+		wget --quiet --user-agent="installer.dev" --output-document="$2" "$1"
 	fi
 }
 
@@ -480,11 +480,11 @@ choose_asset() {
 		asset_count=$(grep -c '^asset	' "$tmp_dir/release.txt" || true)
 		if [ "$asset_count" = 0 ]; then
 			die "Release $release_tag of $INSTL_OWNER/$INSTL_REPO has no files attached" \
-				"instl.sh installs prebuilt binaries from release assets."
+				"installer.dev installs prebuilt binaries from release assets."
 		fi
 		die "No file in release $release_tag fits $host_os/$host_arch" \
 			"Published files: $(sed -n 's/^asset	\([^	]*\).*/\1/p' "$tmp_dir/release.txt" | head -n 12 | tr '\n' ' ')" \
-			"How instl.sh picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
+			"How installer.dev picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
 	fi
 
 	asset_name=$(printf '%s' "$best" | cut -f 1)
@@ -610,7 +610,7 @@ append_line() {
 	if [ -s "$1" ] && [ "$(tail -c 1 "$1" | od -An -c | tr -d ' ')" != '\n' ]; then
 		printf '\n' >>"$1" || return 1
 	fi
-	printf '\n# added by instl.sh\n%s\n' "$2" >>"$1" || return 1
+	printf '\n# added by installer.dev\n%s\n' "$2" >>"$1" || return 1
 	path_files="${path_files:+$path_files, }$(tilde "$1")"
 }
 
@@ -1272,7 +1272,7 @@ find_commands() {
 	LC_ALL=C awk -v mode=names -f "$tmp_dir/assets.awk" "$found_list" |
 		awk -F '\t' '!seen[$2]++' >"$tmp_dir/commands.txt"
 	[ -s "$tmp_dir/commands.txt" ] || die "$asset_name contains no executable" \
-		"instl.sh links native binaries (or scripts with a shebang) from the release file."
+		"installer.dev links native binaries (or scripts with a shebang) from the release file."
 	ui_debug "commands: $(cut -f 2 "$tmp_dir/commands.txt" | tr '\n' ' ')"
 }
 
@@ -1284,11 +1284,11 @@ check_conflicts() {
 			link=$(readlink "$target")
 			case "$link" in
 				"$app_dir"/*) continue ;;
-				"$instl_home"/*) owner_hint="it belongs to another instl.sh install ($(printf '%s' "${link#"$instl_home"/}" | cut -d / -f 1-2))" ;;
+				"$instl_home"/*) owner_hint="it belongs to another installer.dev install ($(printf '%s' "${link#"$instl_home"/}" | cut -d / -f 1-2))" ;;
 				*) owner_hint="it links to $link" ;;
 			esac
 		elif [ -e "$target" ]; then
-			owner_hint="it was not installed by instl.sh"
+			owner_hint="it was not installed by installer.dev"
 		else
 			continue
 		fi

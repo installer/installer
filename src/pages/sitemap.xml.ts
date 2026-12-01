@@ -1,11 +1,12 @@
 import type { APIRoute } from "astro";
 import { getCollection } from "astro:content";
+import { primaryOrigin } from "../lib/instl/hosts";
 import { getStatsDatabase } from "../lib/server/stats";
 import { getListedRepos } from "../lib/stats";
 
 export const prerender = false;
 
-const site = "https://instl.sh";
+const site = primaryOrigin;
 
 function escapeXml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);

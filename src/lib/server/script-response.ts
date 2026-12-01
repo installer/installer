@@ -1,6 +1,6 @@
 import { waitUntil } from "@vercel/functions";
 import type { APIContext } from "astro";
-import { errorScript, generateMachineScript, generateScript, parseMachineScriptRequest, parseScriptRequest, scriptOfHost, siteOrigin, type Action, type MachineAction, type ScriptRequest } from "../instl";
+import { errorScript, generateMachineScript, generateScript, parseMachineScriptRequest, parseScriptRequest, siteOrigin, subdomainOfHost, subdomains, type Action, type MachineAction, type ScriptRequest } from "../instl";
 import { countInstall, shouldCount } from "../stats";
 import { getStatsDatabase } from "./stats";
 
@@ -16,12 +16,15 @@ interface ScriptRoute {
 }
 
 /**
- * Serves a generated install or uninstall script for a script route. On
- * un.instl.sh every script route serves the uninstall script.
+ * Serves a generated install or uninstall script for a script route. On the
+ * uninstall subdomain every script route serves the uninstall script, and on a
+ * subdomain without repository scripts it serves the 404 page.
  */
-export function scriptResponse(context: APIContext, route: ScriptRoute): Response {
+export function scriptResponse(context: APIContext, route: ScriptRoute): Response | Promise<Response> {
   const { owner, repo, platform } = context.params;
-  const action = scriptOfHost(context.url.hostname) === "uninstall" ? "uninstall" : route.action;
+  const subdomain = subdomainOfHost(context.url.hostname);
+  const action = subdomain ? subdomains[subdomain].repo : route.action;
+  if (!action) return context.rewrite("/404");
   const parsed = parseScriptRequest({
     owner,
     repo,
@@ -41,7 +44,7 @@ export function scriptResponse(context: APIContext, route: ScriptRoute): Respons
   return response;
 }
 
-/** Serves a machine-wide script, such as the update script on update.instl.sh. */
+/** Serves a machine-wide script, such as the update script on update.installer.dev. */
 export function machineScriptResponse(context: APIContext, action: MachineAction): Response {
   const parsed = parseMachineScriptRequest({ action, platform: context.params.platform?.toLowerCase(), origin: siteOrigin(context.url) });
   if (!parsed.ok) {

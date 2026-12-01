@@ -1,12 +1,12 @@
 #!/bin/sh
 #
-# instl.sh uninstaller for github.com/installer/demo
+# installer.dev uninstaller for github.com/installer/demo
 #
-#   curl -fsSL https://un.instl.sh/installer/demo/linux | sh
+#   curl -fsSL https://uninstall.installer.dev/installer/demo/linux | sh
 #
 # Removes what the matching installer put on this machine.
 # This script was generated for this repository; read it before you run it.
-# Docs: https://instl.sh/docs
+# Docs: https://installer.dev/docs
 # Source: https://github.com/installer/installer
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
@@ -17,7 +17,7 @@ INSTL_REPO='demo'
 INSTL_SLUG='installer/demo'
 INSTL_VERSION="${INSTL_VERSION:-}"
 INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
-instl_windows_command='irm https://un.instl.sh/installer/demo/windows | iex'
+instl_windows_command='irm https://uninstall.installer.dev/installer/demo/windows | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the
@@ -100,7 +100,7 @@ ui_settle() {
 }
 
 ui_header() {
-	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}instl.sh${c_reset} ${c_dim}${g_dot}${c_reset} $1"
+	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}installer.dev${c_reset} ${c_dim}${g_dot}${c_reset} $1"
 	ui_bar
 }
 
@@ -383,7 +383,7 @@ main() {
 
 	ui_bar
 	if [ "$removed" = 1 ]; then
-		ui_end "Done. Lines marked $(code "# added by instl.sh") in your shell configuration stay, other installs use them"
+		ui_end "Done. Lines marked $(code "# added by installer.dev") in your shell configuration stay, other installs use them"
 	else
 		ui_end "$INSTL_OWNER/$INSTL_REPO is not installed in $(tilde "$instl_home")"
 	fi

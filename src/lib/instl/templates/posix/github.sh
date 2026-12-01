@@ -19,15 +19,15 @@ api_get() {
 				true
 			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
 				--retry 3 --retry-delay 1 --connect-timeout 20 \
-				--user-agent "instl.sh" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
+				--user-agent "installer.dev" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
 		) || api_status=000
 	else
 		if [ -n "$api_token" ]; then
-			wget --quiet --server-response --output-document="$2" --user-agent="instl.sh" \
+			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
 				--header="Accept: application/vnd.github+json" \
 				--header="Authorization: Bearer $api_token" "$api_url" 2>"$tmp_dir/wget.err" || true
 		else
-			wget --quiet --server-response --output-document="$2" --user-agent="instl.sh" \
+			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
 				--header="Accept: application/vnd.github+json" "$api_url" 2>"$tmp_dir/wget.err" || true
 		fi
 		api_status=$(sed -n 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$tmp_dir/wget.err" | tail -n 1)
@@ -46,9 +46,9 @@ download() {
 	if [ "$http_tool" = curl ]; then
 		curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
 			--retry 3 --retry-delay 1 --connect-timeout 20 \
-			--user-agent "instl.sh" --output "$2" "$1"
+			--user-agent "installer.dev" --output "$2" "$1"
 	else
-		wget --quiet --user-agent="instl.sh" --output-document="$2" "$1"
+		wget --quiet --user-agent="installer.dev" --output-document="$2" "$1"
 	fi
 }
 
@@ -131,11 +131,11 @@ choose_asset() {
 		asset_count=$(grep -c '^asset	' "$tmp_dir/release.txt" || true)
 		if [ "$asset_count" = 0 ]; then
 			die "Release $release_tag of $INSTL_OWNER/$INSTL_REPO has no files attached" \
-				"instl.sh installs prebuilt binaries from release assets."
+				"installer.dev installs prebuilt binaries from release assets."
 		fi
 		die "No file in release $release_tag fits $host_os/$host_arch" \
 			"Published files: $(sed -n 's/^asset	\([^	]*\).*/\1/p' "$tmp_dir/release.txt" | head -n 12 | tr '\n' ' ')" \
-			"How instl.sh picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
+			"How installer.dev picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
 	fi
 
 	asset_name=$(printf '%s' "$best" | cut -f 1)

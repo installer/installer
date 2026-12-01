@@ -5,7 +5,7 @@
 
 function Invoke-InstlApi([string]$Path) {
     $url = "https://api.github.com$Path"
-    $headers = @{ 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'instl.sh' }
+    $headers = @{ 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'installer.dev' }
     $token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } elseif ($env:GH_TOKEN) { $env:GH_TOKEN } else { '' }
     if ($token) { $headers['Authorization'] = "Bearer $token" }
     Write-InstlDebug ("GET $url" + $(if ($token) { ' (with token)' } else { '' }))
@@ -275,7 +275,7 @@ function Test-InstlChecksum([string]$File, $Choice) {
 function Invoke-InstlDownload([string]$Url, [string]$OutFile) {
     Write-InstlDebug "GET $Url"
     try {
-        Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'instl.sh' }
+        Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'installer.dev' }
     } catch {
         Stop-Instl "Could not download $Url" @($_.Exception.Message)
     }
@@ -375,8 +375,8 @@ function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
     $choice = Select-InstlAsset $release $HostArch $Avx2
     if (-not $choice) {
         $names = @($release.assets | ForEach-Object { $_.name } | Select-Object -First 12) -join ' '
-        if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('instl.sh installs prebuilt binaries from release assets.') }
-        Stop-Instl "No file in release $tag fits windows/$HostArch" @("Published files: $names", "How instl.sh picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
+        if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('installer.dev installs prebuilt binaries from release assets.') }
+        Stop-Instl "No file in release $tag fits windows/$HostArch" @("Published files: $names", "How installer.dev picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
     }
     $asset = $choice.Asset
     $pinned = $InstlVersion -and $InstlVersion -ne 'latest'
@@ -416,7 +416,7 @@ function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
 
     $payload = Expand-InstlAsset $download $choice.Format $asset.name
     $commands = Get-InstlCommands $payload
-    if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('instl.sh adds the folder holding the release''s executables to PATH.') }
+    if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('installer.dev adds the folder holding the release''s executables to PATH.') }
     # Rename platform-suffixed executables to their command name.
     foreach ($command in $commands) {
         $file = Join-Path $payload $command.File

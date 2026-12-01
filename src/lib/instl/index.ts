@@ -17,4 +17,20 @@ export {
   type ScriptRequest,
 } from "./request";
 export { commandParts, commandsFor, joinParts, platformNames, type CommandPart, type CommandPartKind, type ConfiguredCommand, type PlatformCommand, type ScriptEnv } from "./commands";
-export { scriptHostOrigin, scriptHostRoutes, scriptHosts, scriptOfHost, siteHost, siteOrigin, type HostScript, type VercelRoute } from "./hosts";
+export {
+  domainOfOrigin,
+  domains,
+  hostRoutes,
+  parseHost,
+  primaryDomain,
+  primaryOrigin,
+  shortDomain,
+  siteOrigin,
+  subdomainOfHost,
+  subdomainOrigin,
+  subdomains,
+  type Domain,
+  type ParsedHost,
+  type Subdomain,
+  type VercelRoute,
+} from "./hosts";

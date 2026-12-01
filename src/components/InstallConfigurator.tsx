@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { commandParts, joinParts, platformNames, type CommandPart, type ScriptEnv } from "../lib/instl/commands";
+import { domains, primaryDomain, type Domain } from "../lib/instl/hosts";
 import { isValidVersion, platforms, type Action, type Platform } from "../lib/instl/request";
 import { scriptUrl } from "../lib/instl/urls";
 import { Checkbox, Corners, CopyButton, detectPlatform, Field, Segmented } from "./ui";
@@ -56,6 +57,7 @@ export default function InstallConfigurator({ owner, repo }: Props) {
   const [platform, setPlatform] = useState<Platform>("linux");
   const [format, setFormat] = useState<Format>("terminal");
   const [action, setAction] = useState<Action>("install");
+  const [domain, setDomain] = useState<Domain>(primaryDomain);
   const [version, setVersion] = useState("");
   const [pathMode, setPathMode] = useState<PathMode>("ask");
   const [requireChecksum, setRequireChecksum] = useState(false);
@@ -91,6 +93,7 @@ export default function InstallConfigurator({ owner, repo }: Props) {
     repo,
     platform,
     action,
+    origin: `https://${domain}`,
     verbose: installing && verbose,
     ...(installing && trimmedVersion && trimmedVersion !== "latest" && !versionInvalid ? { version: trimmedVersion } : {}),
   };
@@ -100,7 +103,7 @@ export default function InstallConfigurator({ owner, repo }: Props) {
     format === "terminal"
       ? joinParts(parts)
       : lines.map((line) => `${line.indent}${line.key}:${line.parts.length ? ` ${joinParts(line.parts)}` : ""}`).join("\n");
-  const url = scriptUrl({ ...options, origin: "https://instl.sh" });
+  const url = scriptUrl(options);
   const windows = platform === "windows";
 
   return (
@@ -161,6 +164,13 @@ export default function InstallConfigurator({ owner, repo }: Props) {
             onChange={track("action", setAction)}
           />
         </Field>
+
+        <div className="border-t border-border">
+          <Field label="Domain">
+            <Segmented label="Domain" value={domain} size="sm" options={domains.map((d) => ({ value: d, label: d }))} onChange={track("domain", setDomain)} />
+            <p className="mt-1.5 text-[13px] text-muted">Both serve the same script. instl.sh is shorter to type.</p>
+          </Field>
+        </div>
 
         {installing ? (
           <div className="divide-y divide-border border-t border-border">

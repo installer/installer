@@ -4,7 +4,7 @@ import CopyButton from "../../components/CopyButton.astro";
 import DailyChart from "../../components/DailyChart.astro";
 import InstallConfigurator from "../../components/InstallConfigurator";
 import Base from "../../layouts/Base.astro";
-import { platformNames, platforms } from "../../lib/instl";
+import { platformNames, platforms, primaryOrigin } from "../../lib/instl";
 import { repoParams, statsCacheControl } from "../../lib/server/http";
 import { getStatsDatabase } from "../../lib/server/stats";
 import { fullCount, getBadgeCounts, getRepoStats, historyDays, listingThreshold, type BadgeCounts, type RepoStats } from "../../lib/stats";
@@ -30,7 +30,7 @@ if (db) {
 }
 Astro.response.headers.set("Cache-Control", statsCacheControl);
 
-const site = "https://instl.sh";
+const site = primaryOrigin;
 const readmeMarkdown = [
   "## Install",
   "",
@@ -96,7 +96,7 @@ const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 
       {
         stats ? (
           stats.total === 0 ? (
-            <p class="mt-4 max-w-2xl text-muted">No installs counted yet. Every script a terminal downloads from instl.sh counts as one install.</p>
+            <p class="mt-4 max-w-2xl text-muted">No installs counted yet. Every script a terminal downloads from installer.dev or instl.sh counts as one install.</p>
           ) : (
             <>
               <div class="mt-6 grid gap-8 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end sm:gap-14">

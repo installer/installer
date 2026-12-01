@@ -1,5 +1,5 @@
 /**
- * Imprint, privacy policy and terms of use of instl.sh, in German and English.
+ * Imprint, privacy policy and terms of use of installer.dev and instl.sh, in German and English.
  *
  * The German text is binding and the English text is its translation. Every
  * section exists in both languages under the same id, so change them
@@ -174,7 +174,7 @@ export const privacy: Record<LegalLocale, LegalDocument> = {
   de: {
     title: "Datenschutz",
     intro:
-      "Diese Erklärung informiert Sie darüber, welche personenbezogenen Daten beim Besuch von instl.sh und beim Abruf der Installationsskripte verarbeitet werden, zu welchem Zweck und auf welcher Rechtsgrundlage dies geschieht und welche Rechte Sie haben.",
+      "Diese Erklärung informiert Sie darüber, welche personenbezogenen Daten beim Besuch von installer.dev und instl.sh und beim Abruf der Installationsskripte verarbeitet werden, zu welchem Zweck und auf welcher Rechtsgrundlage dies geschieht und welche Rechte Sie haben.",
     sections: [
       {
         id: "controller",
@@ -323,7 +323,7 @@ export const privacy: Record<LegalLocale, LegalDocument> = {
   en: {
     title: "Privacy policy",
     intro:
-      "This policy explains which personal data is processed when you visit instl.sh or download an install script, for what purpose and on what legal basis, and which rights you have.",
+      "This policy explains which personal data is processed when you visit installer.dev or instl.sh or download an install script, for what purpose and on what legal basis, and which rights you have.",
     sections: [
       {
         id: "controller",
@@ -474,13 +474,13 @@ export const privacy: Record<LegalLocale, LegalDocument> = {
 export const terms: Record<LegalLocale, LegalDocument> = {
   de: {
     title: "Nutzungsbedingungen",
-    intro: "Diese Bedingungen gelten für die Nutzung von instl.sh: der Website, der Installationsskripte, der Programmierschnittstelle und der Badges.",
+    intro: "Diese Bedingungen gelten für die Nutzung von installer.dev und instl.sh: der Website, der Installationsskripte, der Programmierschnittstelle und der Badges.",
     sections: [
       {
         id: "service",
         heading: "1. Leistung",
         blocks: [
-          "instl.sh erzeugt Installationsskripte für öffentliche GitHub-Repositories und zeigt, wie oft sie abgerufen wurden. Der Dienst ist unentgeltlich. Ein Anspruch auf eine bestimmte Verfügbarkeit oder auf bestimmte Funktionen besteht nicht. Ich kann den Dienst jederzeit ändern oder einstellen.",
+          "installer.dev erzeugt Installationsskripte für öffentliche GitHub-Repositories und zeigt, wie oft sie abgerufen wurden. Der Dienst ist unentgeltlich. Ein Anspruch auf eine bestimmte Verfügbarkeit oder auf bestimmte Funktionen besteht nicht. Ich kann den Dienst jederzeit ändern oder einstellen.",
         ],
       },
       {
@@ -519,13 +519,13 @@ export const terms: Record<LegalLocale, LegalDocument> = {
   },
   en: {
     title: "Terms of use",
-    intro: "These terms apply to the use of instl.sh: the website, the install scripts, the API and the badges.",
+    intro: "These terms apply to the use of installer.dev and instl.sh: the website, the install scripts, the API and the badges.",
     sections: [
       {
         id: "service",
         heading: "1. Service",
         blocks: [
-          "instl.sh generates install scripts for public GitHub repositories and shows how often they were downloaded. The service is free of charge. There is no entitlement to a particular availability or to particular features. I may change or discontinue the service at any time.",
+          "installer.dev generates install scripts for public GitHub repositories and shows how often they were downloaded. The service is free of charge. There is no entitlement to a particular availability or to particular features. I may change or discontinue the service at any time.",
         ],
       },
       {

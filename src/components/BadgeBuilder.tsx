@@ -13,6 +13,7 @@ import {
   type NamedColor,
 } from "../lib/badge/badge";
 import { platformNames } from "../lib/instl/commands";
+import { primaryOrigin } from "../lib/instl/hosts";
 import { platforms, type Platform } from "../lib/instl/request";
 import type { BadgeCounts } from "../lib/stats/queries";
 import { Checkbox, Corners, CopyButton, Field, Segmented } from "./ui";
@@ -80,7 +81,7 @@ export default function BadgeBuilder({ owner, repo, counts }: Props) {
   const value = count === undefined ? "n/a" : badgeValue(count, params.period);
   const render = (style: BadgeStyle) => renderBadge({ ...params, style, value, color: count === undefined ? "gray" : params.color });
 
-  const page = `https://instl.sh/${owner}/${repo}`;
+  const page = `${primaryOrigin}/${owner}/${repo}`;
   const url = `${page}/badge.svg${badgeSearch(params)}`;
   const alt = params.label || "installs";
   const snippet =

@@ -11,10 +11,10 @@ const base: ScriptRequest = {
   platform: "linux",
   action: "install",
   verbose: false,
-  origin: "https://instl.sh",
+  origin: "https://installer.dev",
 };
 
-const machine = (request: Pick<MachineScriptRequest, "action" | "platform">): MachineScriptRequest => ({ ...request, origin: "https://instl.sh" });
+const machine = (request: Pick<MachineScriptRequest, "action" | "platform">): MachineScriptRequest => ({ ...request, origin: "https://installer.dev" });
 
 const variants: { name: string; script: string }[] = [
   { name: "linux.sh", script: generateScript(base) },
@@ -68,9 +68,9 @@ describe("generateScript", () => {
   });
 
   it("shows the matching command in the header", () => {
-    expect(scriptCommand(base)).toBe("curl -fsSL https://instl.sh/installer/demo/linux | sh");
+    expect(scriptCommand(base)).toBe("curl -fsSL https://installer.dev/installer/demo/linux | sh");
     expect(scriptCommand({ ...base, platform: "windows", version: "v1.0.0" })).toBe(
-      "irm https://instl.sh/installer/demo/windows?version=v1.0.0 | iex",
+      "irm https://installer.dev/installer/demo/windows?version=v1.0.0 | iex",
     );
   });
 });
@@ -117,12 +117,12 @@ describe("errorScript", () => {
     const dir = mkdtempSync(join(tmpdir(), "instl-test-"));
     const result = run("sh", [], { input: errorScript(hostile), cwd: dir });
     expect(result.status).toBe(1);
-    expect(result.stderr).toBe(`instl.sh: ${hostile}\n`);
+    expect(result.stderr).toBe(`installer.dev: ${hostile}\n`);
     expect(run("ls", [dir]).stdout).toBe("");
   });
 
   it("replaces control characters", () => {
-    expect(errorScript("a\nb\u001b[31m")).toContain("'instl.sh: a?b?[31m'");
+    expect(errorScript("a\nb\u001b[31m")).toContain("'installer.dev: a?b?[31m'");
   });
 
   it.skipIf(!pwsh)("does not parse in PowerShell, so nothing runs there", () => {

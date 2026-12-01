@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://instl.sh/sitemap.xml
+Sitemap: https://installer.dev/sitemap.xml

@@ -5,7 +5,7 @@ order: 3
 section: Using installer
 ---
 
-Piping a script from the internet into a shell is only as safe as the parties behind it. With instl.sh there are two: the maintainers of the repository you install, whose binary you run in the end, and instl.sh, which serves the script. The script is built so that the second one asks for as little trust as possible.
+Piping a script from the internet into a shell is only as safe as the parties behind it. With installer.dev there are two: the maintainers of the repository you install, whose binary you run in the end, and installer.dev, which serves the script. The script is built so that the second one asks for as little trust as possible.
 
 ## What you can check
 
@@ -16,18 +16,24 @@ Piping a script from the internet into a shell is only as safe as the parties be
 - **No elevated rights.** The script never calls `sudo` and installs into your own directories. On Windows it writes only to `%LOCALAPPDATA%` and the user PATH.
 - **No telemetry.** The script contacts `api.github.com` and the GitHub download host, nothing else.
 
+## HTTPS-only domain
+
+The whole `.dev` top-level domain is on the HSTS preload list that browsers ship with. A browser opens `installer.dev` and its subdomains over HTTPS only, even when you type `http://` and even on the first visit, so nobody on the network can swap the script you read for another one. The short domain `instl.sh` serves the same scripts but has no such guarantee: a browser can make its first request over plain HTTP before it gets redirected.
+
+curl and PowerShell do not use the preload list. Every command in these docs spells out `https://`. Keep it that way when you copy one, on either domain.
+
 ## What verification does not cover
 
 A checksum proves that you received the file the maintainers uploaded. It does not prove that the file is harmless. If a maintainer's account is compromised and a malicious release gets published, its checksum matches. Pin a version you have reviewed when that matters:
 
 ```sh
-curl -fsSL "https://instl.sh/OWNER/REPO/linux?version=v1.2.3" | sh
+curl -fsSL "https://installer.dev/OWNER/REPO/linux?version=v1.2.3" | sh
 ```
 
 For audits, save the script, review it, and run the saved copy:
 
 ```sh
-curl -fsSL https://instl.sh/OWNER/REPO/linux -o install.sh
+curl -fsSL https://installer.dev/OWNER/REPO/linux -o install.sh
 less install.sh
 sh install.sh
 ```

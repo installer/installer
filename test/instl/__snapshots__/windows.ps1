@@ -1,18 +1,18 @@
 #
-# instl.sh installer for github.com/installer/demo
+# installer.dev installer for github.com/installer/demo
 #
-#   irm https://instl.sh/installer/demo/windows | iex
+#   irm https://installer.dev/installer/demo/windows | iex
 #
 # Installs the latest release for the current user, without admin rights.
 # This script was generated for this repository; read it before you run it.
-# Docs: https://instl.sh/docs
+# Docs: https://installer.dev/docs
 # Source: https://github.com/installer/installer
 
 & {
     Set-StrictMode -Version 3.0
     $ErrorActionPreference = 'Stop'
 
-    $InstlOrigin = 'https://instl.sh'
+    $InstlOrigin = 'https://installer.dev'
     $InstlOwner = 'installer'
     $InstlRepo = 'demo'
     $InstlSlug = 'installer/demo'
@@ -82,7 +82,7 @@
     function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
 
     function Write-InstlHeader([string]$Title) {
-        Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'instl.sh') $(Format-Dim $Instl.G.Dot) $Title"
+        Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'installer.dev') $(Format-Dim $Instl.G.Dot) $Title"
         Write-InstlBar
     }
 
@@ -118,14 +118,14 @@
         Write-InstlLine "$($Instl.C.Red)$($Instl.G.Error)$($Instl.C.Reset)  $($Instl.Scope)$(Format-Code $Message)"
         foreach ($detail in $Details) { if ($detail) { Write-InstlNote $detail } }
         if ($Instl.Batch) {
-            throw [System.OperationCanceledException]::new("instl.sh: $Message")
+            throw [System.OperationCanceledException]::new("installer.dev: $Message")
         }
         if ($Instl.Changed) {
             Write-InstlEnd "$($Instl.C.Red)Stopped after a partial change$($Instl.C.Reset)"
         } else {
             Write-InstlEnd (Format-Dim 'Nothing was changed')
         }
-        throw [System.OperationCanceledException]::new("instl.sh: $Message")
+        throw [System.OperationCanceledException]::new("installer.dev: $Message")
     }
 
     function Format-Tilde([string]$Path) {
@@ -256,7 +256,7 @@
 
     function Invoke-InstlApi([string]$Path) {
         $url = "https://api.github.com$Path"
-        $headers = @{ 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'instl.sh' }
+        $headers = @{ 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'installer.dev' }
         $token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } elseif ($env:GH_TOKEN) { $env:GH_TOKEN } else { '' }
         if ($token) { $headers['Authorization'] = "Bearer $token" }
         Write-InstlDebug ("GET $url" + $(if ($token) { ' (with token)' } else { '' }))
@@ -526,7 +526,7 @@
     function Invoke-InstlDownload([string]$Url, [string]$OutFile) {
         Write-InstlDebug "GET $Url"
         try {
-            Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'instl.sh' }
+            Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'installer.dev' }
         } catch {
             Stop-Instl "Could not download $Url" @($_.Exception.Message)
         }
@@ -626,8 +626,8 @@
         $choice = Select-InstlAsset $release $HostArch $Avx2
         if (-not $choice) {
             $names = @($release.assets | ForEach-Object { $_.name } | Select-Object -First 12) -join ' '
-            if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('instl.sh installs prebuilt binaries from release assets.') }
-            Stop-Instl "No file in release $tag fits windows/$HostArch" @("Published files: $names", "How instl.sh picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
+            if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('installer.dev installs prebuilt binaries from release assets.') }
+            Stop-Instl "No file in release $tag fits windows/$HostArch" @("Published files: $names", "How installer.dev picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
         }
         $asset = $choice.Asset
         $pinned = $InstlVersion -and $InstlVersion -ne 'latest'
@@ -667,7 +667,7 @@
 
         $payload = Expand-InstlAsset $download $choice.Format $asset.name
         $commands = Get-InstlCommands $payload
-        if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('instl.sh adds the folder holding the release''s executables to PATH.') }
+        if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('installer.dev adds the folder holding the release''s executables to PATH.') }
         # Rename platform-suffixed executables to their command name.
         foreach ($command in $commands) {
             $file = Join-Path $payload $command.File

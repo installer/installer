@@ -79,7 +79,7 @@ ui_settle() {
 }
 
 ui_header() {
-	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}instl.sh${c_reset} ${c_dim}${g_dot}${c_reset} $1"
+	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}installer.dev${c_reset} ${c_dim}${g_dot}${c_reset} $1"
 	ui_bar
 }
 

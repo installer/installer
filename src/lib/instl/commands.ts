@@ -1,4 +1,4 @@
-import { scriptHostOrigin } from "./hosts";
+import { primaryOrigin, subdomainOrigin } from "./hosts";
 import { scriptCommand, scriptUrl } from "./urls";
 import type { Action, Platform } from "./request";
 
@@ -20,7 +20,7 @@ interface CommandOptions {
 }
 
 /** The install (or uninstall) command for every platform. */
-export function commandsFor(owner: string, repo: string, { origin = "https://instl.sh", action = "install", verbose = false, version }: CommandOptions = {}): PlatformCommand[] {
+export function commandsFor(owner: string, repo: string, { origin = primaryOrigin, action = "install", verbose = false, version }: CommandOptions = {}): PlatformCommand[] {
   return (["linux", "macos", "windows"] as const).map((platform) => {
     const request = { owner, repo, platform, action, verbose, origin, ...(version ? { version } : {}) };
     return { platform, name: platformNames[platform], command: scriptCommand(request), url: scriptUrl(request) };
@@ -60,15 +60,15 @@ export interface ConfiguredCommand {
  * reads the same as scriptCommand. Variables go in front of the shell that
  * runs the script, or into the PowerShell session before it.
  */
-export function commandParts({ owner, repo, platform, action = "install", verbose = false, version, env = [], origin = "https://instl.sh" }: ConfiguredCommand): CommandPart[] {
-  const uninstallHost = action === "uninstall" ? scriptHostOrigin(origin, "uninstall") : undefined;
+export function commandParts({ owner, repo, platform, action = "install", verbose = false, version, env = [], origin = primaryOrigin }: ConfiguredCommand): CommandPart[] {
+  const uninstallHost = action === "uninstall" ? subdomainOrigin(origin, "uninstall") : undefined;
   const url: CommandPart[] = uninstallHost
     ? [
         { text: "https://", kind: "origin" },
-        { text: "un.", kind: "option", source: "action" },
-        { text: `${uninstallHost.slice("https://un.".length)}/`, kind: "origin" },
+        { text: "uninstall.", kind: "option", source: "action" },
+        { text: `${uninstallHost.slice("https://uninstall.".length)}/`, kind: "origin", source: "domain" },
       ]
-    : [{ text: `${origin}/`, kind: "origin" }];
+    : [{ text: `${origin}/`, kind: "origin", source: "domain" }];
   url.push({ text: `${owner}/${repo}`, kind: "repo" }, { text: "/", kind: "origin" }, { text: platform, kind: "platform" });
   if (action === "uninstall" && !uninstallHost) url.push({ text: "/uninstall", kind: "option", source: "action" });
   else if (action === "install" && verbose) url.push({ text: "/verbose", kind: "option", source: "verbose" });

@@ -29,7 +29,7 @@ append_line() {
 	if [ -s "$1" ] && [ "$(tail -c 1 "$1" | od -An -c | tr -d ' ')" != '\n' ]; then
 		printf '\n' >>"$1" || return 1
 	fi
-	printf '\n# added by instl.sh\n%s\n' "$2" >>"$1" || return 1
+	printf '\n# added by installer.dev\n%s\n' "$2" >>"$1" || return 1
 	path_files="${path_files:+$path_files, }$(tilde "$1")"
 }
 

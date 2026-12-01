@@ -43,7 +43,7 @@ function Invoke-Instl {
     $ownedEntries = @($userPath -split ';' | Where-Object { $_ -and (Test-InstlOwnedEntry $_) })
 
     if ($installs.Count -eq 0 -and $ownedEntries.Count -eq 0 -and -not (Test-Path -LiteralPath $Instl.Home)) {
-        Write-InstlEnd 'Nothing to remove, instl.sh installed nothing for this user'
+        Write-InstlEnd 'Nothing to remove, installer.dev installed nothing for this user'
         return
     }
 
@@ -82,5 +82,5 @@ function Invoke-Instl {
     $env:Path = (@($env:Path -split ';' | Where-Object { $_ -and -not (Test-InstlOwnedEntry $_) })) -join ';'
 
     Write-InstlBar
-    Write-InstlEnd 'Done. instl.sh left nothing behind'
+    Write-InstlEnd 'Done. installer.dev left nothing behind'
 }

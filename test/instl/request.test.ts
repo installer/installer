@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isValidOwner, isValidRepo, isValidVersion, parseScriptRequest } from "../../src/lib/instl";
 
-const origin = "https://instl.sh";
+const origin = "https://installer.dev";
 
 describe("parseScriptRequest", () => {
   it("accepts a regular request", () => {

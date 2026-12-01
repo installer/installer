@@ -35,7 +35,7 @@ main() {
 
 	ui_bar
 	if [ "$removed" = 1 ]; then
-		ui_end "Done. Lines marked $(code "# added by instl.sh") in your shell configuration stay, other installs use them"
+		ui_end "Done. Lines marked $(code "# added by installer.dev") in your shell configuration stay, other installs use them"
 	else
 		ui_end "$INSTL_OWNER/$INSTL_REPO is not installed in $(tilde "$instl_home")"
 	fi

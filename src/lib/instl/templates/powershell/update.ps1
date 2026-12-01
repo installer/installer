@@ -3,7 +3,7 @@
 # Pinned installs keep their version.
 
 # The owner/repo a receipt came from, with its original case, from the
-# source line ("source=https://instl.sh/Owner/Repo").
+# source line ("source=https://installer.dev/Owner/Repo").
 function Get-InstlReceiptRepo([string]$Dir) {
     $Instl.Receipt = Join-Path $Dir '.instl-receipt'
     $source = Get-InstlReceipt 'source'
@@ -107,7 +107,7 @@ function Invoke-Instl {
     $summary = Format-InstlSummary $updated $current $pinnedCount $failed
     if ($failed -gt 0) {
         Write-InstlEnd "$($Instl.C.Red)$summary$($Instl.C.Reset)"
-        throw [System.OperationCanceledException]::new("instl.sh: $failed of $($installs.Count) updates failed")
+        throw [System.OperationCanceledException]::new("installer.dev: $failed of $($installs.Count) updates failed")
     }
     Write-InstlEnd "Done. $summary"
 }

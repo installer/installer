@@ -22,7 +22,7 @@ import { machineScriptCommand, scriptCommand } from "./urls";
 export function generateScript(request: ScriptRequest): string {
   const { owner, repo, origin, action, platform, version } = request;
   const head = header({
-    title: `instl.sh ${action === "uninstall" ? "uninstaller" : "installer"} for github.com/${owner}/${repo}`,
+    title: `installer.dev ${action === "uninstall" ? "uninstaller" : "installer"} for github.com/${owner}/${repo}`,
     command: scriptCommand(request),
     purpose:
       action === "uninstall"
@@ -41,14 +41,14 @@ export function generateScript(request: ScriptRequest): string {
 
 const machineScripts = {
   update: {
-    title: "instl.sh updater",
-    purpose: "Updates every instl.sh install of the current user to its latest release. Pinned installs keep their version.",
+    title: "installer.dev updater",
+    purpose: "Updates every installer.dev install of the current user to its latest release. Pinned installs keep their version.",
     posix: [githubSh, pathSh, ...awkFunctions(), installSh, updateSh],
     powerShell: [installPs1, updatePs1],
   },
   remove: {
-    title: "instl.sh remover",
-    purpose: "Removes every instl.sh install of the current user with its command links and PATH lines. Asks first.",
+    title: "installer.dev remover",
+    purpose: "Removes every installer.dev install of the current user with its command links and PATH lines. Asks first.",
     posix: [removeSh],
     powerShell: [removePs1],
   },
@@ -221,5 +221,5 @@ function powerShell(head: string[], config: string[], templates: string[]): stri
  */
 export function errorScript(message: string): string {
   const clean = message.replace(/[^\x20-\x7e]/g, "?").slice(0, 300);
-  return `printf '%s\\n' ${shQuote(`instl.sh: ${clean}`)} >&2; exit 1\n`;
+  return `printf '%s\\n' ${shQuote(`installer.dev: ${clean}`)} >&2; exit 1\n`;
 }

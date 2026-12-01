@@ -95,7 +95,7 @@ find_commands() {
 	LC_ALL=C awk -v mode=names -f "$tmp_dir/assets.awk" "$found_list" |
 		awk -F '\t' '!seen[$2]++' >"$tmp_dir/commands.txt"
 	[ -s "$tmp_dir/commands.txt" ] || die "$asset_name contains no executable" \
-		"instl.sh links native binaries (or scripts with a shebang) from the release file."
+		"installer.dev links native binaries (or scripts with a shebang) from the release file."
 	ui_debug "commands: $(cut -f 2 "$tmp_dir/commands.txt" | tr '\n' ' ')"
 }
 
@@ -107,11 +107,11 @@ check_conflicts() {
 			link=$(readlink "$target")
 			case "$link" in
 				"$app_dir"/*) continue ;;
-				"$instl_home"/*) owner_hint="it belongs to another instl.sh install ($(printf '%s' "${link#"$instl_home"/}" | cut -d / -f 1-2))" ;;
+				"$instl_home"/*) owner_hint="it belongs to another installer.dev install ($(printf '%s' "${link#"$instl_home"/}" | cut -d / -f 1-2))" ;;
 				*) owner_hint="it links to $link" ;;
 			esac
 		elif [ -e "$target" ]; then
-			owner_hint="it was not installed by instl.sh"
+			owner_hint="it was not installed by installer.dev"
 		else
 			continue
 		fi

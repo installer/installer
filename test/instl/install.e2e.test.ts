@@ -56,7 +56,7 @@ const request: ScriptRequest = {
   platform: "linux",
   action: "install",
   verbose: false,
-  origin: "https://instl.sh",
+  origin: "https://installer.dev",
 };
 
 /** A file that passes the installer's ELF magic check. */
@@ -120,11 +120,11 @@ function install(env: Record<string, string> = {}, scriptRequest: Partial<Script
 }
 
 function update(env: Record<string, string> = {}) {
-  return runScript(generateMachineScript({ action: "update", platform: "linux", origin: "https://instl.sh" }), env);
+  return runScript(generateMachineScript({ action: "update", platform: "linux", origin: "https://installer.dev" }), env);
 }
 
 function remove(env: Record<string, string> = {}) {
-  return runScript(generateMachineScript({ action: "remove", platform: "linux", origin: "https://instl.sh" }), env);
+  return runScript(generateMachineScript({ action: "remove", platform: "linux", origin: "https://installer.dev" }), env);
 }
 
 function runScript(script: string, env: Record<string, string>) {
@@ -178,8 +178,8 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(receipt).toContain("asset=tool_1.0.0_linux_amd64.tar.gz\n");
     expect(receipt).toContain("command=tool\n");
     // Without a terminal the current shell (bash) gets the PATH line.
-    expect(readFileSync(join(home, ".bashrc"), "utf8")).toBe('\n# added by instl.sh\nexport PATH="$HOME/.local/bin:$PATH"\n');
-    expect(readFileSync(join(home, ".profile"), "utf8")).toContain("# added by instl.sh");
+    expect(readFileSync(join(home, ".bashrc"), "utf8")).toBe('\n# added by installer.dev\nexport PATH="$HOME/.local/bin:$PATH"\n');
+    expect(readFileSync(join(home, ".profile"), "utf8")).toContain("# added by installer.dev");
   });
 
   it("does nothing when the same release is installed, then upgrades in place", () => {
@@ -191,7 +191,7 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(again.stderr).toContain("v1.0.0 is already installed");
     expect(again.requests.some((url) => url.includes("/download/"))).toBe(false);
     // The PATH line is written once.
-    expect(readFileSync(join(home, ".bashrc"), "utf8").match(/added by instl\.sh/g)).toHaveLength(1);
+    expect(readFileSync(join(home, ".bashrc"), "utf8").match(/added by installer\.dev/g)).toHaveLength(1);
 
     publish("v2.0.0", [archive("v2.0.0")]);
     const upgrade = install();

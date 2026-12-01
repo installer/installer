@@ -5,7 +5,7 @@ order: 10
 section: For maintainers
 ---
 
-You set up nothing on instl.sh. A public GitHub release with one file per platform is all the script needs, and the release layouts that GoReleaser, cargo-dist and most CI templates produce already work.
+You set up nothing on installer.dev. A public GitHub release with one file per platform is all the script needs, and the release layouts that GoReleaser, cargo-dist and most CI templates produce already work.
 
 ## Name the files after OS and CPU
 
@@ -66,12 +66,12 @@ The script recognizes `checksums.txt`, `SHA256SUMS`, `sha256sum.txt` and similar
 Run the verbose script on each platform. It prints every candidate file with its score, the file it picked and why:
 
 ```sh
-curl -fsSL https://instl.sh/OWNER/REPO/linux/verbose | sh
+curl -fsSL https://installer.dev/OWNER/REPO/linux/verbose | sh
 ```
 
 ## Add the commands to your README
 
-Your repository's page on instl.sh, `https://instl.sh/OWNER/REPO`, has a README section to copy, a badge builder and a command builder for pinned versions and other settings. The section looks like this:
+Your repository's page, `https://installer.dev/OWNER/REPO`, has a README section to copy, a badge builder and a command builder for pinned versions and other settings. The section looks like this:
 
 ````markdown
 ## Install
@@ -79,26 +79,26 @@ Your repository's page on instl.sh, `https://instl.sh/OWNER/REPO`, has a README 
 **Linux**
 
 ```sh
-curl -fsSL https://instl.sh/OWNER/REPO/linux | sh
+curl -fsSL https://installer.dev/OWNER/REPO/linux | sh
 ```
 
 **macOS**
 
 ```sh
-curl -fsSL https://instl.sh/OWNER/REPO/macos | sh
+curl -fsSL https://installer.dev/OWNER/REPO/macos | sh
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://instl.sh/OWNER/REPO/windows | iex
+irm https://installer.dev/OWNER/REPO/windows | iex
 ```
 ````
 
 The badge shows the install count and links to the page:
 
 ```markdown
-[![installs](https://instl.sh/OWNER/REPO/badge.svg)](https://instl.sh/OWNER/REPO)
+[![installs](https://installer.dev/OWNER/REPO/badge.svg)](https://installer.dev/OWNER/REPO)
 ```
 
 The badge takes a style, colors, a platform and a time window. See [Stats API and badges](/docs/api#query-parameters) for every parameter.

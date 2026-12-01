@@ -3,7 +3,7 @@
 # stops only that install. Pinned installs keep their version.
 
 # The owner/repo a receipt came from, with its original case, from the
-# source line ("source=https://instl.sh/Owner/Repo").
+# source line ("source=https://installer.dev/Owner/Repo").
 receipt_repo() {
 	receipt_get "$1" source | awk -F / 'NF >= 2 && $(NF - 1) != "" && $NF != "" { print $(NF - 1) "/" $NF }'
 }

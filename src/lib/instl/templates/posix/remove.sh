@@ -2,7 +2,9 @@
 # that point into it, the instl directory itself and the PATH lines the
 # install scripts added to shell files. It lists all of it and asks first.
 
-rc_marker="# added by instl.sh"
+# Installs before the move to installer.dev wrote the second marker.
+rc_marker="# added by installer.dev"
+rc_marker_legacy="# added by instl.sh"
 
 # Shell files the install scripts may have added a PATH line to, one per line.
 rc_candidates() {
@@ -24,9 +26,9 @@ rc_candidates() {
 # Prints a file without the marked PATH blocks: the marker, the line after it
 # when that line sets PATH, and the blank line the install put before them.
 strip_marked() {
-	awk -v marker="$rc_marker" '
+	awk -v marker="$rc_marker" -v legacy="$rc_marker_legacy" '
 		skip { skip = 0; if (tolower($0) ~ /path/) next }
-		$0 == marker { blank = 0; skip = 1; next }
+		$0 == marker || $0 == legacy { blank = 0; skip = 1; next }
 		{ if (blank) print ""; blank = 0 }
 		$0 == "" { blank = 1; next }
 		{ print }
@@ -65,7 +67,7 @@ survey() {
 
 	: >"$tmp_dir/rc_files"
 	rc_candidates | awk '!seen[$0]++' | while IFS= read -r file; do
-		[ -f "$file" ] && grep -qxF "$rc_marker" "$file" && printf '%s\n' "$file"
+		[ -f "$file" ] && grep -qxF -e "$rc_marker" -e "$rc_marker_legacy" "$file" && printf '%s\n' "$file"
 	done >"$tmp_dir/rc_files" || true
 }
 
@@ -112,7 +114,7 @@ main() {
 	link_count=$(count_lines "$tmp_dir/links")
 	rc_count=$(count_lines "$tmp_dir/rc_files")
 	if [ "$install_count" = 0 ] && [ "$link_count" = 0 ] && [ "$rc_count" = 0 ] && [ ! -d "$instl_home" ]; then
-		ui_end "Nothing to remove, instl.sh installed nothing for this user"
+		ui_end "Nothing to remove, installer.dev installed nothing for this user"
 		return
 	fi
 
@@ -164,6 +166,6 @@ main() {
 	if [ "$rc_count" -gt 0 ]; then
 		ui_end "Done. Open a new terminal for the PATH change"
 	else
-		ui_end "Done. instl.sh left nothing behind"
+		ui_end "Done. installer.dev left nothing behind"
 	fi
 }

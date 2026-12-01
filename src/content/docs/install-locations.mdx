@@ -20,9 +20,11 @@ section: Reference
 The script changes nothing when the bin directory is already on PATH. Otherwise it asks, and adds this line, marked with a comment, to the files of the shells you choose:
 
 ```sh
-# added by instl.sh
+# added by installer.dev
 export PATH="$HOME/.local/bin:$PATH"
 ```
+
+Installs from before the move to installer.dev marked the line `# added by instl.sh`. The scripts recognize both markers.
 
 | Shell | File |
 | --- | --- |
@@ -45,7 +47,7 @@ The script appends the install folder to the user PATH in the registry, keeping 
 Each install directory holds `.instl-receipt`, a plain text file:
 
 ```text
-source=https://instl.sh/installer/demo
+source=https://installer.dev/installer/demo
 version=v2.0.0
 asset=instl-demo_Linux_x86_64.tar.gz
 installed=2026-12-01T09:12:44Z

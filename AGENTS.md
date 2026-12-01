@@ -1,6 +1,6 @@
 # installer
 
-Install script generator for GitHub releases, served at **instl.sh** (the short domain; the project is called installer). `curl -fsSL https://instl.sh/{owner}/{repo}/linux | sh` and `irm https://instl.sh/{owner}/{repo}/windows | iex` return a generated script that installs the latest release on the user's machine.
+Install script generator for GitHub releases, served at **installer.dev**, with **instl.sh** as the short domain. `curl -fsSL https://installer.dev/{owner}/{repo}/linux | sh` and `irm https://installer.dev/{owner}/{repo}/windows | iex` return a generated script that installs the latest release on the user's machine. instl.sh serves the same scripts, badges and API, and moves its pages to installer.dev with a 301.
 
 The script URLs are a public contract embedded in READMEs across GitHub. A change to a script path, its query parameters, its `INSTL_*` environment variables or the legacy routes in `src/pages/api/v1/` breaks other people's installs.
 
@@ -19,6 +19,7 @@ Astro (SSR on Vercel via `@astrojs/vercel`, function region `fra1`), TypeScript 
 ## Architecture
 
 - `src/lib/instl/`: script generation as pure TypeScript with zero framework imports. `generateScript({ owner, repo, platform, ... })` returns the script text. Templates are real `.sh` / `.ps1` files in `src/lib/instl/templates/`. The generated scripts call the GitHub API on the user's machine; the server never calls GitHub.
+- `src/lib/instl/hosts.ts`: the domains and script subdomains (`update.`, `uninstall.`, plus the undocumented `remove.` and `un.instl.sh`). Routes pick the script by request host. `src/integrations/script-hosts.ts` writes the host redirects into the Vercel output, because static pages never reach a route handler. Test a subdomain locally with `curl -H "Host: update.installer.dev" localhost:4321/linux`.
 - `src/lib/stats/`: Drizzle schema, queries and `countInstall()`.
 - `src/pages/`: thin Astro routes that call those modules. Static routes win over the dynamic `[owner]/[repo]` routes; keep it that way when adding pages.
 
@@ -28,4 +29,4 @@ Astro (SSR on Vercel via `@astrojs/vercel`, function region `fra1`), TypeScript 
 - Install counting runs in `waitUntil` after the response is built. A database error never changes the script response.
 - Store only `owner/repo` (lowercased), platform, day and a count. No IPs, no user agents.
 - Postgres sits behind PgBouncer in transaction mode: keep `prepare: false` and a small pool. `DATABASE_URL` (pooled) is the only connection source at runtime; migrations use `DATABASE_URL_UNPOOLED` (`task db:migrate`). The dev server reads `DATABASE_URL` from `.env.local` (see `.env.example`) and never counts installs.
-- Brand name in prose is "installer". On users' machines the identifier is `instl`: `INSTL_*` env vars, `instl` directories, the `# added by instl.sh` rc marker.
+- Brand name in prose is "installer", and scripts print the domain `installer.dev`. On users' machines the identifier is `instl`: `INSTL_*` env vars, `instl` directories, `.instl-receipt`. The rc marker is `# added by installer.dev`; older installs wrote `# added by instl.sh`, and the scripts recognize both.

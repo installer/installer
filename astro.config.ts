@@ -7,12 +7,12 @@ import scriptHosts from "./src/integrations/script-hosts";
 import { powershellCommands } from "./src/lib/docs/shiki-powershell";
 
 export default defineConfig({
-  site: "https://instl.sh",
+  site: "https://installer.dev",
   trailingSlash: "never",
   security: {
     // Lets the request URL carry the real host, which picks the script on
     // the script subdomains (src/lib/instl/hosts.ts).
-    allowedDomains: [{ hostname: "instl.sh" }, { hostname: "*.instl.sh" }],
+    allowedDomains: [{ hostname: "installer.dev" }, { hostname: "*.installer.dev" }, { hostname: "instl.sh" }, { hostname: "*.instl.sh" }],
   },
   adapter: vercel({ webAnalytics: { enabled: true } }),
   integrations: [react(), mdx(), scriptHosts()],
@@ -36,7 +36,7 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
-    // Script subdomains in development: curl -H "Host: un.instl.sh" localhost:4321/OWNER/REPO/linux
-    server: { allowedHosts: [".instl.sh"] },
+    // Script subdomains in development: curl -H "Host: uninstall.installer.dev" localhost:4321/OWNER/REPO/linux
+    server: { allowedHosts: [".installer.dev", ".instl.sh"] },
   },
 });
