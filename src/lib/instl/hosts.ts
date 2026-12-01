@@ -4,6 +4,7 @@ export const siteHost = "instl.sh";
 /** The subdomains of instl.sh that serve a script, with that script's docs page. */
 export const scriptHosts = {
   uninstall: { host: "un.instl.sh", docs: "/docs/uninstall" },
+  update: { host: "update.instl.sh", docs: "/docs/update" },
 } as const;
 
 export type HostScript = keyof typeof scriptHosts;
@@ -47,6 +48,7 @@ export interface VercelRoute {
 export function scriptHostRoutes(): VercelRoute[] {
   const scriptPath: Record<HostScript, string> = {
     uninstall: "[^/]+/[^/]+/[^/]+",
+    update: "[^/]+",
   };
   return (Object.keys(scriptHosts) as HostScript[]).map((script) => ({
     src: `^/(?!${scriptPath[script]}/?$).*$`,

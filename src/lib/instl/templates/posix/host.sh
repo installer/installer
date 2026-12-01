@@ -14,8 +14,8 @@ detect_host() {
 		OpenBSD) host_os=openbsd ;;
 		MINGW* | MSYS* | CYGWIN*)
 			die "This shell runs on Windows" \
-				"Install from PowerShell instead:" \
-				"$(code "irm $INSTL_ORIGIN/$INSTL_OWNER/$INSTL_REPO/windows | iex")"
+				"Run this in PowerShell instead:" \
+				"$(code "$instl_windows_command")"
 			;;
 		*) die "Unsupported operating system: $host_os_name" ;;
 	esac

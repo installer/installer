@@ -13,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { generateScript, type ScriptRequest } from "../../src/lib/instl";
+import { generateMachineScript, generateScript, type ScriptRequest } from "../../src/lib/instl";
 import { run } from "../helpers";
 
 // The generated script runs for real against a fake GitHub: a `curl` stub
@@ -116,7 +116,14 @@ function publish(tag: string, assets: AssetSpec[], { latest = true } = {}) {
 }
 
 function install(env: Record<string, string> = {}, scriptRequest: Partial<ScriptRequest> = {}) {
-  const script = generateScript({ ...request, ...scriptRequest });
+  return runScript(generateScript({ ...request, ...scriptRequest }), env);
+}
+
+function update(env: Record<string, string> = {}) {
+  return runScript(generateMachineScript({ action: "update", platform: "linux", origin: "https://instl.sh" }), env);
+}
+
+function runScript(script: string, env: Record<string, string>) {
   writeFileSync(join(fake, "requests.log"), "");
   const result = run("sh", [], {
     input: script,
@@ -301,5 +308,63 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(existsSync(link())).toBe(false);
     expect(existsSync(appDir())).toBe(false);
     expect(result.stderr).toContain("Removed     ~/.local/share/instl/acme/tool · v1.0.0");
+  });
+
+  it("records a pinned install in the receipt until the next unpinned run", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install({}, { version: "v1.0.0" }).status).toBe(0);
+    expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8")).toContain("pinned=true\n");
+    expect(install({ INSTL_FORCE: "1" }).status).toBe(0);
+    expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8")).not.toContain("pinned=");
+  });
+});
+
+describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generated update script", () => {
+  it("says so when nothing is installed", () => {
+    const result = update();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Nothing to update");
+  });
+
+  it("upgrades every install, then reports them up to date", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    publish("v2.0.0", [archive("v2.0.0")]);
+
+    const result = update();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Found       1 install in ~/.local/share/instl");
+    expect(result.stderr).toContain("acme/tool  v1.0.0 → v2.0.0");
+    expect(result.stderr).toContain("Done. 1 updated");
+    expect(readFileSync(link(), "utf8")).toContain("v2.0.0");
+
+    const again = update();
+    expect(again.status).toBe(0);
+    expect(again.stderr).toContain("acme/tool  v2.0.0 · up to date");
+    expect(again.requests.some((url) => url.includes("/download/"))).toBe(false);
+  });
+
+  it("keeps pinned installs at their version", () => {
+    publish("v1.0.0", [archive("v1.0.0")], { latest: false });
+    publish("v2.0.0", [archive("v2.0.0")]);
+    expect(install({}, { version: "v1.0.0" }).status).toBe(0);
+
+    const result = update({ INSTL_VERSION: "v2.0.0" });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("acme/tool  v1.0.0 · pinned");
+    expect(result.stderr).toContain("Done. 1 pinned");
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0");
+  });
+
+  it("goes on after a failed install and exits non-zero", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    write(join(home, ".local/share/instl/ghost/gone/.instl-receipt"), "source=https://instl.sh/Ghost/Gone\nversion=v1.0.0\n");
+
+    const result = update();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Ghost/Gone  Repository Ghost/Gone not found");
+    expect(result.stderr).toContain("acme/tool   v1.0.0 · up to date");
+    expect(result.stderr).toContain("1 up to date, 1 failed");
   });
 });

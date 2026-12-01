@@ -365,130 +365,109 @@ function Add-InstlToPath([string[]]$Dirs) {
     Write-InstlStep 'PATH' "added $(Format-Tilde $missing[0]) $(Format-Dim "$($Instl.G.Dot) user PATH and this terminal")"
 }
 
-function Invoke-Instl {
-    $ProgressPreference = 'SilentlyContinue'
-    # Windows PowerShell 5.1 still defaults to TLS 1.0 on some systems.
-    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
-    Initialize-InstlUi
-    Write-InstlHeader (Format-Code "$InstlOwner/$InstlRepo")
-    $hostArch = Get-InstlArch
-    $avx2 = Test-InstlAvx2
-    Write-InstlDebug "PowerShell $($PSVersionTable.PSVersion) arch=$hostArch avx2=$avx2"
-    Resolve-InstlPaths
+# Installs the release of $InstlOwner/$InstlRepo into $Instl.AppDir: look up,
+# download, verify, unpack, record. Returns the outcome; the caller reports it.
+# Result is current, installed or upgraded.
+function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
+    $release = Get-InstlRelease
+    $tag = [string]$release.tag_name
+    $choice = Select-InstlAsset $release $HostArch $Avx2
+    if (-not $choice) {
+        $names = @($release.assets | ForEach-Object { $_.name } | Select-Object -First 12) -join ' '
+        if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('instl.sh installs prebuilt binaries from release assets.') }
+        Stop-Instl "No file in release $tag fits windows/$HostArch" @("Published files: $names", "How instl.sh picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
+    }
+    $asset = $choice.Asset
+    $pinned = $InstlVersion -and $InstlVersion -ne 'latest'
+    $pinnedNote = if ($pinned) { ' ' + (Format-Dim 'pinned') } else { '' }
+    Write-InstlStep 'Release' "$(Format-Em $tag)$pinnedNote $(Format-Dim "$($Instl.G.Dot) windows/$HostArch")"
+    if ($choice.Note -eq 'emulation' -and -not $Instl.Quiet) { Write-InstlNote 'No native ARM64 build; the x64 build runs under emulation' }
+    if ($asset.browser_download_url -notmatch '^https://(github\.com|objects\.githubusercontent\.com)/') {
+        Stop-Instl "Unexpected download URL for $($asset.name): $($asset.browser_download_url)"
+    }
+
+    $installed = Get-InstlReceipt 'version'
+    $previous = if ($installed.Count -gt 0) { $installed[0] } else { '' }
+    $installedAsset = Get-InstlReceipt 'asset'
+    $receiptPaths = Get-InstlReceipt 'path'
+    if ($env:INSTL_FORCE -ne '1' -and $previous -eq $tag -and
+        $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $receiptPaths.Count -gt 0) {
+        $commandNames = Get-InstlReceipt 'command'
+        return @{
+            Result = 'current'; Tag = $tag; Previous = $previous; Dirs = $receiptPaths
+            FirstCommand = $(if ($commandNames.Count -gt 0) { $commandNames[0] } else { $InstlRepo })
+        }
+    }
+
+    Write-InstlWait "Downloading $($asset.name)"
+    $download = Join-Path $Instl.Temp $asset.name
+    Invoke-InstlDownload $asset.browser_download_url $download
+    Write-InstlStep 'Downloaded' "$($asset.name) $(Format-Dim "$($Instl.G.Dot) $(Format-Size ([long]$asset.size))")"
+
+    $verifiedBy = Test-InstlChecksum $download $choice
+    if ($verifiedBy) {
+        Write-InstlStep 'Verified' "sha256 $(Format-Dim "$($Instl.G.Dot) $verifiedBy")"
+    } elseif ($env:INSTL_REQUIRE_CHECKSUM -eq '1') {
+        Stop-Instl "Could not verify $($asset.name)" @("Reason: $($Instl.UnverifiedReason).", 'INSTL_REQUIRE_CHECKSUM=1 requires a verified download.')
+    } else {
+        Write-InstlWarn "Not verified: $($Instl.UnverifiedReason)"
+    }
+
+    $payload = Expand-InstlAsset $download $choice.Format $asset.name
+    $commands = Get-InstlCommands $payload
+    if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('instl.sh adds the folder holding the release''s executables to PATH.') }
+    # Rename platform-suffixed executables to their command name.
+    foreach ($command in $commands) {
+        $file = Join-Path $payload $command.File
+        $wanted = "$($command.Name).exe"
+        if ((Split-Path -Leaf $file) -ne $wanted) {
+            Rename-Item -LiteralPath $file -NewName $wanted
+            $command.File = Join-Path (Split-Path -Parent $command.File) $wanted
+        }
+    }
+    Write-InstlDebug ("commands: " + (($commands | ForEach-Object { $_.File }) -join ' '))
+
+    $parent = Split-Path -Parent $Instl.AppDir
+    New-Item -ItemType Directory -Path $parent -Force | Out-Null
+    $next = "$($Instl.AppDir).new"
+    if (Test-Path -LiteralPath $next) { Remove-Item -LiteralPath $next -Recurse -Force }
+    Move-Item -LiteralPath $payload -Destination $next
+    $Instl.Changed = $true
+    if (Test-Path -LiteralPath $Instl.AppDir) {
+        try {
+            Remove-Item -LiteralPath $Instl.AppDir -Recurse -Force
+        } catch {
+            Stop-Instl "Could not replace $(Format-Tilde $Instl.AppDir)" @('A program from the previous install is probably still running. Close it and run the command again.')
+        }
+    }
+    Move-Item -LiteralPath $next -Destination $Instl.AppDir
+
+    $dirs = @($commands | ForEach-Object {
+            $sub = Split-Path -Parent $_.File
+            if ($sub) { Join-Path $Instl.AppDir $sub } else { $Instl.AppDir }
+        } | Select-Object -Unique)
+    $receiptLines = @(
+        "source=$InstlOrigin/$InstlOwner/$InstlRepo",
+        "version=$tag",
+        "asset=$($asset.name)",
+        "installed=$([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))"
+    ) + @($dirs | ForEach-Object { "path=$_" }) + @(if ($pinned) { 'pinned=true' }) + @($commands | ForEach-Object { "command=$($_.Name)" })
+    [IO.File]::WriteAllLines($Instl.Receipt, [string[]]$receiptLines)
+
+    return @{
+        Result = $(if ($previous -and $previous -ne $tag) { 'upgraded' } else { 'installed' })
+        Tag = $tag; Previous = $previous; Dirs = $dirs; Commands = $commands; FirstCommand = $commands[0].Name
+    }
+}
+
+# Creates the temporary folder for one install in $Instl.Temp.
+function New-InstlTemp {
     $Instl.Temp = Join-Path ([IO.Path]::GetTempPath()) ("instl-" + [Guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path $Instl.Temp | Out-Null
-    try {
-        $release = Get-InstlRelease
-        $tag = [string]$release.tag_name
-        $choice = Select-InstlAsset $release $hostArch $avx2
-        if (-not $choice) {
-            $names = @($release.assets | ForEach-Object { $_.name } | Select-Object -First 12) -join ' '
-            if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('instl.sh installs prebuilt binaries from release assets.') }
-            Stop-Instl "No file in release $tag fits windows/$hostArch" @("Published files: $names", "How instl.sh picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
-        }
-        $asset = $choice.Asset
-        $pinned = if ($InstlVersion -and $InstlVersion -ne 'latest') { ' ' + (Format-Dim 'pinned') } else { '' }
-        Write-InstlStep 'Release' "$(Format-Em $tag)$pinned $(Format-Dim "$($Instl.G.Dot) windows/$hostArch")"
-        if ($choice.Note -eq 'emulation') { Write-InstlNote 'No native ARM64 build; the x64 build runs under emulation' }
-        if ($asset.browser_download_url -notmatch '^https://(github\.com|objects\.githubusercontent\.com)/') {
-            Stop-Instl "Unexpected download URL for $($asset.name): $($asset.browser_download_url)"
-        }
+}
 
-        $installed = Get-InstlReceipt 'version'
-        $installedAsset = Get-InstlReceipt 'asset'
-        $receiptPaths = Get-InstlReceipt 'path'
-        if ($env:INSTL_FORCE -ne '1' -and $installed.Count -gt 0 -and $installed[0] -eq $tag -and
-            $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $receiptPaths.Count -gt 0) {
-            $commandNames = Get-InstlReceipt 'command'
-            $Instl.FirstCommand = if ($commandNames.Count -gt 0) { $commandNames[0] } else { $InstlRepo }
-            Write-InstlStep 'Installed' "$tag is already installed $(Format-Dim "$($Instl.G.Dot) set INSTL_FORCE=1 to reinstall")"
-            Add-InstlToPath $receiptPaths
-            Write-InstlBar
-            Write-InstlEnd "Done. Run $(Format-Code $Instl.FirstCommand) to get started"
-            return
-        }
-
-        Write-InstlWait "Downloading $($asset.name)"
-        $download = Join-Path $Instl.Temp $asset.name
-        Invoke-InstlDownload $asset.browser_download_url $download
-        Write-InstlStep 'Downloaded' "$($asset.name) $(Format-Dim "$($Instl.G.Dot) $(Format-Size ([long]$asset.size))")"
-
-        $verifiedBy = Test-InstlChecksum $download $choice
-        if ($verifiedBy) {
-            Write-InstlStep 'Verified' "sha256 $(Format-Dim "$($Instl.G.Dot) $verifiedBy")"
-        } elseif ($env:INSTL_REQUIRE_CHECKSUM -eq '1') {
-            Stop-Instl "Could not verify $($asset.name)" @("Reason: $($Instl.UnverifiedReason).", 'INSTL_REQUIRE_CHECKSUM=1 requires a verified download.')
-        } else {
-            Write-InstlWarn "Not verified: $($Instl.UnverifiedReason)"
-        }
-
-        $payload = Expand-InstlAsset $download $choice.Format $asset.name
-        $commands = Get-InstlCommands $payload
-        if ($commands.Count -eq 0) { Stop-Instl "$($asset.name) contains no .exe file" @('instl.sh adds the folder holding the release''s executables to PATH.') }
-        # Rename platform-suffixed executables to their command name.
-        foreach ($command in $commands) {
-            $file = Join-Path $payload $command.File
-            $wanted = "$($command.Name).exe"
-            if ((Split-Path -Leaf $file) -ne $wanted) {
-                Rename-Item -LiteralPath $file -NewName $wanted
-                $command.File = Join-Path (Split-Path -Parent $command.File) $wanted
-            }
-        }
-        Write-InstlDebug ("commands: " + (($commands | ForEach-Object { $_.File }) -join ' '))
-
-        $previous = Get-InstlReceipt 'version'
-        $parent = Split-Path -Parent $Instl.AppDir
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-        $next = "$($Instl.AppDir).new"
-        if (Test-Path -LiteralPath $next) { Remove-Item -LiteralPath $next -Recurse -Force }
-        Move-Item -LiteralPath $payload -Destination $next
-        $Instl.Changed = $true
-        if (Test-Path -LiteralPath $Instl.AppDir) {
-            try {
-                Remove-Item -LiteralPath $Instl.AppDir -Recurse -Force
-            } catch {
-                Stop-Instl "Could not replace $(Format-Tilde $Instl.AppDir)" @('A program from the previous install is probably still running. Close it and run the command again.')
-            }
-        }
-        Move-Item -LiteralPath $next -Destination $Instl.AppDir
-
-        $dirs = @($commands | ForEach-Object {
-                $sub = Split-Path -Parent $_.File
-                if ($sub) { Join-Path $Instl.AppDir $sub } else { $Instl.AppDir }
-            } | Select-Object -Unique)
-        $receiptLines = @(
-            "source=$InstlOrigin/$InstlOwner/$InstlRepo",
-            "version=$tag",
-            "asset=$($asset.name)",
-            "installed=$([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))"
-        ) + @($dirs | ForEach-Object { "path=$_" }) + @($commands | ForEach-Object { "command=$($_.Name)" })
-        [IO.File]::WriteAllLines($Instl.Receipt, [string[]]$receiptLines)
-
-        if ($previous.Count -gt 0 -and $previous[0] -ne $tag) {
-            Write-InstlStep 'Upgraded' "$($previous[0]) $($Instl.G.Arrow) $tag $(Format-Dim "$($Instl.G.Dot) $(Format-Tilde $Instl.AppDir)")"
-        } else {
-            Write-InstlStep 'Installed' (Format-Tilde $Instl.AppDir)
-        }
-        $label = 'Commands'
-        foreach ($command in $commands) {
-            Write-InstlStep $label "$(Format-Code $command.Name) $(Format-Dim "$($Instl.G.Arrow) $(Format-Tilde (Join-Path $Instl.AppDir $command.File))")"
-            $label = ''
-        }
-
-        $Instl.FirstCommand = $commands[0].Name
-        Add-InstlToPath $dirs
-        foreach ($command in $commands) {
-            $first = Get-Command "$($command.Name).exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
-            $expected = Join-Path $Instl.AppDir $command.File
-            if ($first -and $first.Source -ine $expected) {
-                Write-InstlWarn "$(Format-Code $command.Name) resolves to $($first.Source), which comes first on PATH"
-            }
-        }
-        Write-InstlBar
-        Write-InstlEnd "Done. Run $(Format-Code $Instl.FirstCommand) to get started"
-    } finally {
-        Step-InstlSettle
-        Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue
-    }
+# Windows PowerShell 5.1 still defaults to TLS 1.0 on some systems.
+function Initialize-InstlNetwork {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 }

@@ -23,9 +23,16 @@
     # PowerShell 7. All state lives in $Instl so nothing leaks into the session
     # that ran `irm | iex`.
 
+    # Scripts that work through several installs set Scope to the padded
+    # owner/repo, which prefixes progress, warnings and errors, Quiet to print one
+    # line per install instead of every step, and Batch so an error stops only the
+    # current install.
     $Instl = @{
         Changed = $false
         Waiting = $false
+        Scope = ''
+        Quiet = $false
+        Batch = $false
     }
 
     # ---- Terminal output -------------------------------------------------------
@@ -82,13 +89,14 @@
     function Write-InstlBar { Write-InstlLine (Format-Dim $Instl.G.Bar) }
 
     function Write-InstlStep([string]$Label, [string]$Value) {
+        if ($Instl.Quiet) { return }
         Write-InstlLine ("{0}  {1,-11} {2}" -f "$($Instl.C.Green)$($Instl.G.Step)$($Instl.C.Reset)", $Label, $Value)
     }
 
     function Write-InstlWait([string]$Text) {
         if ($Instl.C.ClearLine) {
             Step-InstlSettle
-            Write-Host -NoNewline "$($Instl.C.Green)$($Instl.G.Wait)$($Instl.C.Reset)  $(Format-Dim $Text)"
+            Write-Host -NoNewline "$($Instl.C.Green)$($Instl.G.Wait)$($Instl.C.Reset)  $($Instl.Scope)$(Format-Dim $Text)"
             $Instl.Waiting = $true
         }
     }
@@ -99,15 +107,19 @@
         if ($InstlVerbose) { Write-InstlLine (Format-Dim "$($Instl.G.Bar)  $($Instl.G.Dot) $Text") }
     }
 
-    function Write-InstlWarn([string]$Text) { Write-InstlLine "$($Instl.C.Yellow)$($Instl.G.Warn)$($Instl.C.Reset)  $Text" }
+    function Write-InstlWarn([string]$Text) { Write-InstlLine "$($Instl.C.Yellow)$($Instl.G.Warn)$($Instl.C.Reset)  $($Instl.Scope)$Text" }
 
     function Write-InstlEnd([string]$Text) { Write-InstlLine "$(Format-Dim $Instl.G.End)  $Text" }
 
     # Stops the script with an error. Throws instead of calling exit, which would
-    # close the caller's PowerShell window.
+    # close the caller's PowerShell window. In Batch mode the caller catches the
+    # error, goes on with the next install and ends the output itself.
     function Stop-Instl([string]$Message, [string[]]$Details = @()) {
-        Write-InstlLine "$($Instl.C.Red)$($Instl.G.Error)$($Instl.C.Reset)  $(Format-Code $Message)"
+        Write-InstlLine "$($Instl.C.Red)$($Instl.G.Error)$($Instl.C.Reset)  $($Instl.Scope)$(Format-Code $Message)"
         foreach ($detail in $Details) { if ($detail) { Write-InstlNote $detail } }
+        if ($Instl.Batch) {
+            throw [System.OperationCanceledException]::new("instl.sh: $Message")
+        }
         if ($Instl.Changed) {
             Write-InstlEnd "$($Instl.C.Red)Stopped after a partial change$($Instl.C.Reset)"
         } else {
@@ -155,11 +167,15 @@
         }
     }
 
-    function Resolve-InstlPaths {
+    function Resolve-InstlHome {
         $base = if ($env:INSTL_HOME) { $env:INSTL_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\instl' }
         if (-not [IO.Path]::IsPathRooted($base)) { Stop-Instl "INSTL_HOME must be an absolute path: $base" }
         $Instl.Home = $base
-        $Instl.AppDir = Join-Path $base ($InstlSlug -replace '/', '\')
+    }
+
+    function Resolve-InstlPaths {
+        Resolve-InstlHome
+        $Instl.AppDir = Join-Path $Instl.Home ($InstlSlug -replace '/', '\')
         $Instl.Receipt = Join-Path $Instl.AppDir '.instl-receipt'
         Write-InstlDebug "paths: home=$($Instl.Home) app=$($Instl.AppDir)"
     }

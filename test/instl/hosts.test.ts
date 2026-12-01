@@ -5,6 +5,7 @@ describe("script hosts", () => {
   it("maps a subdomain to its script", () => {
     expect(scriptOfHost("un.instl.sh")).toBe("uninstall");
     expect(scriptOfHost("UN.INSTL.SH")).toBe("uninstall");
+    expect(scriptOfHost("update.instl.sh")).toBe("update");
     expect(scriptOfHost("instl.sh")).toBeUndefined();
     expect(scriptOfHost("localhost")).toBeUndefined();
   });
@@ -24,5 +25,14 @@ describe("script hosts", () => {
     expect(redirects("/installer/demo/linux/verbose")).toBe(true);
     expect(redirects("/installer/demo/linux")).toBe(false);
     expect(redirects("/installer/demo/windows/")).toBe(false);
+  });
+
+  it("keeps only the platform path on update.instl.sh", () => {
+    const route = scriptHostRoutes().find((r) => r.has[0]?.value === "update.instl.sh");
+    expect(route?.headers.Location).toBe("https://instl.sh/docs/update");
+    const redirects = (path: string) => new RegExp(route!.src).test(path);
+    expect(redirects("/")).toBe(true);
+    expect(redirects("/installer/demo")).toBe(true);
+    expect(redirects("/linux")).toBe(false);
   });
 });

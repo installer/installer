@@ -1,0 +1,1543 @@
+#!/bin/sh
+#
+# instl.sh updater
+#
+#   curl -fsSL https://update.instl.sh/linux | sh
+#
+# Updates every instl.sh install of the current user to its latest release. Pinned installs keep their version.
+# This script was generated for this platform; read it before you run it.
+# Docs: https://instl.sh/docs
+# Source: https://github.com/installer/installer
+
+[ -n "${ZSH_VERSION:-}" ] && emulate sh
+set -eu
+
+INSTL_ORIGIN='https://instl.sh'
+INSTL_OWNER=''
+INSTL_REPO=''
+INSTL_SLUG=''
+INSTL_VERSION=''
+INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
+instl_windows_command='irm https://update.instl.sh/windows | iex'
+
+# Terminal output. Everything goes to stderr so stdout stays free for callers.
+# Colors use the 16 standard ANSI colors, so the terminal theme decides the
+# actual shades: green is the accent, yellow and red mark warnings and errors. NO_COLOR and FORCE_COLOR follow no-color.org and
+# force-color.org; glyphs fall back to ASCII outside UTF-8 locales.
+
+ui_init() {
+	ui_color=0
+	if [ -n "${NO_COLOR:-}" ]; then
+		ui_color=0
+	elif [ -n "${FORCE_COLOR:-}" ] && [ "${FORCE_COLOR}" != "0" ]; then
+		ui_color=1
+	elif [ -t 2 ] && [ "${TERM:-dumb}" != "dumb" ]; then
+		ui_color=1
+	fi
+
+	if [ "$ui_color" = 1 ]; then
+		esc=$(printf '\033')
+		c_reset="${esc}[0m"
+		c_bold="${esc}[1m"
+		c_dim="${esc}[2m"
+		c_red="${esc}[31m"
+		c_green="${esc}[32m"
+		c_yellow="${esc}[33m"
+		c_clear_line="$(printf '\r')${esc}[2K"
+	else
+		c_reset=""
+		c_bold=""
+		c_dim=""
+		c_red=""
+		c_green=""
+		c_yellow=""
+		c_clear_line=""
+	fi
+
+	# shellcheck disable=SC2034 # Not every script uses every glyph.
+	case "${LC_ALL:-${LC_CTYPE:-${LANG:-}}}" in
+		*UTF-8* | *utf-8* | *UTF8* | *utf8*)
+			g_head="◆"
+			g_step="◇"
+			g_wait="◒"
+			g_bar="│"
+			g_end="└"
+			g_warn="▲"
+			g_error="■"
+			g_dot="·"
+			g_arrow="→"
+			;;
+		*)
+			g_head="*"
+			g_step="o"
+			g_wait="~"
+			g_bar="|"
+			g_end="'-"
+			g_warn="!"
+			g_error="x"
+			g_dot="-"
+			g_arrow="->"
+			;;
+	esac
+	ui_waiting=0
+	# Scripts that work through several installs set ui_scope to the padded
+	# owner/repo, which prefixes progress, warnings and errors, and ui_quiet=1
+	# to print one line per install instead of every step.
+	ui_scope=""
+	ui_quiet=0
+}
+
+ui_print() {
+	ui_settle
+	printf '%s\n' "$1" >&2
+}
+
+# Removes a pending "working on it" line before the next line replaces it.
+ui_settle() {
+	if [ "$ui_waiting" = 1 ]; then
+		printf '%s' "$c_clear_line" >&2
+		ui_waiting=0
+	fi
+}
+
+ui_header() {
+	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}instl.sh${c_reset} ${c_dim}${g_dot}${c_reset} $1"
+	ui_bar
+}
+
+ui_bar() {
+	ui_print "${c_dim}${g_bar}${c_reset}"
+}
+
+# A finished step: ui_step <label> <value>
+ui_step() {
+	[ "$ui_quiet" = 1 ] && return 0
+	ui_settle
+	printf '%s  %-11s %s\n' "${c_green}${g_step}${c_reset}" "$1" "$2" >&2
+}
+
+# A step in progress. Only shown on color terminals, where the next line can
+# overwrite it.
+ui_wait() {
+	if [ -n "$c_clear_line" ]; then
+		ui_settle
+		printf '%s  %s' "${c_green}${g_wait}${c_reset}" "${ui_scope}${c_dim}$1${c_reset}" >&2
+		ui_waiting=1
+	fi
+}
+
+# A detail line in the gutter.
+ui_note() {
+	ui_print "${c_dim}${g_bar}${c_reset}  $1"
+}
+
+# Diagnostics, shown with INSTL_VERBOSE=1 or the /verbose script URL.
+ui_debug() {
+	if [ "$INSTL_VERBOSE" = 1 ]; then
+		ui_print "${c_dim}${g_bar}  ${g_dot} $1${c_reset}"
+	fi
+}
+
+ui_warn() {
+	ui_print "${c_yellow}${g_warn}${c_reset}  ${ui_scope}$1"
+}
+
+ui_end() {
+	ui_print "${c_dim}${g_end}${c_reset}  $1"
+}
+
+# Prints an error with optional detail lines and exits. With instl_batch=1
+# it only ends the subshell that handles one install, and the caller goes on.
+die() {
+	ui_print "${c_red}${g_error}${c_reset}  ${ui_scope}${c_bold}$1${c_reset}"
+	shift
+	for ui_line in "$@"; do
+		ui_note "$ui_line"
+	done
+	if [ "${instl_batch:-0}" = 1 ]; then
+		exit 1
+	elif [ "${instl_changed:-0}" = 1 ]; then
+		ui_end "${c_red}Stopped after a partial change${c_reset}"
+	else
+		ui_end "${c_dim}Nothing was changed${c_reset}"
+	fi
+	exit 1
+}
+
+# Value styling helpers.
+em() {
+	printf '%s' "${c_green}$1${c_reset}"
+}
+
+dim() {
+	printf '%s' "${c_dim}$1${c_reset}"
+}
+
+code() {
+	printf '%s' "${c_bold}$1${c_reset}"
+}
+
+# Replaces a leading $HOME with ~ for display.
+tilde() {
+	case "$1" in
+		"$HOME") printf '~' ;;
+		"$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
+		*) printf '%s' "$1" ;;
+	esac
+}
+
+human_size() {
+	awk -v b="${1:-0}" 'BEGIN {
+		if (b !~ /^[0-9]+$/ || b == 0) exit
+		split("B KB MB GB", u, " ")
+		i = 1
+		while (b >= 1000 && i < 4) { b /= 1000; i++ }
+		printf(i == 1 ? "%d %s" : "%.1f %s", b, u[i])
+	}'
+}
+
+# Host detection: OS, CPU, C library, available tools and install locations.
+
+have() {
+	command -v "$1" >/dev/null 2>&1
+}
+
+detect_host() {
+	host_os_name=$(uname -s)
+	case "$host_os_name" in
+		Linux) host_os=linux ;;
+		Darwin) host_os=darwin ;;
+		FreeBSD) host_os=freebsd ;;
+		NetBSD) host_os=netbsd ;;
+		OpenBSD) host_os=openbsd ;;
+		MINGW* | MSYS* | CYGWIN*)
+			die "This shell runs on Windows" \
+				"Run this in PowerShell instead:" \
+				"$(code "$instl_windows_command")"
+			;;
+		*) die "Unsupported operating system: $host_os_name" ;;
+	esac
+
+	host_arch_name=$(uname -m)
+	case "$host_arch_name" in
+		x86_64 | amd64) host_arch=x86_64 ;;
+		aarch64 | arm64) host_arch=arm64 ;;
+		armv7* | armv8l) host_arch=armv7 ;;
+		armv6*) host_arch=armv6 ;;
+		armv5*) host_arch=armv5 ;;
+		i386 | i486 | i586 | i686 | x86) host_arch=i386 ;;
+		riscv64) host_arch=riscv64 ;;
+		ppc64le) host_arch=ppc64le ;;
+		ppc64) host_arch=ppc64 ;;
+		s390x) host_arch=s390x ;;
+		loongarch64) host_arch=loong64 ;;
+		*) host_arch=$host_arch_name ;;
+	esac
+
+	# An x86_64 shell under Rosetta still runs on Apple silicon.
+	if [ "$host_os" = darwin ] && [ "$host_arch" = x86_64 ] &&
+		[ "$(sysctl -n sysctl.proc_translated 2>/dev/null || true)" = 1 ]; then
+		host_arch=arm64
+	fi
+
+	# A 32-bit userland on a 64-bit kernel needs 32-bit binaries.
+	if [ "$host_os" = linux ] && [ "$(getconf LONG_BIT 2>/dev/null || true)" = 32 ]; then
+		case "$host_arch" in
+			x86_64) host_arch=i386 ;;
+			arm64) host_arch=armv7 ;;
+		esac
+	fi
+
+	host_libc=""
+	if [ "$host_os" = linux ]; then
+		host_libc=gnu
+		if ls /lib/ld-musl-* >/dev/null 2>&1 || { ldd --version 2>&1 || true; } | grep -qi musl; then
+			host_libc=musl
+		fi
+	fi
+
+	# Some projects ship separate builds for x86_64 CPUs without AVX2.
+	host_avx2=1
+	if [ "$host_arch" = x86_64 ]; then
+		case "$host_os" in
+			linux) grep -q avx2 /proc/cpuinfo 2>/dev/null || host_avx2=0 ;;
+			darwin) sysctl -n machdep.cpu.leaf7_features 2>/dev/null | grep -qi avx2 || host_avx2=0 ;;
+		esac
+	fi
+
+	ui_debug "uname: $host_os_name $host_arch_name -> os=$host_os arch=$host_arch libc=${host_libc:-none} avx2=$host_avx2"
+}
+
+detect_tools() {
+	if have curl; then
+		http_tool=curl
+	elif have wget; then
+		http_tool=wget
+	else
+		die "Neither curl nor wget is installed" "Install one of them and run the command again."
+	fi
+	have tar || die "tar is not installed" "Install tar and run the command again."
+	have mktemp || die "mktemp is not installed"
+
+	have_unzip=0
+	if have unzip || have bsdtar || have python3; then
+		have_unzip=1
+	elif have busybox && busybox unzip >/dev/null 2>&1; then
+		have_unzip=1
+	fi
+	have_xz=0
+	have xz && have_xz=1
+	have_bzip2=0
+	have bzip2 && have_bzip2=1
+	have_zstd=0
+	have zstd && have_zstd=1
+
+	sha256_tool=""
+	if have sha256sum; then
+		sha256_tool=sha256sum
+	elif have shasum; then
+		sha256_tool=shasum
+	elif have openssl; then
+		sha256_tool=openssl
+	fi
+
+	ui_debug "tools: http=$http_tool unzip=$have_unzip xz=$have_xz bzip2=$have_bzip2 zstd=$have_zstd sha256=${sha256_tool:-none}"
+}
+
+# Install locations. INSTL_HOME holds one directory per installed repo,
+# INSTL_BIN_DIR the command links. Root installs go system-wide.
+resolve_paths() {
+	if [ "$(id -u)" = 0 ]; then
+		default_home=/usr/local/lib/instl
+		default_bin=/usr/local/bin
+	else
+		[ -n "${HOME:-}" ] || die "HOME is not set"
+		default_home="${XDG_DATA_HOME:-$HOME/.local/share}/instl"
+		default_bin="$HOME/.local/bin"
+	fi
+	instl_home="${INSTL_HOME:-$default_home}"
+	bin_dir="${INSTL_BIN_DIR:-$default_bin}"
+	case "$instl_home" in /*) ;; *) die "INSTL_HOME must be an absolute path: $instl_home" ;; esac
+	case "$bin_dir" in /*) ;; *) die "INSTL_BIN_DIR must be an absolute path: $bin_dir" ;; esac
+
+	app_dir="$instl_home/$INSTL_SLUG"
+	receipt="$app_dir/.instl-receipt"
+
+	ui_debug "paths: home=$instl_home bin=$bin_dir app=$app_dir"
+}
+
+make_temp_dir() {
+	tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t instl)
+	trap 'rm -rf "$tmp_dir"' EXIT
+	trap 'rm -rf "$tmp_dir"; exit 130' INT
+	trap 'rm -rf "$tmp_dir"; exit 143' TERM
+	ui_debug "temp: $tmp_dir"
+}
+
+# Reads a value from a receipt file: receipt_get <file> <key>
+receipt_get() {
+	[ -f "$1" ] || return 0
+	sed -n "s/^$2=//p" "$1" | head -n 1
+}
+
+# GitHub access: the release lookup runs on this machine, against the public
+# API. GITHUB_TOKEN or GH_TOKEN raises the rate limit from 60 to 5000 requests
+# per hour; it is only ever sent to api.github.com.
+
+# Fetches an API path into a file and sets api_status to the HTTP status
+# (000 when the request failed before an answer arrived).
+api_get() {
+	api_url="https://api.github.com$1"
+	api_token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+	ui_debug "GET $api_url$([ -n "$api_token" ] && printf ' (with token)')"
+	if [ "$http_tool" = curl ]; then
+		# The token goes through a config file on stdin so it never shows up in
+		# the process list.
+		api_status=$(
+			{
+				printf 'header = "Accept: application/vnd.github+json"\n'
+				printf 'header = "X-GitHub-Api-Version: 2022-11-28"\n'
+				[ -n "$api_token" ] && printf 'header = "Authorization: Bearer %s"\n' "$api_token"
+				true
+			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
+				--retry 3 --retry-delay 1 --connect-timeout 20 \
+				--user-agent "instl.sh" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
+		) || api_status=000
+	else
+		if [ -n "$api_token" ]; then
+			wget --quiet --server-response --output-document="$2" --user-agent="instl.sh" \
+				--header="Accept: application/vnd.github+json" \
+				--header="Authorization: Bearer $api_token" "$api_url" 2>"$tmp_dir/wget.err" || true
+		else
+			wget --quiet --server-response --output-document="$2" --user-agent="instl.sh" \
+				--header="Accept: application/vnd.github+json" "$api_url" 2>"$tmp_dir/wget.err" || true
+		fi
+		api_status=$(sed -n 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$tmp_dir/wget.err" | tail -n 1)
+		[ -n "$api_status" ] || api_status=000
+		if [ -z "${wget_warned:-}" ] && grep -q "certificate validation not implemented" "$tmp_dir/wget.err"; then
+			wget_warned=1
+			ui_warn "This wget cannot verify TLS certificates. Install curl for a verified connection."
+		fi
+	fi
+	ui_debug "HTTP $api_status"
+}
+
+# Downloads a public URL to a file. Returns non-zero on failure.
+download() {
+	ui_debug "GET $1"
+	if [ "$http_tool" = curl ]; then
+		curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+			--retry 3 --retry-delay 1 --connect-timeout 20 \
+			--user-agent "instl.sh" --output "$2" "$1"
+	else
+		wget --quiet --user-agent="instl.sh" --output-document="$2" "$1"
+	fi
+}
+
+# Looks up the release (pinned or latest) and leaves the parsed listing in
+# $tmp_dir/release.txt and the tag in release_tag.
+fetch_release() {
+	if [ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ]; then
+		case "$INSTL_VERSION" in
+			*[!A-Za-z0-9._+/-]*) die "INSTL_VERSION contains unsupported characters: $INSTL_VERSION" ;;
+		esac
+		release_path="/repos/$INSTL_OWNER/$INSTL_REPO/releases/tags/$INSTL_VERSION"
+	else
+		release_path="/repos/$INSTL_OWNER/$INSTL_REPO/releases/latest"
+	fi
+
+	ui_wait "Looking up the release"
+	api_get "$release_path" "$tmp_dir/release.json"
+	LC_ALL=C awk -f "$tmp_dir/release.awk" "$tmp_dir/release.json" >"$tmp_dir/release.txt" 2>/dev/null || true
+	api_message=$(sed -n 's/^message	//p' "$tmp_dir/release.txt")
+
+	case "$api_status" in
+		200) ;;
+		404)
+			api_get "/repos/$INSTL_OWNER/$INSTL_REPO" "$tmp_dir/repo.json"
+			if [ "$api_status" = 404 ]; then
+				die "Repository $INSTL_OWNER/$INSTL_REPO not found" \
+					"It may be private, renamed or deleted. Check $(em "https://github.com/$INSTL_OWNER/$INSTL_REPO")"
+			elif [ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ]; then
+				die "Release $INSTL_VERSION not found in $INSTL_OWNER/$INSTL_REPO" \
+					"See the published releases at $(em "https://github.com/$INSTL_OWNER/$INSTL_REPO/releases")"
+			else
+				die "$INSTL_OWNER/$INSTL_REPO has no published release" \
+					"Drafts and pre-releases are not installed. Releases: $(em "https://github.com/$INSTL_OWNER/$INSTL_REPO/releases")"
+			fi
+			;;
+		401)
+			die "GitHub rejected the token in GITHUB_TOKEN or GH_TOKEN" "Unset it or replace it with a valid token."
+			;;
+		403 | 429)
+			case "$api_message" in
+				*"rate limit"*)
+					die "GitHub API rate limit reached" \
+						"Anonymous requests are limited to 60 per hour per IP address." \
+						"Wait a while, or set GITHUB_TOKEN to a GitHub token and run the command again."
+					;;
+			esac
+			die "GitHub refused the request (HTTP $api_status)" "${api_message:-No details were returned.}"
+			;;
+		000)
+			die "Could not reach api.github.com" \
+				"Check your network connection and proxy settings." \
+				"$(cat "$tmp_dir/curl.err" "$tmp_dir/wget.err" 2>/dev/null | head -n 1)"
+			;;
+		*)
+			die "GitHub returned HTTP $api_status" "${api_message:-No details were returned.}"
+			;;
+	esac
+
+	release_tag=$(sed -n 's/^tag	//p' "$tmp_dir/release.txt")
+	[ -n "$release_tag" ] || die "GitHub returned a release without a tag"
+}
+
+# Picks the asset for this host. Sets asset_name, asset_url, asset_digest,
+# asset_size, asset_format, asset_note, and sums_name/sums_url when the
+# release publishes a checksum file.
+choose_asset() {
+	LC_ALL=C awk -v mode=select -v os="$host_os" -v arch="$host_arch" -v libc="$host_libc" \
+		-v avx2="$host_avx2" -v repo="$(printf '%s' "$INSTL_REPO" | tr '[:upper:]' '[:lower:]')" \
+		-v have_unzip="$have_unzip" -v have_xz="$have_xz" -v have_bzip2="$have_bzip2" -v have_zstd="$have_zstd" \
+		-f "$tmp_dir/assets.awk" "$tmp_dir/release.txt" >"$tmp_dir/choice.txt"
+
+	if [ "$INSTL_VERBOSE" = 1 ]; then
+		sort -t '	' -k2,2nr "$tmp_dir/choice.txt" | sed -n 's/^cand	\([^	]*\)	\(.*\)$/\1 \2/p' | while IFS= read -r line; do
+			ui_debug "candidate: $line"
+		done
+	fi
+
+	best=$(sed -n 's/^best	//p' "$tmp_dir/choice.txt")
+	if [ -z "$best" ]; then
+		asset_count=$(grep -c '^asset	' "$tmp_dir/release.txt" || true)
+		if [ "$asset_count" = 0 ]; then
+			die "Release $release_tag of $INSTL_OWNER/$INSTL_REPO has no files attached" \
+				"instl.sh installs prebuilt binaries from release assets."
+		fi
+		die "No file in release $release_tag fits $host_os/$host_arch" \
+			"Published files: $(sed -n 's/^asset	\([^	]*\).*/\1/p' "$tmp_dir/release.txt" | head -n 12 | tr '\n' ' ')" \
+			"How instl.sh picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
+	fi
+
+	asset_name=$(printf '%s' "$best" | cut -f 1)
+	asset_url=$(printf '%s' "$best" | cut -f 2)
+	asset_digest=$(printf '%s' "$best" | cut -f 3)
+	asset_size=$(printf '%s' "$best" | cut -f 4)
+	asset_format=$(printf '%s' "$best" | cut -f 5)
+	asset_note=$(printf '%s' "$best" | cut -f 6)
+	sums_name=$(sed -n 's/^sums	\([^	]*\)	.*/\1/p' "$tmp_dir/choice.txt")
+	sums_url=$(sed -n 's/^sums	[^	]*	\(.*\)/\1/p' "$tmp_dir/choice.txt")
+
+	case "$asset_url" in
+		https://github.com/* | https://objects.githubusercontent.com/*) ;;
+		*) die "Unexpected download URL for $asset_name: $asset_url" ;;
+	esac
+}
+
+sha256_of() {
+	case "$sha256_tool" in
+		sha256sum) sha256sum "$1" | cut -d ' ' -f 1 ;;
+		shasum) shasum -a 256 "$1" | cut -d ' ' -f 1 ;;
+		openssl) openssl dgst -sha256 -r "$1" | cut -d ' ' -f 1 ;;
+	esac
+}
+
+# Verifies the download against GitHub's digest or the release's checksum
+# file. Sets verified_by, or leaves it empty when nothing could be checked.
+verify_asset() {
+	verified_by=""
+	expected=""
+	source=""
+	case "$asset_digest" in
+		sha256:*)
+			expected=${asset_digest#sha256:}
+			source="GitHub digest"
+			;;
+	esac
+
+	if [ -z "$sha256_tool" ]; then
+		unverified_reason="no SHA-256 tool (sha256sum, shasum or openssl) is installed"
+	elif [ -n "$expected" ]; then
+		actual=$(sha256_of "$1")
+		ui_debug "sha256 expected=$expected actual=$actual ($source)"
+		[ "$actual" = "$expected" ] || die "Checksum mismatch for $asset_name" \
+			"expected $expected" "received $actual" "The download was discarded."
+		verified_by=$source
+	elif [ -n "$sums_url" ]; then
+		download "$sums_url" "$tmp_dir/sums" || die "Could not download $sums_name"
+		actual=$(sha256_of "$1")
+		# A line names the file ("<hash>  name", "<hash> *name" or BSD style
+		# "SHA256 (name) = <hash>") and carries one or more hex hashes.
+		match=$(awk -v name="$asset_name" -v want="$actual" '
+			NF == 0 { next }
+			{
+				lines++
+				named = 0
+				for (i = 1; i <= NF; i++) {
+					f = $i
+					sub(/^\*/, "", f); sub(/^\.\//, "", f); sub(/^\(/, "", f); sub(/\)$/, "", f)
+					if (f == name) named = 1
+				}
+				for (i = 1; i <= NF; i++) {
+					h = tolower($i)
+					if (length(h) != 64 || h !~ /^[0-9a-f]+$/) continue
+					if (named) { listed_named = 1; if (h == want) ok_named = 1 }
+					listed_any = 1
+					if (h == want) ok_any = 1
+				}
+			}
+			END {
+				if (listed_named) print ok_named ? "ok" : "mismatch"
+				else if (lines == 1 && listed_any) print ok_any ? "ok" : "mismatch"
+				else print "missing"
+			}' "$tmp_dir/sums")
+		ui_debug "sha256 actual=$actual checksum file=$sums_name result=$match"
+		case "$match" in
+			ok) verified_by=$sums_name ;;
+			mismatch) die "Checksum mismatch for $asset_name" "$sums_name lists a different SHA-256." "The download was discarded." ;;
+			*) unverified_reason="$sums_name does not list $asset_name" ;;
+		esac
+	else
+		unverified_reason="the release publishes no checksum"
+	fi
+
+	if [ -z "$verified_by" ]; then
+		if [ "${INSTL_REQUIRE_CHECKSUM:-0}" = 1 ]; then
+			die "Could not verify $asset_name" "Reason: $unverified_reason." "INSTL_REQUIRE_CHECKSUM=1 requires a verified download."
+		fi
+		ui_warn "Not verified: $unverified_reason"
+	else
+		ui_step "Verified" "sha256 $(dim "$g_dot $verified_by")"
+	fi
+}
+
+# PATH setup. Nothing is written without consent: interactive runs ask, other
+# runs follow INSTL_MODIFY_PATH (all, current or no; default current).
+
+path_has() {
+	case ":${PATH:-}:" in
+		*":$1:"*) return 0 ;;
+	esac
+	return 1
+}
+
+# The bin dir as written into shell files: "$HOME/..." when under the home
+# directory, so the line keeps working if the home directory moves.
+bin_dir_expr() {
+	# shellcheck disable=SC2016 # $HOME is written literally on purpose.
+	case "$bin_dir" in
+		"$HOME"/*) printf '$HOME%s' "${bin_dir#"$HOME"}" ;;
+		*) printf '%s' "$bin_dir" ;;
+	esac
+}
+
+# Appends a marked line to a file unless the file already has it.
+append_line() {
+	if [ -f "$1" ] && grep -qF "$2" "$1"; then
+		ui_debug "$(tilde "$1") already has the PATH line"
+		path_present=1
+		return 0
+	fi
+	mkdir -p "$(dirname "$1")" || return 1
+	if [ -s "$1" ] && [ "$(tail -c 1 "$1" | od -An -c | tr -d ' ')" != '\n' ]; then
+		printf '\n' >>"$1" || return 1
+	fi
+	printf '\n# added by instl.sh\n%s\n' "$2" >>"$1" || return 1
+	path_files="${path_files:+$path_files, }$(tilde "$1")"
+}
+
+# Writes the PATH line for one shell. Unknown shells get ~/.profile.
+configure_shell() {
+	posix_line="export PATH=\"$(bin_dir_expr):\$PATH\""
+	case "$1" in
+		bash)
+			append_line "$HOME/.bashrc" "$posix_line"
+			# Login shells (macOS Terminal, SSH) read .bash_profile, or .profile
+			# when there is none.
+			if [ -f "$HOME/.bash_profile" ]; then
+				append_line "$HOME/.bash_profile" "$posix_line"
+			else
+				append_line "$HOME/.profile" "$posix_line"
+			fi
+			;;
+		zsh)
+			append_line "${ZDOTDIR:-$HOME}/.zshrc" "$posix_line"
+			;;
+		fish)
+			append_line "${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/instl.fish" \
+				"contains -- \"$bin_dir\" \$PATH; or set -gx PATH \"$bin_dir\" \$PATH"
+			;;
+		nu)
+			# shellcheck disable=SC2016 # nushell expression, not shell.
+			nu_dir=$(nu --no-config-file --commands '$nu.user-autoload-dirs | first' 2>/dev/null || true)
+			[ -n "$nu_dir" ] || nu_dir="${XDG_CONFIG_HOME:-$HOME/.config}/nushell/autoload"
+			append_line "$nu_dir/instl.nu" \
+				"\$env.PATH = (\$env.PATH | split row (char esep) | prepend '$bin_dir' | uniq)"
+			;;
+		pwsh)
+			# shellcheck disable=SC2016 # PowerShell expression, not shell.
+			pwsh_profile=$(pwsh -NoProfile -NonInteractive -Command '$PROFILE.CurrentUserAllHosts' 2>/dev/null || true)
+			[ -n "$pwsh_profile" ] || return 0
+			append_line "$pwsh_profile" \
+				"\$env:PATH = \"$bin_dir\" + [IO.Path]::PathSeparator + \$env:PATH"
+			;;
+		tcsh | csh)
+			if [ "$1" = tcsh ] && [ -f "$HOME/.tcshrc" ]; then
+				append_line "$HOME/.tcshrc" "set path = ( \"$bin_dir\" \$path )"
+			else
+				append_line "$HOME/.cshrc" "set path = ( \"$bin_dir\" \$path )"
+			fi
+			;;
+		*)
+			append_line "$HOME/.profile" "$posix_line"
+			;;
+	esac
+}
+
+# Shells installed on this machine, for the "all shells" choice.
+installed_shells() {
+	found=""
+	for candidate in bash zsh fish nu pwsh tcsh; do
+		if have "$candidate"; then
+			found="$found $candidate"
+		fi
+	done
+	printf '%s' "${found# }"
+}
+
+# Asks how to set up PATH. Sets path_mode to all, current or no.
+ask_path_mode() {
+	ui_print "${c_green}${g_head}${c_reset}  $(tilde "$bin_dir") is not on your PATH. Add it to your shell configuration?"
+	ui_note "${c_bold}1${c_reset}  All shells $(dim "($(printf '%s' "$all_shells" | sed 's/ /, /g'))")  $(em recommended)"
+	ui_note "${c_bold}2${c_reset}  Current shell only $(dim "($current_shell)")"
+	ui_note "${c_bold}n${c_reset}  No, show me how"
+	attempts=0
+	while :; do
+		printf '%s  Choice [1]: ' "${c_dim}${g_bar}${c_reset}" >&2
+		answer=""
+		read -r answer </dev/tty || answer=n
+		case "$answer" in
+			"" | 1) path_mode=all; return ;;
+			2) path_mode=current; return ;;
+			n | N | no | No) path_mode=no; return ;;
+		esac
+		attempts=$((attempts + 1))
+		[ "$attempts" -lt 3 ] || { path_mode=no; return; }
+	done
+}
+
+# A failed redirection on a builtin ends a non-interactive shell, so the tty
+# probe runs in a subshell.
+can_prompt() {
+	[ -z "${CI:-}" ] && (: </dev/tty) 2>/dev/null
+}
+
+setup_path() {
+	path_files=""
+	path_changed=0
+	path_present=0
+
+	# GitHub Actions picks up new PATH entries for later steps from this file.
+	if [ -n "${GITHUB_PATH:-}" ] && [ -w "$GITHUB_PATH" ] && ! path_has "$bin_dir"; then
+		printf '%s\n' "$bin_dir" >>"$GITHUB_PATH"
+		ui_step "PATH" "added to \$GITHUB_PATH $(dim "(later workflow steps)")"
+	fi
+
+	if path_has "$bin_dir"; then
+		ui_debug "$bin_dir is already on PATH"
+		return 0
+	fi
+
+	current_shell=$(basename "${SHELL:-sh}")
+	all_shells=$(installed_shells)
+	case " $all_shells " in
+		*" $current_shell "*) ;;
+		*) all_shells="$current_shell${all_shells:+ $all_shells}" ;;
+	esac
+
+	case "${INSTL_MODIFY_PATH:-}" in
+		all | 1) path_mode=all ;;
+		current | 2) path_mode=current ;;
+		no | n | 0) path_mode=no ;;
+		"")
+			if can_prompt; then
+				ask_path_mode
+			else
+				path_mode=current
+			fi
+			;;
+		*) die "INSTL_MODIFY_PATH must be all, current or no, not \"$INSTL_MODIFY_PATH\"" ;;
+	esac
+	ui_debug "PATH mode: $path_mode (shell: $current_shell, installed: $all_shells)"
+
+	case "$path_mode" in
+		all)
+			for shell_name in $all_shells; do
+				configure_shell "$shell_name" || ui_warn "Could not update the configuration for $shell_name"
+			done
+			;;
+		current)
+			configure_shell "$current_shell" || ui_warn "Could not update the configuration for $current_shell"
+			;;
+	esac
+
+	if [ "$path_mode" = no ]; then
+		ui_step "PATH" "unchanged"
+		ui_note "Add this line to your shell configuration:"
+		ui_note "$(code "export PATH=\"$(bin_dir_expr):\$PATH\"")"
+	elif [ -n "$path_files" ]; then
+		path_changed=1
+		ui_step "PATH" "added to $path_files"
+	elif [ "$path_present" = 1 ]; then
+		path_changed=1
+		ui_debug "the shell configuration already adds $bin_dir"
+	fi
+}
+
+instl_awk_release() {
+	cat <<'INSTL_AWK'
+# Extracts what the installer needs from a GitHub release API response.
+#
+# Prints one "tag<TAB>..." line, one "asset<TAB>name<TAB>url<TAB>digest<TAB>size"
+# line per asset, and a "message<TAB>..." line when GitHub returned an error.
+# Works on any JSON layout (pretty-printed or minified) and runs under mawk,
+# gawk, BWK awk and busybox awk. Run it with LC_ALL=C so offsets are bytes.
+
+{ doc = doc $0 "\n" }
+
+function read_string(    out, ch) {
+	# pos points at the opening quote.
+	out = ""
+	pos++
+	while (pos <= len) {
+		ch = substr(doc, pos, 1)
+		if (ch == "\\") {
+			pos++
+			ch = substr(doc, pos, 1)
+			if (ch == "n") ch = " "
+			else if (ch == "t") ch = " "
+			else if (ch == "r") ch = ""
+			else if (ch == "u") { ch = "?"; pos += 4 }
+			out = out ch
+		} else if (ch == "\"") {
+			pos++
+			return out
+		} else {
+			out = out ch
+		}
+		pos++
+	}
+	return out
+}
+
+function read_primitive(    start, ch) {
+	start = pos
+	while (pos <= len) {
+		ch = substr(doc, pos, 1)
+		if (ch == "," || ch == "}" || ch == "]" || ch == " " || ch == "\n" || ch == "\t" || ch == "\r") break
+		pos++
+	}
+	return substr(doc, start, pos - start)
+}
+
+function in_asset() {
+	return depth == 3 && kind[1] == "o" && key[1] == "assets" && kind[2] == "a" && kind[3] == "o"
+}
+
+function take_value(value) {
+	if (depth == 1 && kind[1] == "o") {
+		if (key[1] == "tag_name") tag = value
+		else if (key[1] == "message") message = value
+	} else if (in_asset()) {
+		if (key[3] == "name") a_name = value
+		else if (key[3] == "browser_download_url") a_url = value
+		else if (key[3] == "digest") a_digest = value
+		else if (key[3] == "size") a_size = value
+	}
+}
+
+END {
+	len = length(doc)
+	pos = 1
+	depth = 0
+	count = 0
+	while (pos <= len) {
+		c = substr(doc, pos, 1)
+		if (c == "{" || c == "[") {
+			depth++
+			kind[depth] = (c == "{") ? "o" : "a"
+			want_key[depth] = (c == "{")
+			key[depth] = ""
+			if (in_asset()) { a_name = ""; a_url = ""; a_digest = ""; a_size = "" }
+			pos++
+		} else if (c == "}" || c == "]") {
+			if (c == "}" && in_asset() && a_name != "") {
+				count++
+				assets[count] = "asset\t" a_name "\t" a_url "\t" a_digest "\t" a_size
+			}
+			depth--
+			pos++
+		} else if (c == "\"") {
+			s = read_string()
+			if (kind[depth] == "o" && want_key[depth]) {
+				key[depth] = s
+				want_key[depth] = 0
+			} else {
+				take_value(s)
+			}
+		} else if (c == ",") {
+			if (kind[depth] == "o") want_key[depth] = 1
+			pos++
+		} else if (c == ":" || c == " " || c == "\n" || c == "\t" || c == "\r") {
+			pos++
+		} else {
+			v = read_primitive()
+			if (v == "null") v = ""
+			take_value(v)
+		}
+	}
+	if (message != "") print "message\t" message
+	if (tag != "") print "tag\t" tag
+	for (i = 1; i <= count; i++) print assets[i]
+}
+INSTL_AWK
+}
+
+instl_awk_assets() {
+	cat <<'INSTL_AWK'
+# Release asset rules shared by the installer: picks the asset that fits the
+# host and derives command names from file names.
+#
+# mode=select reads "asset<TAB>name<TAB>url<TAB>digest<TAB>size" lines (the
+# output of release.awk) and prints:
+#   cand<TAB>score<TAB>name           every asset that fits the host
+#   best<TAB>name<TAB>url<TAB>digest<TAB>size<TAB>format<TAB>note
+#   sums<TAB>name<TAB>url             checksum file covering the best asset
+# Variables: os, arch, libc, avx2, repo, have_unzip, have_xz, have_bzip2,
+# have_zstd.
+#
+# mode=names reads one file path per line and prints "path<TAB>command".
+# Variables: repo.
+#
+# The PowerShell installer ports these rules; keep both in sync.
+
+BEGIN {
+	FS = "\t"
+	split("linux darwin macos macosx osx mac windows win freebsd netbsd openbsd dragonfly illumos solaris", os_words, " ")
+	for (i in os_words) os_word[os_words[i]] = 1
+
+	arch_of["amd64"] = "x86_64"; arch_of["x64"] = "x86_64"; arch_of["64bit"] = "x86_64"
+	arch_of["i386"] = "i386"; arch_of["i486"] = "i386"; arch_of["i586"] = "i386"; arch_of["i686"] = "i386"
+	arch_of["386"] = "i386"; arch_of["x86"] = "i386"; arch_of["32bit"] = "i386"; arch_of["ia32"] = "i386"
+	arch_of["arm64"] = "arm64"
+	arch_of["armv7"] = "armv7"; arch_of["armv7l"] = "armv7"; arch_of["armv7hl"] = "armv7"; arch_of["armv7a"] = "armv7"; arch_of["armhf"] = "armv7"
+	arch_of["arm"] = "armv6"; arch_of["armv6"] = "armv6"; arch_of["armv6l"] = "armv6"; arch_of["armv6hl"] = "armv6"
+	arch_of["armv5"] = "armv5"; arch_of["armv5te"] = "armv5"; arch_of["armel"] = "armv5"
+	arch_of["riscv64"] = "riscv64"; arch_of["riscv64gc"] = "riscv64"
+	arch_of["ppc64le"] = "ppc64le"; arch_of["ppc64el"] = "ppc64le"; arch_of["powerpc64le"] = "ppc64le"
+	arch_of["ppc64"] = "ppc64"; arch_of["s390x"] = "s390x"
+	arch_of["loong64"] = "loong64"; arch_of["loongarch64"] = "loong64"
+	arch_of["mips"] = "mips"; arch_of["mipsle"] = "mipsle"; arch_of["mipsel"] = "mipsle"
+	arch_of["mips64"] = "mips64"; arch_of["mips64le"] = "mips64le"; arch_of["mips64el"] = "mips64le"
+	arch_of["universal"] = "universal"; arch_of["all"] = "universal"; arch_of["fat"] = "universal"
+
+	split("debug dbg symbols pdb dsym source sources src", skip_words, " ")
+	for (i in skip_words) skip_word[skip_words[i]] = 1
+
+	best_score = -1
+	sums_rank = 0
+}
+
+# Lowercases a name and splits it into tokens on anything that is not a letter
+# or digit. Multi-part aliases are rewritten first so "x86_64" does not leave
+# a stray "x86" token behind.
+function tokenize(name,    s) {
+	s = tolower(name)
+	gsub(/x86[-_]64/, "amd64", s)
+	gsub(/aarch64/, "arm64", s)
+	gsub(/64-bit/, "64bit", s)
+	gsub(/32-bit/, "32bit", s)
+	gsub(/[^a-z0-9]+/, " ", s)
+	return split(s, tok, " ")
+}
+
+# Maps one token to a canonical OS, or "" when the token names none. Accepts a
+# numeric suffix ("linux64", "win32", "macos12"), which may also imply an arch
+# through tok_arch.
+function token_os(t,    base, suffix) {
+	tok_arch = ""
+	base = t
+	suffix = ""
+	if (match(t, /[0-9]+$/)) {
+		base = substr(t, 1, RSTART - 1)
+		suffix = substr(t, RSTART)
+	}
+	if (!(base in os_word)) return ""
+	if (suffix == "64") tok_arch = "x86_64"
+	else if (suffix == "32") tok_arch = "i386"
+	else if (suffix != "" && base != "macos" && base != "macosx") return ""
+	if (base == "macos" || base == "macosx" || base == "osx" || base == "mac") return "darwin"
+	if (base == "win") return "windows"
+	return base
+}
+
+function is_version(t) {
+	return t ~ /^v?[0-9]/
+}
+
+function format_of(lc) {
+	if (lc ~ /\.(tar\.gz|tgz)$/) return "tar.gz"
+	if (lc ~ /\.(tar\.xz|txz)$/) return "tar.xz"
+	if (lc ~ /\.(tar\.bz2|tbz2|tbz)$/) return "tar.bz2"
+	if (lc ~ /\.(tar\.zst|tzst)$/) return "tar.zst"
+	if (lc ~ /\.tar$/) return "tar"
+	if (lc ~ /\.zip$/) return "zip"
+	if (lc ~ /\.gz$/) return "gz"
+	if (lc ~ /\.xz$/) return "xz"
+	if (lc ~ /\.exe$/) return "exe"
+	if (lc ~ /\.appimage$/) return "appimage"
+	if (lc ~ /\.(sha256|sha256sum|sha512|sha512sum|sha1|md5|sig|asc|pem|crt|cert|sbom|spdx|json|jsonl|bundle|txt|md|deb|rpm|apk|msi|msix|pkg|dmg|snap|flatpak|zsync|bsdiff|sh|ps1|bat|cmd|yml|yaml|html|pdf|7z|rar|whl|jar|vsix|patch|diff|so|dylib|dll|sum|sums)$/) return ""
+	return "binary"
+}
+
+# Score for an archive or binary format on this host, or -1 when the host
+# cannot unpack or run it.
+function format_score(f) {
+	if (os == "windows") {
+		if (f == "zip") return 10
+		if (f == "exe") return 6
+		if (f == "tar.gz") return 8
+		return -1
+	}
+	if (f == "tar.gz" || f == "tar") return 10
+	if (f == "tar.xz") return have_xz ? 10 : -1
+	if (f == "tar.bz2") return have_bzip2 ? 9 : -1
+	if (f == "tar.zst") return have_zstd ? 9 : -1
+	if (f == "zip") return have_unzip ? 8 : -1
+	if (f == "binary") return 6
+	if (f == "gz") return 5
+	if (f == "xz") return have_xz ? 5 : -1
+	if (f == "appimage") return os == "linux" ? 3 : -1
+	return -1
+}
+
+# Score for an asset built for asset_arch on this host, or -1 when it cannot
+# run here. Sets arch_note when the match relies on emulation or an older
+# instruction set.
+function arch_score(asset_arch) {
+	arch_note = ""
+	if (asset_arch == "") return arch == "x86_64" ? 20 : 10
+	if (asset_arch == arch) return 100
+	if (asset_arch == "universal") return os == "darwin" ? 95 : -1
+	if (arch == "arm64" && asset_arch == "x86_64") {
+		if (os == "darwin") { arch_note = "rosetta"; return 40 }
+		if (os == "windows") { arch_note = "emulation"; return 40 }
+	}
+	if (arch == "armv7" && asset_arch == "armv6") return 80
+	if (arch == "armv7" && asset_arch == "armv5") return 60
+	if (arch == "armv6" && asset_arch == "armv5") return 80
+	return -1
+}
+
+function libc_score(asset_libc) {
+	libc_note = ""
+	if (os == "windows") return asset_libc == "msvc" ? 5 : 0
+	if (os != "linux") return 0
+	if (libc == "musl") {
+		if (asset_libc == "musl") return 30
+		if (asset_libc == "gnu") { libc_note = "glibc build on a musl system"; return 0 }
+		return 25
+	}
+	if (asset_libc == "musl") return 20
+	return 30
+}
+
+# Rates one asset; returns -1 when it does not fit the host.
+function rate(name,    lc, body, n, i, t, asset_os, asset_arch, implied, asset_libc, f, fs, as, score, rest, o) {
+	lc = tolower(name)
+	f = format_of(lc)
+	if (f == "") return -1
+	fs = format_score(f)
+	if (fs < 0) return -1
+	if (f == "exe" && os != "windows") return -1
+
+	# Tokens inside the repo name never describe the platform ("mac-tool").
+	body = lc
+	if (index(lc, repo) == 1) body = substr(lc, length(repo) + 1)
+	n = tokenize(body)
+	asset_os = ""
+	asset_arch = ""
+	implied = 0
+	asset_libc = ""
+	score = 0
+	for (i = 1; i <= n; i++) {
+		t = tok[i]
+		if (t in skip_word) return -1
+		o = token_os(t)
+		if (o != "") {
+			if (asset_os == "") asset_os = o
+			if (tok_arch != "" && asset_arch == "") {
+				asset_arch = tok_arch
+				implied = 1
+			}
+			continue
+		}
+		if (t in arch_of) {
+			if (asset_arch == "" || implied) {
+				asset_arch = arch_of[t]
+				implied = 0
+			}
+			continue
+		}
+		if (t ~ /^musl/) asset_libc = "musl"
+		else if (t ~ /^gnu/) {
+			if (asset_libc == "") asset_libc = "gnu"
+		} else if (t == "msvc") asset_libc = "msvc"
+		else if (t == "android") return -1
+		else if (t == "profile") score -= 50
+		else if (t == "baseline") score += avx2 ? -5 : 5
+	}
+	if (asset_os != os) return -1
+
+	as = arch_score(asset_arch)
+	if (as < 0) return -1
+	score += as + libc_score(asset_libc) + fs
+
+	# Prefer the plain build: "<repo>-<version|os|arch>..." over variants such
+	# as "<repo>-extended-..." or "<repo>-no-web-...".
+	if (index(lc, repo) == 1) {
+		rest = substr(lc, length(repo) + 1)
+		if (rest ~ /^[^a-z0-9]/) {
+			gsub(/x86[-_]64/, "amd64", rest)
+			gsub(/aarch64/, "arm64", rest)
+			sub(/^[^a-z0-9]+/, "", rest)
+			sub(/[^a-z0-9].*$/, "", rest)
+			if (is_version(rest) || token_os(rest) != "" || (rest in arch_of)) score += 15
+		}
+	}
+
+	rated_format = f
+	rated_note = arch_note != "" ? arch_note : libc_note
+	return score
+}
+
+# Ranks checksum files: 4 for "<asset>.sha256", 3 for the same without the
+# archive extension, 2 for SHA-256 sum lists, 1 for generic checksum lists,
+# 0 for anything else. A sum file that names an OS belongs to another asset
+# and only counts through ranks 3 and 4.
+function sums_rank_of(lc, best_lc,    stem, n, i, t, rank) {
+	stem = best_lc
+	sub(/\.(tar\.gz|tgz|tar\.xz|txz|tar\.bz2|tbz2|tbz|tar\.zst|tzst|tar|zip|gz|xz|exe)$/, "", stem)
+	if (lc == best_lc ".sha256" || lc == best_lc ".sha256sum") return 4
+	if (lc == stem ".sha256" || lc == stem ".sha256sum") return 3
+	if (lc ~ /\.(sig|asc|pem|bundle|json|sbom|minisig)$/) return 0
+	n = tokenize(lc)
+	rank = 0
+	for (i = 1; i <= n; i++) {
+		t = tok[i]
+		if (token_os(t) != "") return 0
+		if (t == "sha256sums" || t == "sha256sum" || t == "shasums256" || t == "sha256") rank = 2
+		else if ((t == "checksums" || t == "checksum" || t == "sums") && rank < 1) rank = 1
+	}
+	return rank
+}
+
+# Command name for a file name. Names that carry a platform get cut before
+# their first OS, arch or version token ("yq_linux_amd64" -> "yq",
+# "tool_v1.2.0_linux_amd64" -> "tool"); other names stay as they are, so
+# "foo-v2" keeps its version.
+function command_name(base,    s, lc, out, seg, sep, next_sep, rest, n, i, platform) {
+	s = base
+	sub(/\.(exe|appimage|AppImage)$/, "", s)
+	n = tokenize(s)
+	platform = 0
+	for (i = 2; i <= n; i++) {
+		if (token_os(tok[i]) != "" || (tok[i] in arch_of)) platform = 1
+	}
+	if (!platform) return s
+	out = ""
+	sep = ""
+	rest = s
+	while (rest != "") {
+		if (match(rest, /[-_.]/)) {
+			seg = substr(rest, 1, RSTART - 1)
+			next_sep = substr(rest, RSTART, 1)
+			rest = substr(rest, RSTART + 1)
+		} else {
+			seg = rest
+			next_sep = ""
+			rest = ""
+		}
+		lc = tolower(seg)
+		if (out != "" && (is_version(lc) || token_os(lc) != "" || (lc in arch_of) || lc == "x86" || lc == "aarch64")) return out
+		out = out sep seg
+		sep = next_sep
+	}
+	return out
+}
+
+mode == "select" && $1 == "asset" {
+	assets++
+	a_name[assets] = $2
+	a_line[assets] = $2 "\t" $3 "\t" $4 "\t" $5
+	a_url[assets] = $3
+	s = rate($2)
+	if (s < 0) next
+	print "cand\t" s "\t" $2
+	if (s > best_score || s == best_score && (length($2) < length(best_name) || length($2) == length(best_name) && $2 < best_name)) {
+		best_score = s
+		best_name = $2
+		best = a_line[assets] "\t" rated_format "\t" rated_note
+	}
+}
+
+mode == "names" {
+	n = split($0, parts, "/")
+	print $0 "\t" command_name(parts[n])
+}
+
+END {
+	if (mode != "select" || best_score < 0) exit
+	print "best\t" best
+	best_lc = tolower(best_name)
+	for (i = 1; i <= assets; i++) {
+		r = sums_rank_of(tolower(a_name[i]), best_lc)
+		if (r > sums_rank || r == sums_rank && r > 0 && length(a_name[i]) < length(sums_name)) {
+			sums_rank = r
+			sums_name = a_name[i]
+			sums_url = a_url[i]
+		}
+	}
+	if (sums_rank > 0) print "sums\t" sums_name "\t" sums_url
+}
+INSTL_AWK
+}
+
+# Install flow: resolve, download, verify, unpack, then swap the new files in
+# and link the commands. Every check that can fail runs before the first
+# change on disk.
+
+# Derives a command name from a file name ("jq-linux64" -> "jq").
+command_name_of() {
+	printf '%s\n' "$1" | LC_ALL=C awk -v mode=names -f "$tmp_dir/assets.awk" | cut -f 2
+}
+
+unzip_to() {
+	if have unzip; then
+		unzip -q -o "$1" -d "$2"
+	elif have bsdtar; then
+		bsdtar -xf "$1" -C "$2"
+	elif have busybox && busybox unzip >/dev/null 2>&1; then
+		busybox unzip -q -o "$1" -d "$2"
+	else
+		python3 -m zipfile -e "$1" "$2"
+	fi
+}
+
+# Unpacks the asset into $tmp_dir/stage and sets payload_root to the
+# directory that becomes the app directory.
+unpack() {
+	stage="$tmp_dir/stage"
+	mkdir "$stage"
+	archive="$tmp_dir/$asset_name"
+	single_name=""
+	case "$asset_format" in
+		gz | xz) single_name=$(command_name_of "${asset_name%.*}") ;;
+		binary | appimage) single_name=$(command_name_of "$asset_name") ;;
+	esac
+	ui_debug "unpacking $asset_format into $stage"
+	case "$asset_format" in
+		tar.gz) tar -xzf "$archive" -C "$stage" ;;
+		tar.xz) xz -dc "$archive" | tar -xf - -C "$stage" ;;
+		tar.bz2) bzip2 -dc "$archive" | tar -xf - -C "$stage" ;;
+		tar.zst) zstd -dc "$archive" | tar -xf - -C "$stage" ;;
+		tar) tar -xf "$archive" -C "$stage" ;;
+		zip) unzip_to "$archive" "$stage" ;;
+		gz) gzip -dc "$archive" >"$stage/$single_name" ;;
+		xz) xz -dc "$archive" >"$stage/$single_name" ;;
+		binary | appimage) cp "$archive" "$stage/$single_name" ;;
+		*) false ;;
+	esac || die "Could not unpack $asset_name"
+
+	# An archive that wraps everything in one folder gets that folder unwrapped.
+	payload_root="$stage"
+	entries=$(ls -A "$stage")
+	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] && [ -d "$stage/$entries" ]; then
+		payload_root="$stage/$entries"
+	fi
+}
+
+is_native_binary() {
+	magic=$(od -An -tx1 -N4 "$1" 2>/dev/null | tr -d ' \n')
+	case "$magic" in
+		7f454c46 | cffaedfe | cefaedfe | feedfacf | feedface | cafebabe) return 0 ;;
+	esac
+	return 1
+}
+
+is_script() {
+	[ -x "$1" ] && [ "$(dd if="$1" bs=2 count=1 2>/dev/null)" = '#!' ]
+}
+
+# Finds the commands in the payload and writes "relative path<TAB>name" lines
+# to $tmp_dir/commands.txt, shallowest first. Native binaries win; scripts
+# only count when the payload has no binary at all.
+find_commands() {
+	: >"$tmp_dir/commands.txt"
+	if [ -n "$single_name" ]; then
+		printf '%s\t%s\n' "$single_name" "$single_name" >"$tmp_dir/commands.txt"
+		return
+	fi
+	(cd "$payload_root" && find . -maxdepth 3 -type f) | sed 's|^\./||' |
+		awk -F/ '{ print NF "\t" $0 }' | sort -n | cut -f 2- >"$tmp_dir/files.txt"
+	: >"$tmp_dir/binaries.txt"
+	: >"$tmp_dir/scripts.txt"
+	while IFS= read -r rel; do
+		case "$rel" in
+			*.so | *.so.* | *.dylib | *.a | *.o | *.class | *.jar | *.dll | *.node | *.wasm) continue ;;
+		esac
+		if is_native_binary "$payload_root/$rel"; then
+			printf '%s\n' "$rel" >>"$tmp_dir/binaries.txt"
+		elif is_script "$payload_root/$rel"; then
+			case "$(basename "$rel")" in
+				install* | uninstall* | setup* | *.bash | *.zsh | *.fish) ;;
+				*) printf '%s\n' "$rel" >>"$tmp_dir/scripts.txt" ;;
+			esac
+		fi
+	done <"$tmp_dir/files.txt"
+	found_list="$tmp_dir/binaries.txt"
+	[ -s "$found_list" ] || found_list="$tmp_dir/scripts.txt"
+	LC_ALL=C awk -v mode=names -f "$tmp_dir/assets.awk" "$found_list" |
+		awk -F '\t' '!seen[$2]++' >"$tmp_dir/commands.txt"
+	[ -s "$tmp_dir/commands.txt" ] || die "$asset_name contains no executable" \
+		"instl.sh links native binaries (or scripts with a shebang) from the release file."
+	ui_debug "commands: $(cut -f 2 "$tmp_dir/commands.txt" | tr '\n' ' ')"
+}
+
+# Fails when a command name is taken by something this install does not own.
+check_conflicts() {
+	while IFS='	' read -r rel name; do
+		target="$bin_dir/$name"
+		if [ -L "$target" ]; then
+			link=$(readlink "$target")
+			case "$link" in
+				"$app_dir"/*) continue ;;
+				"$instl_home"/*) owner_hint="it belongs to another instl.sh install ($(printf '%s' "${link#"$instl_home"/}" | cut -d / -f 1-2))" ;;
+				*) owner_hint="it links to $link" ;;
+			esac
+		elif [ -e "$target" ]; then
+			owner_hint="it was not installed by instl.sh"
+		else
+			continue
+		fi
+		if [ "${INSTL_FORCE:-0}" = 1 ]; then
+			ui_warn "Replacing $(tilde "$target"): $owner_hint"
+		else
+			die "$(tilde "$target") already exists" \
+				"Not replaced because $owner_hint." \
+				"Remove it, or run again with INSTL_FORCE=1 to replace it."
+		fi
+	done <"$tmp_dir/commands.txt"
+}
+
+links_intact() {
+	[ -f "$receipt" ] || return 1
+	intact_bin=$(receipt_get "$receipt" bin_dir)
+	[ "$intact_bin" = "$bin_dir" ] || return 1
+	sed -n 's/^command=//p' "$receipt" >"$tmp_dir/receipt-commands.txt"
+	[ -s "$tmp_dir/receipt-commands.txt" ] || return 1
+	while IFS= read -r name; do
+		[ -L "$bin_dir/$name" ] || return 1
+		case "$(readlink "$bin_dir/$name")" in
+			"$app_dir"/*) ;;
+			*) return 1 ;;
+		esac
+	done <"$tmp_dir/receipt-commands.txt"
+}
+
+# Moves the payload into place and links the commands.
+commit() {
+	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
+	next_dir="$app_dir.new.$$"
+	rm -rf "$next_dir"
+	mv "$payload_root" "$next_dir" || die "Could not write to $(tilde "$instl_home")"
+	instl_changed=1
+	rm -rf "$app_dir"
+	mv "$next_dir" "$app_dir" || die "Could not move the new files into $(tilde "$app_dir")"
+
+	while IFS='	' read -r rel name; do
+		chmod 755 "$app_dir/$rel"
+		rm -f "$bin_dir/$name"
+		ln -s "$app_dir/$rel" "$bin_dir/$name" || die "Could not link $(tilde "$bin_dir/$name")"
+	done <"$tmp_dir/commands.txt"
+
+	{
+		printf 'source=%s\n' "$INSTL_ORIGIN/$INSTL_OWNER/$INSTL_REPO"
+		printf 'version=%s\n' "$release_tag"
+		printf 'asset=%s\n' "$asset_name"
+		printf 'installed=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+		printf 'bin_dir=%s\n' "$bin_dir"
+		[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && printf 'pinned=true\n'
+		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
+	} >"$receipt"
+}
+
+# Warns when another command of the same name comes first on PATH.
+check_shadowing() {
+	path_has "$bin_dir" || return 0
+	while IFS='	' read -r rel name; do
+		first=$(command -v "$name" 2>/dev/null || true)
+		if [ -n "$first" ] && [ "$first" != "$bin_dir/$name" ]; then
+			ui_warn "$(code "$name") resolves to $(tilde "$first"), which comes before $(tilde "$bin_dir") on PATH"
+		fi
+	done <"$tmp_dir/commands.txt"
+}
+
+describe_platform() {
+	printf '%s/%s' "$host_os" "$host_arch"
+	[ "$host_libc" = musl ] && printf ' (musl)'
+	true
+}
+
+command_list() {
+	cut -f 2 "$1" | awk 'NR > 1 { printf ", " } { printf "%s", $0 }'
+}
+
+finish() {
+	ui_bar
+	first_command=$(head -n 1 "$tmp_dir/commands.txt" | cut -f 2)
+	if [ "$path_changed" = 1 ]; then
+		ui_end "Done. Open a new terminal, then run $(code "$first_command")"
+	elif path_has "$bin_dir"; then
+		ui_end "Done. Run $(code "$first_command") to get started"
+	else
+		ui_end "Done. Run $(code "$(tilde "$bin_dir")/$first_command") or add the directory to PATH"
+	fi
+}
+
+# Installs the release of $INSTL_OWNER/$INSTL_REPO into $app_dir: look up,
+# download, verify, unpack, link. Sets install_result to current, installed
+# or upgraded; the caller reports the outcome.
+install_release() {
+	fetch_release
+	choose_asset
+	pinned=""
+	[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && pinned=" $(dim pinned)"
+	ui_step "Release" "$(em "$release_tag")$pinned $(dim "$g_dot $(describe_platform)")"
+	case "$asset_note" in
+		rosetta) ui_note "No native Apple silicon build; the x86_64 build runs under Rosetta 2" ;;
+		emulation) ui_note "No native ARM64 build; the x64 build runs under emulation" ;;
+		"") ;;
+		*) ui_note "$asset_note" ;;
+	esac
+
+	previous_version=$(receipt_get "$receipt" version)
+	if [ "${INSTL_FORCE:-0}" != 1 ] && [ "$previous_version" = "$release_tag" ] &&
+		[ "$(receipt_get "$receipt" asset)" = "$asset_name" ] && links_intact; then
+		sed -n 's/^command=//p' "$receipt" | sed 's/^/x	/' >"$tmp_dir/commands.txt"
+		install_result=current
+		return
+	fi
+
+	ui_wait "Downloading $asset_name"
+	download "$asset_url" "$tmp_dir/$asset_name" || die "Could not download $asset_name" "$asset_url"
+	size_text=$(human_size "$asset_size")
+	ui_step "Downloaded" "$asset_name${size_text:+ $(dim "$g_dot $size_text")}"
+	verify_asset "$tmp_dir/$asset_name"
+
+	unpack
+	find_commands
+	check_conflicts
+	commit
+
+	install_result=installed
+	if [ -n "$previous_version" ] && [ "$previous_version" != "$release_tag" ]; then
+		install_result=upgraded
+	fi
+}
+
+# Writes the awk programs that release lookups and file choice run with.
+write_awk() {
+	instl_awk_release >"$tmp_dir/release.awk"
+	instl_awk_assets >"$tmp_dir/assets.awk"
+}
+
+# Update flow: finds every install under $instl_home by its receipt and
+# installs the latest release of each, one subshell per install, so a failure
+# stops only that install. Pinned installs keep their version.
+
+# The owner/repo a receipt came from, with its original case, from the
+# source line ("source=https://instl.sh/Owner/Repo").
+receipt_repo() {
+	receipt_get "$1" source | awk -F / 'NF >= 2 && $(NF - 1) != "" && $NF != "" { print $(NF - 1) "/" $NF }'
+}
+
+# One result line per install: update_line <glyph> <text>
+update_line() {
+	ui_settle
+	printf '%s  %s%s\n' "$1" "$ui_scope" "$2" >&2
+}
+
+# Updates one install. Runs in a subshell: die ends only that subshell.
+# update_one <owner/repo> <app dir> <index>
+update_one() {
+	instl_batch=1
+	INSTL_OWNER=${1%%/*}
+	INSTL_REPO=${1#*/}
+	INSTL_SLUG=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+	INSTL_VERSION=""
+	app_dir=$2
+	receipt="$app_dir/.instl-receipt"
+	receipt_bin=$(receipt_get "$receipt" bin_dir)
+	[ -n "$receipt_bin" ] && bin_dir=$receipt_bin
+	tmp_dir="$update_tmp/$3"
+	mkdir "$tmp_dir"
+	write_awk
+
+	install_release
+	case "$install_result" in
+		current) update_line "${c_green}${g_step}${c_reset}" "$(dim "$release_tag $g_dot up to date")" ;;
+		upgraded) update_line "${c_green}${g_step}${c_reset}" "$previous_version $g_arrow $(em "$release_tag")" ;;
+		*) update_line "${c_green}${g_step}${c_reset}" "$(em "$release_tag") $(dim "$g_dot reinstalled")" ;;
+	esac
+	printf '%s\n' "$install_result" >>"$update_tmp/results"
+}
+
+# Joins the non-zero counts: "2 updated, 1 up to date".
+update_summary() {
+	summary=""
+	for update_part in "$1 updated" "$2 up to date" "$3 pinned" "$4 failed"; do
+		case "$update_part" in
+			0\ *) ;;
+			*) summary="${summary:+$summary, }$update_part" ;;
+		esac
+	done
+	printf '%s' "$summary"
+}
+
+main() {
+	ui_init
+	ui_header "${c_bold}update${c_reset} $(dim "every install")"
+	detect_host
+	detect_tools
+	resolve_paths
+	make_temp_dir
+	update_tmp=$tmp_dir
+
+	: >"$update_tmp/installs"
+	for found in "$instl_home"/*/*/.instl-receipt; do
+		[ -f "$found" ] || continue
+		found_dir=${found%/.instl-receipt}
+		found_repo=$(receipt_repo "$found")
+		[ -n "$found_repo" ] || found_repo=${found_dir#"$instl_home"/}
+		printf '%s\t%s\n' "$found_repo" "$found_dir" >>"$update_tmp/installs"
+	done
+	install_count=$(wc -l <"$update_tmp/installs" | tr -d ' ')
+	if [ "$install_count" = 0 ]; then
+		ui_end "Nothing to update, $(tilde "$instl_home") holds no installs"
+		return
+	fi
+	[ "$install_count" = 1 ] && install_noun=install || install_noun=installs
+	ui_step "Found" "$install_count $install_noun $(dim "in $(tilde "$instl_home")")"
+	ui_bar
+
+	width=$(cut -f 1 "$update_tmp/installs" | awk '{ if (length($0) > w) w = length($0) } END { print w }')
+	: >"$update_tmp/results"
+	ui_quiet=1
+	pinned_count=0
+	failed=0
+	index=0
+	while IFS='	' read -r repo dir <&3; do
+		index=$((index + 1))
+		# shellcheck disable=SC2059 # The format carries the column width.
+		ui_scope="$(printf "%-${width}s" "$repo")  "
+		if [ "$(receipt_get "$dir/.instl-receipt" pinned)" = true ]; then
+			update_line "${c_dim}${g_step}${c_reset}" "$(dim "$(receipt_get "$dir/.instl-receipt" version) $g_dot pinned")"
+			pinned_count=$((pinned_count + 1))
+			continue
+		fi
+		# set -e is off for the subshell's status, then back on inside it.
+		set +e
+		(
+			set -e
+			update_one "$repo" "$dir" "$index"
+		)
+		update_status=$?
+		set -e
+		[ "$update_status" = 0 ] || failed=$((failed + 1))
+	done 3<"$update_tmp/installs"
+	ui_scope=""
+	ui_quiet=0
+
+	updated=$(grep -c -v '^current$' "$update_tmp/results" || true)
+	current=$(grep -c '^current$' "$update_tmp/results" || true)
+	ui_bar
+	if [ "$failed" -gt 0 ]; then
+		ui_end "${c_red}$(update_summary "$updated" "$current" "$pinned_count" "$failed")${c_reset}"
+		exit 1
+	fi
+	ui_end "Done. $(update_summary "$updated" "$current" "$pinned_count" 0)"
+}
+
+main "$@"

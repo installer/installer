@@ -143,7 +143,6 @@ links_intact() {
 # Moves the payload into place and links the commands.
 commit() {
 	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
-	previous_version=$(receipt_get "$receipt" version)
 	next_dir="$app_dir.new.$$"
 	rm -rf "$next_dir"
 	mv "$payload_root" "$next_dir" || die "Could not write to $(tilde "$instl_home")"
@@ -163,6 +162,7 @@ commit() {
 		printf 'asset=%s\n' "$asset_name"
 		printf 'installed=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 		printf 'bin_dir=%s\n' "$bin_dir"
+		[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && printf 'pinned=true\n'
 		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
 	} >"$receipt"
 }
@@ -200,16 +200,10 @@ finish() {
 	fi
 }
 
-main() {
-	ui_init
-	ui_header "${c_bold}$INSTL_OWNER/$INSTL_REPO${c_reset}"
-	detect_host
-	detect_tools
-	resolve_paths
-	make_temp_dir
-	instl_awk_release >"$tmp_dir/release.awk"
-	instl_awk_assets >"$tmp_dir/assets.awk"
-
+# Installs the release of $INSTL_OWNER/$INSTL_REPO into $app_dir: look up,
+# download, verify, unpack, link. Sets install_result to current, installed
+# or upgraded; the caller reports the outcome.
+install_release() {
 	fetch_release
 	choose_asset
 	pinned=""
@@ -222,12 +216,11 @@ main() {
 		*) ui_note "$asset_note" ;;
 	esac
 
-	if [ "${INSTL_FORCE:-0}" != 1 ] && [ "$(receipt_get "$receipt" version)" = "$release_tag" ] &&
+	previous_version=$(receipt_get "$receipt" version)
+	if [ "${INSTL_FORCE:-0}" != 1 ] && [ "$previous_version" = "$release_tag" ] &&
 		[ "$(receipt_get "$receipt" asset)" = "$asset_name" ] && links_intact; then
 		sed -n 's/^command=//p' "$receipt" | sed 's/^/x	/' >"$tmp_dir/commands.txt"
-		ui_step "Installed" "$release_tag is already installed $(dim "$g_dot set INSTL_FORCE=1 to reinstall")"
-		setup_path
-		finish
+		install_result=current
 		return
 	fi
 
@@ -242,18 +235,14 @@ main() {
 	check_conflicts
 	commit
 
+	install_result=installed
 	if [ -n "$previous_version" ] && [ "$previous_version" != "$release_tag" ]; then
-		ui_step "Upgraded" "$previous_version $g_arrow $release_tag $(dim "$g_dot $(tilde "$app_dir")")"
-	else
-		ui_step "Installed" "$(tilde "$app_dir")"
+		install_result=upgraded
 	fi
-	label="Linked"
-	while IFS='	' read -r rel name; do
-		ui_step "$label" "$(code "$name") $(dim "$g_arrow $(tilde "$bin_dir/$name")")"
-		label=""
-	done <"$tmp_dir/commands.txt"
+}
 
-	setup_path
-	check_shadowing
-	finish
+# Writes the awk programs that release lookups and file choice run with.
+write_awk() {
+	instl_awk_release >"$tmp_dir/release.awk"
+	instl_awk_assets >"$tmp_dir/assets.awk"
 }

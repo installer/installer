@@ -2,7 +2,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { errorScript, generateScript, scriptCommand, type ScriptRequest } from "../../src/lib/instl";
+import { errorScript, generateMachineScript, generateScript, scriptCommand, type MachineScriptRequest, type ScriptRequest } from "../../src/lib/instl";
 import { pwsh, run, which } from "../helpers";
 
 const base: ScriptRequest = {
@@ -14,15 +14,19 @@ const base: ScriptRequest = {
   origin: "https://instl.sh",
 };
 
-const variants: { name: string; request: ScriptRequest }[] = [
-  { name: "linux.sh", request: base },
-  { name: "linux-verbose.sh", request: { ...base, verbose: true } },
-  { name: "linux-uninstall.sh", request: { ...base, action: "uninstall" } },
-  { name: "macos.sh", request: { ...base, platform: "macos" } },
-  { name: "macos-pinned.sh", request: { ...base, platform: "macos", version: "v1.0.4" } },
-  { name: "windows.ps1", request: { ...base, platform: "windows" } },
-  { name: "windows-verbose.ps1", request: { ...base, platform: "windows", verbose: true } },
-  { name: "windows-uninstall.ps1", request: { ...base, platform: "windows", action: "uninstall" } },
+const machine = (request: Pick<MachineScriptRequest, "action" | "platform">): MachineScriptRequest => ({ ...request, origin: "https://instl.sh" });
+
+const variants: { name: string; script: string }[] = [
+  { name: "linux.sh", script: generateScript(base) },
+  { name: "linux-verbose.sh", script: generateScript({ ...base, verbose: true }) },
+  { name: "linux-uninstall.sh", script: generateScript({ ...base, action: "uninstall" }) },
+  { name: "linux-update.sh", script: generateMachineScript(machine({ action: "update", platform: "linux" })) },
+  { name: "macos.sh", script: generateScript({ ...base, platform: "macos" }) },
+  { name: "macos-pinned.sh", script: generateScript({ ...base, platform: "macos", version: "v1.0.4" }) },
+  { name: "windows.ps1", script: generateScript({ ...base, platform: "windows" }) },
+  { name: "windows-verbose.ps1", script: generateScript({ ...base, platform: "windows", verbose: true }) },
+  { name: "windows-uninstall.ps1", script: generateScript({ ...base, platform: "windows", action: "uninstall" }) },
+  { name: "windows-update.ps1", script: generateMachineScript(machine({ action: "update", platform: "windows" })) },
 ];
 
 const posixVariants = variants.filter((variant) => variant.name.endsWith(".sh"));
@@ -35,8 +39,8 @@ function tempFile(name: string, content: string): string {
 }
 
 describe("generateScript", () => {
-  it.each(variants)("$name matches its snapshot", async ({ name, request }) => {
-    await expect(generateScript(request)).toMatchFileSnapshot(`__snapshots__/${name}`);
+  it.each(variants)("$name matches its snapshot", async ({ name, script }) => {
+    await expect(script).toMatchFileSnapshot(`__snapshots__/${name}`);
   });
 
   it("bakes request values into single-quoted assignments", () => {
@@ -48,16 +52,16 @@ describe("generateScript", () => {
   });
 
   it("calls main only on the last line", () => {
-    for (const { request } of posixVariants) {
-      const lines = generateScript(request).trimEnd().split("\n");
+    for (const { script } of posixVariants) {
+      const lines = script.trimEnd().split("\n");
       expect(lines.at(-1)).toBe('main "$@"');
       expect(lines.filter((line) => line === 'main "$@"')).toHaveLength(1);
     }
   });
 
   it("never calls exit in the PowerShell scripts", () => {
-    for (const { request } of windowsVariants) {
-      expect(generateScript(request)).not.toMatch(/^\s*exit\b/m);
+    for (const { script } of windowsVariants) {
+      expect(script).not.toMatch(/^\s*exit\b/m);
     }
   });
 
@@ -72,8 +76,8 @@ describe("generateScript", () => {
 describe("POSIX scripts", () => {
   const shells = ["sh", "dash", "bash", "zsh", "busybox"].filter((shell) => which(shell));
 
-  it.each(posixVariants)("$name parses in every available shell", ({ request }) => {
-    const path = tempFile("script.sh", generateScript(request));
+  it.each(posixVariants)("$name parses in every available shell", ({ script }) => {
+    const path = tempFile("script.sh", script);
     for (const shell of shells) {
       const args = shell === "busybox" ? ["sh", "-n", path] : ["-n", path];
       const result = run(shell, args);
@@ -82,8 +86,8 @@ describe("POSIX scripts", () => {
     }
   });
 
-  it.skipIf(!which("shellcheck")).each(posixVariants)("$name passes shellcheck", ({ request }) => {
-    const path = tempFile("script.sh", generateScript(request));
+  it.skipIf(!which("shellcheck")).each(posixVariants)("$name passes shellcheck", ({ script }) => {
+    const path = tempFile("script.sh", script);
     const result = run("shellcheck", ["--shell=sh", "--severity=style", path]);
     expect(result.stdout).toBe("");
     expect(result.status).toBe(0);
@@ -91,8 +95,8 @@ describe("POSIX scripts", () => {
 });
 
 describe.skipIf(!pwsh)("PowerShell scripts", () => {
-  it.each(windowsVariants)("$name parses without errors", ({ request }) => {
-    const path = tempFile("script.ps1", generateScript(request));
+  it.each(windowsVariants)("$name parses without errors", ({ script }) => {
+    const path = tempFile("script.ps1", script);
     const result = run(pwsh!, [
       "-NoProfile",
       "-NonInteractive",

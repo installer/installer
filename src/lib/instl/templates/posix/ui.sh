@@ -58,6 +58,11 @@ ui_init() {
 			;;
 	esac
 	ui_waiting=0
+	# Scripts that work through several installs set ui_scope to the padded
+	# owner/repo, which prefixes progress, warnings and errors, and ui_quiet=1
+	# to print one line per install instead of every step.
+	ui_scope=""
+	ui_quiet=0
 }
 
 ui_print() {
@@ -84,6 +89,7 @@ ui_bar() {
 
 # A finished step: ui_step <label> <value>
 ui_step() {
+	[ "$ui_quiet" = 1 ] && return 0
 	ui_settle
 	printf '%s  %-11s %s\n' "${c_green}${g_step}${c_reset}" "$1" "$2" >&2
 }
@@ -93,7 +99,7 @@ ui_step() {
 ui_wait() {
 	if [ -n "$c_clear_line" ]; then
 		ui_settle
-		printf '%s  %s' "${c_green}${g_wait}${c_reset}" "${c_dim}$1${c_reset}" >&2
+		printf '%s  %s' "${c_green}${g_wait}${c_reset}" "${ui_scope}${c_dim}$1${c_reset}" >&2
 		ui_waiting=1
 	fi
 }
@@ -111,21 +117,24 @@ ui_debug() {
 }
 
 ui_warn() {
-	ui_print "${c_yellow}${g_warn}${c_reset}  $1"
+	ui_print "${c_yellow}${g_warn}${c_reset}  ${ui_scope}$1"
 }
 
 ui_end() {
 	ui_print "${c_dim}${g_end}${c_reset}  $1"
 }
 
-# Prints an error with optional detail lines and exits.
+# Prints an error with optional detail lines and exits. With instl_batch=1
+# it only ends the subshell that handles one install, and the caller goes on.
 die() {
-	ui_print "${c_red}${g_error}${c_reset}  ${c_bold}$1${c_reset}"
+	ui_print "${c_red}${g_error}${c_reset}  ${ui_scope}${c_bold}$1${c_reset}"
 	shift
 	for ui_line in "$@"; do
 		ui_note "$ui_line"
 	done
-	if [ "${instl_changed:-0}" = 1 ]; then
+	if [ "${instl_batch:-0}" = 1 ]; then
+		exit 1
+	elif [ "${instl_changed:-0}" = 1 ]; then
 		ui_end "${c_red}Stopped after a partial change${c_reset}"
 	else
 		ui_end "${c_dim}Nothing was changed${c_reset}"

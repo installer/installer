@@ -1,20 +1,56 @@
 import assetsAwk from "./templates/posix/assets.awk?raw";
 import githubSh from "./templates/posix/github.sh?raw";
 import hostSh from "./templates/posix/host.sh?raw";
+import installMainSh from "./templates/posix/install-main.sh?raw";
 import installSh from "./templates/posix/install.sh?raw";
 import pathSh from "./templates/posix/path.sh?raw";
 import releaseAwk from "./templates/posix/release.awk?raw";
 import uiSh from "./templates/posix/ui.sh?raw";
 import uninstallSh from "./templates/posix/uninstall.sh?raw";
+import updateSh from "./templates/posix/update.sh?raw";
+import installMainPs1 from "./templates/powershell/install-main.ps1?raw";
 import installPs1 from "./templates/powershell/install.ps1?raw";
 import libPs1 from "./templates/powershell/lib.ps1?raw";
 import uninstallPs1 from "./templates/powershell/uninstall.ps1?raw";
-import type { ScriptRequest } from "./request";
-import { scriptCommand } from "./urls";
+import updatePs1 from "./templates/powershell/update.ps1?raw";
+import type { MachineScriptRequest, ScriptRequest } from "./request";
+import { machineScriptCommand, scriptCommand } from "./urls";
 
 /** Generates the install or uninstall script for a validated request. */
 export function generateScript(request: ScriptRequest): string {
-  return request.platform === "windows" ? generatePowerShell(request) : generatePosix(request);
+  const { owner, repo, origin, action, platform, version } = request;
+  const head = header({
+    title: `instl.sh ${action === "uninstall" ? "uninstaller" : "installer"} for github.com/${owner}/${repo}`,
+    command: scriptCommand(request),
+    purpose:
+      action === "uninstall"
+        ? "Removes what the matching installer put on this machine."
+        : `Installs ${version ? `release ${version}` : "the latest release"} for the current user, without admin rights.`,
+    generatedFor: "this repository",
+    origin,
+  });
+  if (platform === "windows") {
+    return powerShell(head, repoConfigPs(request), action === "install" ? [installPs1, installMainPs1] : [uninstallPs1]);
+  }
+  const windowsCommand = scriptCommand({ ...request, platform: "windows" });
+  const templates = action === "install" ? [githubSh, pathSh, ...awkFunctions(), installSh, installMainSh] : [uninstallSh];
+  return posix(head, repoConfigSh(request, windowsCommand), templates);
+}
+
+/** Generates a script that acts on every install on the machine. */
+export function generateMachineScript(request: MachineScriptRequest): string {
+  const head = header({
+    title: "instl.sh updater",
+    command: machineScriptCommand(request),
+    purpose: "Updates every instl.sh install of the current user to its latest release. Pinned installs keep their version.",
+    generatedFor: "this platform",
+    origin: request.origin,
+  });
+  if (request.platform === "windows") {
+    return powerShell(head, machineConfigPs(request), [installPs1, updatePs1]);
+  }
+  const windowsCommand = machineScriptCommand({ ...request, platform: "windows" });
+  return posix(head, machineConfigSh(request, windowsCommand), [githubSh, pathSh, ...awkFunctions(), installSh, updateSh]);
 }
 
 /** Wraps a value in single quotes for POSIX sh. */
@@ -39,72 +75,104 @@ function heredocFunction(name: string, body: string): string {
   return `${name}() {\n\tcat <<'INSTL_AWK'\n${body.trimEnd()}\nINSTL_AWK\n}\n`;
 }
 
-function header(request: ScriptRequest, comment: string): string {
-  const { owner, repo, origin, action } = request;
-  const lines = [
-    `instl.sh ${action === "uninstall" ? "uninstaller" : "installer"} for github.com/${owner}/${repo}`,
+function awkFunctions(): string[] {
+  return [heredocFunction("instl_awk_release", releaseAwk), heredocFunction("instl_awk_assets", assetsAwk)];
+}
+
+interface Header {
+  title: string;
+  command: string;
+  purpose: string;
+  generatedFor: string;
+  origin: string;
+}
+
+/** The comment lines at the top of a script, without comment markers. */
+function header({ title, command, purpose, generatedFor, origin }: Header): string[] {
+  return [
+    title,
     "",
-    `  ${scriptCommand(request)}`,
+    `  ${command}`,
     "",
-    action === "uninstall"
-      ? "Removes what the matching installer put on this machine."
-      : `Installs ${request.version ? `release ${request.version}` : "the latest release"} for the current user, without admin rights.`,
-    "This script was generated for this repository; read it before you run it.",
+    purpose,
+    `This script was generated for ${generatedFor}; read it before you run it.`,
     `Docs: ${origin}/docs`,
     "Source: https://github.com/installer/installer",
   ];
-  return lines.map((line) => (line ? `${comment} ${line}` : comment)).join("\n") + "\n";
 }
 
-function generatePosix(request: ScriptRequest): string {
+function comment(lines: string[], marker: string): string {
+  return lines.map((line) => (line ? `${marker} ${line}` : marker)).join("\n") + "\n";
+}
+
+function repoConfigSh(request: ScriptRequest, windowsCommand: string): string[] {
   const { owner, repo, origin, verbose, version, action } = request;
-  const config = [
-    `INSTL_ORIGIN=${shQuote(origin)}`,
+  return [
+    // Only installs record the origin, in the receipt.
+    ...(action === "install" ? [`INSTL_ORIGIN=${shQuote(origin)}`] : []),
     `INSTL_OWNER=${shQuote(owner)}`,
     `INSTL_REPO=${shQuote(repo)}`,
     `INSTL_SLUG=${shQuote(slug(request))}`,
     `INSTL_VERSION="\${INSTL_VERSION:-${version ?? ""}}"`,
     `INSTL_VERBOSE="\${INSTL_VERBOSE:-${verbose ? 1 : 0}}"`,
-  ].join("\n");
-
-  const parts = [
-    "#!/bin/sh\n#\n" + header(request, "#"),
-    // zsh runs the script with POSIX semantics (word splitting, EXIT traps).
-    '[ -n "${ZSH_VERSION:-}" ] && emulate sh\nset -eu\n',
-    config + "\n",
-    trimTemplate(uiSh),
-    trimTemplate(hostSh),
+    `instl_windows_command=${shQuote(windowsCommand)}`,
   ];
-  if (action === "install") {
-    parts.push(
-      trimTemplate(githubSh),
-      trimTemplate(pathSh),
-      heredocFunction("instl_awk_release", releaseAwk),
-      heredocFunction("instl_awk_assets", assetsAwk),
-      trimTemplate(installSh),
-    );
-  } else {
-    parts.push(trimTemplate(uninstallSh));
-  }
-  // main runs last, so a download cut short never executes a partial script.
-  parts.push('main "$@"\n');
-  return parts.join("\n");
 }
 
-function generatePowerShell(request: ScriptRequest): string {
-  const { owner, repo, origin, verbose, version, action } = request;
-  const config = [
+// The repository values start empty; the script sets them for each install.
+function machineConfigSh({ origin }: MachineScriptRequest, windowsCommand: string): string[] {
+  return [
+    `INSTL_ORIGIN=${shQuote(origin)}`,
+    "INSTL_OWNER=''",
+    "INSTL_REPO=''",
+    "INSTL_SLUG=''",
+    "INSTL_VERSION=''",
+    'INSTL_VERBOSE="${INSTL_VERBOSE:-0}"',
+    `instl_windows_command=${shQuote(windowsCommand)}`,
+  ];
+}
+
+function posix(head: string[], config: string[], templates: string[]): string {
+  return [
+    "#!/bin/sh\n#\n" + comment(head, "#"),
+    // zsh runs the script with POSIX semantics (word splitting, EXIT traps).
+    '[ -n "${ZSH_VERSION:-}" ] && emulate sh\nset -eu\n',
+    config.join("\n") + "\n",
+    trimTemplate(uiSh),
+    trimTemplate(hostSh),
+    ...templates.map(trimTemplate),
+    // main runs last, so a download cut short never executes a partial script.
+    'main "$@"\n',
+  ].join("\n");
+}
+
+function repoConfigPs(request: ScriptRequest): string[] {
+  const { owner, repo, origin, verbose, version } = request;
+  return [
     `$InstlOrigin = ${psQuote(origin)}`,
     `$InstlOwner = ${psQuote(owner)}`,
     `$InstlRepo = ${psQuote(repo)}`,
     `$InstlSlug = ${psQuote(slug(request))}`,
     `$InstlVersion = if ($env:INSTL_VERSION) { $env:INSTL_VERSION } else { ${psQuote(version ?? "")} }`,
     `$InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $${verbose ? "true" : "false"} }`,
-  ]
-    .map((line) => `    ${line}`)
-    .join("\n");
+  ];
+}
 
-  const body = [trimTemplate(libPs1), trimTemplate(action === "install" ? installPs1 : uninstallPs1)]
+// The repository values start empty; the script sets them for each install.
+function machineConfigPs({ origin }: MachineScriptRequest): string[] {
+  return [
+    `$InstlOrigin = ${psQuote(origin)}`,
+    "$InstlOwner = ''",
+    "$InstlRepo = ''",
+    "$InstlSlug = ''",
+    "$InstlVersion = ''",
+    "$InstlVerbose = $env:INSTL_VERBOSE -eq '1'",
+  ];
+}
+
+function powerShell(head: string[], config: string[], templates: string[]): string {
+  const body = [libPs1, ...templates]
+    .map(trimTemplate)
     .join("\n")
     .split("\n")
     .map((line) => (line ? `    ${line}` : line))
@@ -114,13 +182,13 @@ function generatePowerShell(request: ScriptRequest): string {
   // caller's session, so the block keeps variables out of it, and the script
   // never calls `exit`, which would close the caller's window.
   return [
-    "#\n" + header(request, "#").trimEnd(),
+    "#\n" + comment(head, "#").trimEnd(),
     "",
     "& {",
     "    Set-StrictMode -Version 3.0",
     "    $ErrorActionPreference = 'Stop'",
     "",
-    config,
+    config.map((line) => `    ${line}`).join("\n"),
     "",
     body.trimEnd(),
     "",

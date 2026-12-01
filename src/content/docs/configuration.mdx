@@ -15,6 +15,7 @@ section: Reference
 | `/OWNER/REPO/PLATFORM/verbose` | Installs and prints every decision. |
 | `/OWNER/REPO/PLATFORM/uninstall` | Removes the install. Same script as `un.instl.sh/OWNER/REPO/PLATFORM`. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
+| `update.instl.sh/PLATFORM` | Updates every install to its latest release. See [Update](/docs/update). |
 
 Unknown platforms and invalid names return `404` with a body that prints an error and exits with status 1 when piped into `sh`.
 

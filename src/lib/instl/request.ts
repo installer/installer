@@ -18,6 +18,17 @@ export interface ScriptRequest {
   origin: string;
 }
 
+/** Scripts that act on every install on a machine instead of one repository. */
+export type MachineAction = "update";
+
+/** A validated request for a machine-wide script. */
+export interface MachineScriptRequest {
+  action: MachineAction;
+  platform: Platform;
+  /** Base URL of the site, used in messages and receipts. */
+  origin: string;
+}
+
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; error: string };
 
 // GitHub's own rules: owners are 1-39 alphanumerics or single hyphens,
@@ -79,4 +90,13 @@ export function parseScriptRequest(raw: RawScriptRequest): ParseResult<ScriptReq
       origin: raw.origin,
     },
   };
+}
+
+/** Validates the platform of a machine-wide script request. */
+export function parseMachineScriptRequest(raw: { action: MachineAction; platform: string | undefined; origin: string }): ParseResult<MachineScriptRequest> {
+  const platform = raw.platform ?? "";
+  if (!isPlatform(platform)) {
+    return { ok: false, error: `unknown platform "${platform}". Use linux, macos or windows.` };
+  }
+  return { ok: true, value: { action: raw.action, platform, origin: raw.origin } };
 }

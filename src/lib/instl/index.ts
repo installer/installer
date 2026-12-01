@@ -1,13 +1,16 @@
-export { errorScript, generateScript } from "./generate";
-export { scriptCommand, scriptUrl } from "./urls";
+export { errorScript, generateMachineScript, generateScript } from "./generate";
+export { machineScriptCommand, machineScriptUrl, scriptCommand, scriptUrl } from "./urls";
 export {
   isPlatform,
   isValidOwner,
   isValidRepo,
   isValidVersion,
+  parseMachineScriptRequest,
   parseScriptRequest,
   platforms,
   type Action,
+  type MachineAction,
+  type MachineScriptRequest,
   type ParseResult,
   type Platform,
   type RawScriptRequest,
