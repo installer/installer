@@ -96,7 +96,10 @@ ui_settle() {
 	fi
 }
 
+# Opens the output with a blank line, which sets it apart from the command
+# that started the script.
 ui_header() {
+	ui_print ""
 	ui_print "${c_green}${g_head}${c_reset}  ${c_bold}installer.dev${c_reset} ${c_dim}${g_dot}${c_reset} $1"
 	ui_bar
 }

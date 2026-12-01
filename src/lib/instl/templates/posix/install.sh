@@ -188,15 +188,47 @@ command_list() {
 	cut -f 2 "$1" | awk 'NR > 1 { printf ", " } { printf "%s", $0 }'
 }
 
+# Prints milliseconds since an arbitrary point, or nothing on systems without
+# a sub-second clock. GNU date knows %N, macOS has perl, and busybox systems
+# have /proc/uptime.
+clock_ms() {
+	now=$(date +%s%3N 2>/dev/null || true)
+	case "$now" in
+		'' | *[!0-9]*) ;;
+		*) printf '%s\n' "$now" && return ;;
+	esac
+	if [ -r /proc/uptime ]; then
+		awk '{ printf "%d\n", $1 * 1000 }' /proc/uptime 2>/dev/null || true
+	elif have perl; then
+		perl -MTime::HiRes=time -e 'printf "%d\n", time * 1000' 2>/dev/null || true
+	fi
+}
+
+# Formats the milliseconds between two clock_ms readings ("412ms", "2.3s",
+# "1m 5s"), or nothing when either reading is missing.
+format_duration() {
+	[ -n "$1" ] && [ -n "$2" ] || return 0
+	ms=$(($2 - $1))
+	if [ "$ms" -lt 1000 ]; then
+		printf '%sms' "$ms"
+	elif [ "$ms" -lt 60000 ]; then
+		printf '%s.%ss' "$((ms / 1000))" "$((ms % 1000 / 100))"
+	else
+		printf '%sm %ss' "$((ms / 60000))" "$((ms % 60000 / 1000))"
+	fi
+}
+
+# Ends the output: finish <duration, may be empty>
 finish() {
 	ui_bar
 	first_command=$(head -n 1 "$tmp_dir/commands.txt" | cut -f 2)
+	done_text="Done${1:+ in $1}."
 	if [ "$path_changed" = 1 ]; then
-		ui_end "Done. Open a new terminal, then run $(code "$first_command")"
+		ui_end "$done_text Open a new terminal, then run $(code "$first_command")"
 	elif path_has "$bin_dir"; then
-		ui_end "Done. Run $(code "$first_command") to get started"
+		ui_end "$done_text Run $(code "$first_command") to get started"
 	else
-		ui_end "Done. Run $(code "$(tilde "$bin_dir")/$first_command") or add the directory to PATH"
+		ui_end "$done_text Run $(code "$(tilde "$bin_dir")/$first_command") or add the directory to PATH"
 	fi
 }
 

@@ -81,7 +81,10 @@
     function Format-Dim([string]$Text) { "$($Instl.C.Dim)$Text$($Instl.C.Reset)" }
     function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
 
+    # Opens the output with a blank line, which sets it apart from the command
+    # that started the script.
     function Write-InstlHeader([string]$Title) {
+        Write-InstlLine ''
         Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'installer.dev') $(Format-Dim $Instl.G.Dot) $Title"
         Write-InstlBar
     }
@@ -725,7 +728,16 @@
 
     # Install entry point: installs one repository and adds it to the user PATH.
 
+    # Formats a duration for the last line: "412ms", "2.3s", "1m 5s".
+    function Format-InstlDuration([TimeSpan]$Elapsed) {
+        $ms = [long]$Elapsed.TotalMilliseconds
+        if ($ms -lt 1000) { return "${ms}ms" }
+        if ($ms -lt 60000) { return '{0}.{1}s' -f [math]::Floor($ms / 1000), [math]::Floor(($ms % 1000) / 100) }
+        return '{0}m {1}s' -f [math]::Floor($ms / 60000), [math]::Floor(($ms % 60000) / 1000)
+    }
+
     function Invoke-Instl {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
         # Windows PowerShell 5.1 downloads far slower while it draws a progress bar.
         $ProgressPreference = 'SilentlyContinue'
         Initialize-InstlNetwork
@@ -741,9 +753,10 @@
             $Instl.FirstCommand = $outcome.FirstCommand
             if ($outcome.Result -eq 'current') {
                 Write-InstlStep 'Installed' "$($outcome.Tag) is already installed $(Format-Dim "$($Instl.G.Dot) set INSTL_FORCE=1 to reinstall")"
+                $took = Format-InstlDuration $clock.Elapsed
                 Add-InstlToPath $outcome.Dirs
                 Write-InstlBar
-                Write-InstlEnd "Done. Run $(Format-Code $Instl.FirstCommand) to get started"
+                Write-InstlEnd "Done in $took. Run $(Format-Code $Instl.FirstCommand) to get started"
                 return
             }
 
@@ -757,6 +770,7 @@
                 Write-InstlStep $label "$(Format-Code $command.Name) $(Format-Dim "$($Instl.G.Arrow) $(Format-Tilde (Join-Path $Instl.AppDir $command.File))")"
                 $label = ''
             }
+            $took = Format-InstlDuration $clock.Elapsed
 
             Add-InstlToPath $outcome.Dirs
             foreach ($command in $outcome.Commands) {
@@ -767,7 +781,7 @@
                 }
             }
             Write-InstlBar
-            Write-InstlEnd "Done. Run $(Format-Code $Instl.FirstCommand) to get started"
+            Write-InstlEnd "Done in $took. Run $(Format-Code $Instl.FirstCommand) to get started"
         } finally {
             Step-InstlSettle
             Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue

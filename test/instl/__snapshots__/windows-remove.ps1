@@ -81,7 +81,10 @@
     function Format-Dim([string]$Text) { "$($Instl.C.Dim)$Text$($Instl.C.Reset)" }
     function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
 
+    # Opens the output with a blank line, which sets it apart from the command
+    # that started the script.
     function Write-InstlHeader([string]$Title) {
+        Write-InstlLine ''
         Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  $(Format-Code 'installer.dev') $(Format-Dim $Instl.G.Dot) $Title"
         Write-InstlBar
     }

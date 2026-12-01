@@ -4,12 +4,14 @@
 type Line =
   | { kind: "command"; text: string }
   | { kind: "header"; title: string; detail: string }
+  | { kind: "blank" }
   | { kind: "bar" }
   | { kind: "step"; label: string; value: string; detail?: string; accent?: boolean }
   | { kind: "end"; text: string };
 
 const lines: Line[] = [
   { kind: "command", text: "curl -fsSL https://installer.dev/installer/demo/linux | sh" },
+  { kind: "blank" },
   { kind: "header", title: "installer.dev", detail: "· installer/demo" },
   { kind: "bar" },
   { kind: "step", label: "Release", value: "v2.0.0", detail: "· linux/x86_64", accent: true },
@@ -18,7 +20,7 @@ const lines: Line[] = [
   { kind: "step", label: "Installed", value: "~/.local/share/instl/installer/demo" },
   { kind: "step", label: "Linked", value: "instl-demo", detail: "→ ~/.local/bin/instl-demo" },
   { kind: "bar" },
-  { kind: "end", text: "Done. Run instl-demo to get started" },
+  { kind: "end", text: "Done in 847ms. Run instl-demo to get started" },
 ];
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -30,6 +32,8 @@ function render(line: Line): string {
       return span("text-term-accent", "$ ") + escape(line.text);
     case "header":
       return `${span("text-term-accent", "◆")}  ${span("font-bold", line.title)} ${span("text-term-muted", line.detail)}`;
+    case "blank":
+      return "";
     case "bar":
       return span("text-term-muted", "│");
     case "step":
