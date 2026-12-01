@@ -40,9 +40,18 @@ const steps = [
     mark: "end",
     label: "Done",
     title: "Upgrades and uninstalls",
-    text: "Run the same command again to upgrade. The uninstall command deletes the files and links. On Windows it also removes the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
+    text: "Run the same command again to upgrade. The same command on un.instl.sh deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
   },
 ] as const;
+
+// The scripts beyond the install. Only the host prefix changes, so the rows
+// align on "instl.sh" to show it.
+const hosts = [
+  { prefix: "", repo: "OWNER/REPO", text: "Installs a project. Run it again to upgrade.", href: "/docs" },
+  { prefix: "un.", repo: "OWNER/REPO", text: "Removes that project.", href: "/docs/uninstall" },
+  { prefix: "update.", repo: "", text: "Updates every project to its latest release. Pinned versions stay.", href: "/docs/update" },
+  { prefix: "remove.", repo: "", text: "Removes every project and the PATH lines it added, after asking.", href: "/docs/remove" },
+];
 
 // A typical release, split into the parts the script matches on.
 const releaseFiles = [
@@ -93,6 +102,42 @@ const releaseFiles = [
           }
         </ol>
       </div>
+    </section>
+
+    <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center" aria-labelledby="after">
+      <div>
+        <h2 id="after" class="text-3xl font-semibold tracking-tight text-balance">Update and remove with the same command</h2>
+        <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
+          Change the host and the script does a different job. Each one is generated the same way, prints the same kind of output and never asks for admin rights.
+        </p>
+        <p class="mt-4 max-w-lg leading-relaxed text-muted">
+          The update and remove scripts work on every project instl.sh installed for your user. They find them through the receipt each install leaves behind.
+        </p>
+      </div>
+
+      <figure class="overflow-hidden rounded-xl border border-border bg-bg">
+        <ul class="divide-y divide-border">
+          {
+            hosts.map(({ prefix, repo, text, href }) => (
+              <li>
+                <a
+                  href={href}
+                  class="group grid gap-x-6 gap-y-1.5 px-5 py-4 hover:bg-surface focus-visible:bg-surface focus-visible:outline-offset-[-2px] sm:grid-cols-[auto_minmax(0,1fr)] sm:items-baseline"
+                >
+                  <span class="w-[32ch] font-mono text-[13px] whitespace-nowrap sm:text-sm">
+                    <span class="inline-block w-[7ch] text-right text-violet">{prefix}</span>instl.sh/{repo && <><span class="text-accent">{repo}</span>/</>}<span class="text-blue">linux</span>
+                  </span>
+                  <span class="text-sm leading-relaxed text-muted group-hover:text-fg">{text}</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+        <figcaption class="border-t border-border px-5 py-3 text-xs leading-relaxed text-muted">
+          Pipe each URL into <code class="font-mono text-fg">sh</code> on Linux and macOS. On Windows, use the <code class="font-mono text-fg">windows</code> platform and
+          pipe it into <code class="font-mono text-fg">iex</code>.
+        </figcaption>
+      </figure>
     </section>
 
     <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-2 lg:items-center" aria-labelledby="maintainers">
