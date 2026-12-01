@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
+import { powershellCommands } from "./src/lib/docs/shiki-powershell";
 
 export default defineConfig({
   site: "https://instl.sh",
@@ -13,6 +14,7 @@ export default defineConfig({
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: false,
+      transformers: [powershellCommands],
     },
   },
   redirects: {

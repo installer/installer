@@ -1,0 +1,22 @@
+---
+// Replaces the h2 and h3 of the docs with headings that link to themselves,
+// so a section can be shared by its URL.
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"h2"> & { level: 2 | 3 };
+
+const { level, id, ...attributes } = Astro.props;
+const Tag = level === 2 ? "h2" : "h3";
+---
+
+<Tag id={id} {...attributes}>
+  {
+    id ? (
+      <a href={`#${id}`} class="heading-anchor">
+        <slot />
+      </a>
+    ) : (
+      <slot />
+    )
+  }
+</Tag>

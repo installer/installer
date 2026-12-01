@@ -9,7 +9,7 @@ Piping a script from the internet into a shell is only as safe as the parties be
 
 ## What you can check
 
-- **The script is readable and the same for everyone.** Open the URL in a browser or pipe it into `less`. The server only fills in the owner, the repository and the URL options; it never adapts the script to the client. The templates are open source in [installer/installer](https://github.com/installer/installer).
+- **The script is readable and the same for everyone.** Open the URL in a browser or pipe it into `less`. The server fills in only the owner, the repository and the URL options. It never adapts the script to the client. The templates are open source in [installer/installer](https://github.com/installer/installer).
 - **A cut-off download runs nothing.** All code sits in functions, and the only top-level command, `main`, is on the last line. A connection that drops halfway never reaches that line.
 - **Every download is verified.** The SHA-256 of the release file has to match GitHub's digest for that file, or the release's checksum file. A mismatch stops the install. Set `INSTL_REQUIRE_CHECKSUM=1` to refuse releases that publish no checksum at all.
 - **Only HTTPS.** curl runs with `--proto '=https' --tlsv1.2`. Release files must come from `github.com`.

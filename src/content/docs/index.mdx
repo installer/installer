@@ -5,7 +5,7 @@ order: 1
 section: Using installer
 ---
 
-instl.sh serves an install script for every public GitHub repository that publishes release files. The script downloads the release that fits your machine, checks it and puts its commands on your PATH. It needs no admin rights.
+instl.sh serves an install script for every public GitHub repository that publishes release files. The script downloads the file that fits your machine, checks its SHA-256 and puts its commands on your PATH. It needs no admin rights.
 
 ## Install a project
 
@@ -25,7 +25,7 @@ On Windows, run this in PowerShell:
 irm https://instl.sh/OWNER/REPO/windows | iex
 ```
 
-To try it without installing anything you care about, install the demo project and run it:
+To try it first, install the demo project and run it:
 
 ```sh
 curl -fsSL https://instl.sh/installer/demo/linux | sh
@@ -40,11 +40,11 @@ The script runs with your user's rights, so read it before you run it. Open the 
 curl -fsSL https://instl.sh/installer/demo/linux | less
 ```
 
-Every request returns the same script for the same URL. The script decides nothing on the server: it asks GitHub for the release on your machine, and every decision it makes is in the text you just read. [How it works](/docs/how-it-works) walks through it.
+The same URL returns the same script for everyone. The server makes no decisions. The script asks GitHub for the release from your machine, so every decision it makes is in the text you just read. [How it works](/docs/how-it-works) walks through each step.
 
-## What you see
+## What the install prints
 
-A successful install prints one line per step:
+The script prints one line per step:
 
 ```text
 ◆  instl.sh · installer/demo
@@ -59,7 +59,11 @@ A successful install prints one line per step:
 └  Done. Open a new terminal, then run instl-demo
 ```
 
-If `~/.local/bin` is not on your PATH yet, the script asks before it edits a shell file. Answer `1` to update every shell you have installed, `2` for the current shell only, or `n` to change nothing and see the line to add yourself.
+If `~/.local/bin` is not on your PATH yet, the script asks before it edits a shell file:
+
+- `1` adds it for every shell you have installed.
+- `2` adds it for the current shell only.
+- `n` changes nothing and prints the line to add yourself.
 
 ## Requirements
 

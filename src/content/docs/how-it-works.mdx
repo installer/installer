@@ -7,9 +7,9 @@ section: Using installer
 
 Each script URL returns a script generated from templates in the [installer repository](https://github.com/installer/installer). The server fills in the owner, the repository and the options from the URL, and nothing else. It never calls GitHub. Everything that depends on the release happens on your machine, in the script you can read.
 
-That split is deliberate. A server that resolved releases would have to call the GitHub API for every request, and anyone could exhaust its rate limit by requesting scripts for random names. It would also be one more party that sees what you install.
+The split is on purpose. A server that resolved releases would call the GitHub API on every request, and anyone could use up its rate limit by requesting scripts for random names. It would also be one more party that sees what you install.
 
-## The steps
+## What the script does
 
 The script makes no change on disk until every check has passed. A failure before step 8 leaves the machine as it was, and the script says so.
 
@@ -40,4 +40,4 @@ When two files score the same, the shorter name wins. Run the [verbose script](/
 
 ## What the server keeps
 
-The server counts script requests per repository, platform and day, to show install numbers. Requests from browsers and crawlers don't count, and no IP address or user agent is stored. The script itself sends nothing back: there is no telemetry and no completion ping.
+The server counts script requests per repository, platform and day, to show install numbers. Requests from browsers and crawlers don't count, and no IP address or user agent is stored. The script itself sends nothing back. There is no telemetry and no completion ping.

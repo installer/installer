@@ -55,9 +55,9 @@ GitHub computes a SHA-256 digest for every file uploaded since mid-2025, and the
 
 The script recognizes `checksums.txt`, `SHA256SUMS`, `sha256sum.txt` and similar names, and per-file sums named `FILE.sha256`.
 
-## Avoid what confuses the picker
+## Keep the file picker on the right file
 
-- One build per OS and CPU, or variants that start with your repository name plus an extra word (`tool-full_...`). The plain build wins.
+- Ship one build per OS and CPU. If you ship variants, name them after the repository plus one extra word (`tool-full_...`). The plain build wins.
 - Debug builds, symbol files and installers (`.deb`, `.rpm`, `.msi`, `.pkg`, `.dmg`) are ignored, so they can sit in the same release.
 - Pre-releases and drafts are never the latest release. Users can still install one with `?version=TAG`.
 

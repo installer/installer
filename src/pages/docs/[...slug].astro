@@ -1,5 +1,9 @@
 ---
 import { getCollection, render } from "astro:content";
+import CodeBlock from "../../components/docs/CodeBlock.astro";
+import H2 from "../../components/docs/H2.astro";
+import H3 from "../../components/docs/H3.astro";
+import Table from "../../components/docs/Table.astro";
 import Base from "../../layouts/Base.astro";
 
 export async function getStaticPaths() {
@@ -15,27 +19,24 @@ const href = (id: string) => (id === "index" ? "/docs" : `/docs/${id}`);
 const position = docs.findIndex((d) => d.id === doc.id);
 const previous = docs[position - 1];
 const next = docs[position + 1];
-const outline = headings.filter((h) => h.depth === 2);
+const outline = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const editUrl = `https://github.com/installer/installer/edit/main/src/content/docs/${doc.id}.mdx`;
 ---
 
 <Base title={doc.data.title} description={doc.data.description}>
-  <div class="mx-auto grid max-w-6xl gap-10 px-4 pt-12 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pt-16">
-    <nav aria-label="Documentation" class="text-sm lg:sticky lg:top-8 lg:self-start">
-      <div class="hidden space-y-7 lg:block">
+  <div class="docs-shell mx-auto grid max-w-6xl gap-x-10 px-4 pt-8 sm:px-6 lg:pt-14">
+    <nav aria-label="Documentation" class="docs-nav text-[0.9375rem] lg:sticky lg:top-10 lg:self-start">
+      <div class="hidden space-y-8 lg:block">
         {
           sections.map((section) => (
             <div>
-              <p class="mb-2 font-medium">{section}</p>
-              <ul class="space-y-1 border-l border-border">
+              <p class="mb-2.5 text-sm font-medium text-fg">{section}</p>
+              <ul class="nav-list">
                 {docs
                   .filter((d) => d.data.section === section)
                   .map((d) => (
                     <li>
-                      <a
-                        href={href(d.id)}
-                        aria-current={d.id === doc.id ? "page" : undefined}
-                        class="-ml-px block border-l border-transparent py-1 pl-3 text-muted hover:border-fg hover:text-fg aria-[current=page]:border-accent aria-[current=page]:text-fg"
-                      >
+                      <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined}>
                         {d.data.title}
                       </a>
                     </li>
@@ -45,46 +46,181 @@ const outline = headings.filter((h) => h.depth === 2);
           ))
         }
       </div>
-      <details class="lg:hidden">
-        <summary class="cursor-pointer rounded-lg border border-border px-3 py-2 text-muted select-none">Documentation: {doc.data.title}</summary>
-        <ul class="mt-3 space-y-1 px-3">
+      <details class="mobile-nav lg:hidden">
+        <summary class="flex cursor-pointer items-center justify-between rounded-lg border border-border px-4 py-2.5 text-sm select-none">
+          <span><span class="text-muted">Docs</span><span class="px-2 text-subtle">/</span>{doc.data.title}</span>
+          <svg class="chevron size-4 text-muted" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <path d="M4 6l4 4 4-4"></path>
+          </svg>
+        </summary>
+        <div class="space-y-6 px-1 pt-5 pb-2">
           {
-            docs.map((d) => (
-              <li>
-                <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined} class="block py-1 text-muted aria-[current=page]:text-fg">
-                  {d.data.title}
-                </a>
-              </li>
+            sections.map((section) => (
+              <div>
+                <p class="mb-2 text-sm font-medium">{section}</p>
+                <ul class="nav-list">
+                  {docs
+                    .filter((d) => d.data.section === section)
+                    .map((d) => (
+                      <li>
+                        <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined}>
+                          {d.data.title}
+                        </a>
+                      </li>
+                    ))}
+                </ul>
+              </div>
             ))
           }
-        </ul>
+        </div>
       </details>
     </nav>
 
-    <article class="min-w-0">
-      <p class="text-sm text-muted">{doc.data.section}</p>
-      <h1 class="mt-1 text-3xl font-semibold tracking-tight">{doc.data.title}</h1>
-      <p class="mt-3 text-lg text-muted">{doc.data.description}</p>
-      {
-        outline.length > 2 && (
-          <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+    <article class="min-w-0 pt-8 lg:pt-0">
+      <header class="max-w-[40rem]">
+        <h1 class="text-3xl leading-tight sm:text-[2.125rem] font-semibold tracking-[-0.025em] text-balance">{doc.data.title}</h1>
+        <p class="mt-3 text-lg leading-relaxed text-pretty text-muted">{doc.data.description}</p>
+      </header>
+
+      <div class="docs-prose mt-10">
+        <Content components={{ pre: CodeBlock, h2: H2, h3: H3, table: Table }} />
+      </div>
+
+      <footer class="mt-20 max-w-[40rem]">
+        <nav class="grid grid-cols-2 gap-4 border-t border-border pt-6" aria-label="Previous and next page">
+          {
+            previous ? (
+              <a href={href(previous.id)} class="pager group">
+                <span class="text-sm text-muted">Previous</span>
+                <span class="font-medium group-hover:underline">{previous.data.title}</span>
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            next && (
+              <a href={href(next.id)} class="pager group items-end text-right">
+                <span class="text-sm text-muted">Next</span>
+                <span class="font-medium group-hover:underline">{next.data.title}</span>
+              </a>
+            )
+          }
+        </nav>
+        <p class="mt-10 text-sm text-muted">
+          Found a mistake? <a href={editUrl} class="text-fg underline decoration-border underline-offset-4 hover:decoration-fg">Edit this page on GitHub</a>.
+        </p>
+      </footer>
+    </article>
+
+    {
+      outline.length > 1 && (
+        <aside class="toc hidden text-sm xl:sticky xl:top-10 xl:block xl:self-start" aria-labelledby="toc-title">
+          <p id="toc-title" class="mb-3 font-medium">
+            On this page
+          </p>
+          <ul class="space-y-2">
             {outline.map((h) => (
-              <li>
-                <a href={`#${h.slug}`} class="text-muted hover:text-fg">
+              <li class:list={[h.depth === 3 && "pl-3"]}>
+                <a href={`#${h.slug}`} data-toc={h.slug} class="block text-muted transition-colors hover:text-fg">
                   {h.text}
                 </a>
               </li>
             ))}
           </ul>
-        )
-      }
-      <div class="docs-prose mt-10">
-        <Content />
-      </div>
-      <nav class="mt-16 flex justify-between gap-4 border-t border-border pt-6 text-sm" aria-label="Previous and next page">
-        {previous ? <a href={href(previous.id)} class="text-muted hover:text-fg">Previous: {previous.data.title}</a> : <span />}
-        {next && <a href={href(next.id)} class="text-right text-muted hover:text-fg">Next: {next.data.title}</a>}
-      </nav>
-    </article>
+        </aside>
+      )
+    }
   </div>
 </Base>
+
+<script>
+  // Marks the section the reader is in. Each heading stays current until
+  // the next one scrolls past the upper third of the viewport.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-toc]")];
+  const targets = links.map((link) => document.getElementById(link.dataset.toc ?? "")).filter((el): el is HTMLElement => el !== null);
+
+  function update() {
+    const line = window.innerHeight / 3;
+    let current = targets[0]?.id;
+    for (const target of targets) {
+      if (target.getBoundingClientRect().top <= line) current = target.id;
+    }
+    for (const link of links) {
+      if (link.dataset.toc === current) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+
+  if (targets.length > 0) {
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+  }
+</script>
+
+<style>
+  .docs-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .docs-shell {
+      grid-template-columns: 13rem minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 80rem) {
+    .docs-shell {
+      grid-template-columns: 13rem minmax(0, 40rem) 11rem;
+      justify-content: space-between;
+    }
+  }
+
+  /*
+   * The sidebar borrows the gutter of the script's output: a thin rule like
+   * its │ column, and the current page marked with its ◆.
+   */
+  .nav-list {
+    border-left: 1px solid var(--border);
+  }
+  .nav-list a {
+    position: relative;
+    display: block;
+    padding: 0.3rem 0 0.3rem 1rem;
+    color: var(--muted);
+    transition: color 120ms;
+  }
+  .nav-list a:hover {
+    color: var(--fg);
+  }
+  .nav-list a[aria-current="page"] {
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .nav-list a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -0.25rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  .mobile-nav summary::-webkit-details-marker {
+    display: none;
+  }
+  .mobile-nav[open] .chevron {
+    transform: rotate(180deg);
+  }
+
+  .toc a[aria-current="location"] {
+    color: var(--fg);
+  }
+
+  .pager {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    text-underline-offset: 4px;
+  }
+</style>

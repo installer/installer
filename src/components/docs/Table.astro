@@ -1,0 +1,10 @@
+---
+// Lets wide reference tables scroll on their own instead of the page.
+import type { HTMLAttributes } from "astro/types";
+
+type Props = HTMLAttributes<"table">;
+---
+
+<div class="table-scroll">
+  <table {...Astro.props}><slot /></table>
+</div>
