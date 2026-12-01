@@ -5,7 +5,8 @@
 # The owner/repo a receipt came from, with its original case, from the
 # source line ("source=https://installer.dev/Owner/Repo").
 receipt_repo() {
-	receipt_get "$1" source | awk -F / 'NF >= 2 && $(NF - 1) != "" && $NF != "" { print $(NF - 1) "/" $NF }'
+	receipt_get "$1" source | LC_ALL=C awk -F / 'NF >= 2 && is_name($(NF - 1)) && is_name($NF) { print $(NF - 1) "/" $NF }
+		function is_name(s) { return s ~ /^[A-Za-z0-9._-]+$/ }'
 }
 
 # One result line per install: update_line <glyph> <text>
@@ -18,6 +19,11 @@ update_line() {
 # update_one <owner/repo> <app dir> <index>
 update_one() {
 	instl_batch=1
+	# The name goes into the API path. A receipt without a usable source line
+	# leaves the directory name, which can be anything.
+	case "$1" in
+		*[!A-Za-z0-9._/-]* | */*/*) die "Not a GitHub repository: $1" ;;
+	esac
 	INSTL_OWNER=${1%%/*}
 	INSTL_REPO=${1#*/}
 	INSTL_SLUG=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
@@ -61,7 +67,8 @@ main() {
 	update_tmp=$tmp_dir
 
 	: >"$update_tmp/installs"
-	for found in "$instl_home"/*/*/.instl-receipt; do
+	# The second pattern finds repositories such as ".github".
+	for found in "$instl_home"/*/*/.instl-receipt "$instl_home"/*/.[!.]*/.instl-receipt; do
 		[ -f "$found" ] || continue
 		found_dir=${found%/.instl-receipt}
 		found_repo=$(receipt_repo "$found")

@@ -129,6 +129,15 @@ setup_path() {
 		return 0
 	fi
 
+	# The directory is written into shell files inside quotes. These characters
+	# would end the quotes or run as code when a shell starts.
+	case "$bin_dir" in
+		*[\"\'\$\`\\:]*)
+			ui_warn "PATH unchanged: $(tilde "$bin_dir") has characters that are not safe in a shell file"
+			return 0
+			;;
+	esac
+
 	current_shell=$(basename "${SHELL:-sh}")
 	all_shells=$(installed_shells)
 	case " $all_shells " in

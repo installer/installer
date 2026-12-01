@@ -1,6 +1,7 @@
 # Remove flow: removes every install under $instl_home, the command links
-# that point into it, the instl directory itself and the PATH lines the
-# install scripts added to shell files. It lists all of it and asks first.
+# that point into it, the instl directory itself once it is empty, and the
+# PATH lines the install scripts added to shell files. It lists all of it and
+# asks first.
 
 # Installs before the move to installer.dev wrote the second marker.
 rc_marker="# added by installer.dev"
@@ -52,7 +53,8 @@ survey() {
 	: >"$tmp_dir/installs"
 	: >"$tmp_dir/bin_dirs"
 	printf '%s\n' "$bin_dir" >>"$tmp_dir/bin_dirs"
-	for found in "$instl_home"/*/*/.instl-receipt; do
+	# The second pattern finds repositories such as ".github".
+	for found in "$instl_home"/*/*/.instl-receipt "$instl_home"/*/.[!.]*/.instl-receipt; do
 		[ -f "$found" ] || continue
 		found_dir=${found%/.instl-receipt}
 		printf '%s\t%s\n' "${found_dir#"$instl_home"/}" "$(receipt_get "$found" version)" >>"$tmp_dir/installs"
@@ -69,6 +71,18 @@ survey() {
 	rc_candidates | awk '!seen[$0]++' | while IFS= read -r file; do
 		[ -f "$file" ] && grep -qxF -e "$rc_marker" -e "$rc_marker_legacy" "$file" && printf '%s\n' "$file"
 	done >"$tmp_dir/rc_files" || true
+}
+
+# Removes the staging directory, the owner directories that are empty and
+# $instl_home when it is empty. INSTL_HOME may point at a directory with
+# other content, and that content stays.
+prune_home() {
+	[ -d "$instl_home" ] || return 0
+	rm -rf "$instl_home/.staging"
+	for owner_dir in "$instl_home"/*/; do
+		rmdir "$owner_dir" 2>/dev/null || true
+	done
+	rmdir "$instl_home" 2>/dev/null || true
 }
 
 # Lists the files of a list on one line, home directory shortened.
@@ -113,7 +127,8 @@ main() {
 	install_count=$(count_lines "$tmp_dir/installs")
 	link_count=$(count_lines "$tmp_dir/links")
 	rc_count=$(count_lines "$tmp_dir/rc_files")
-	if [ "$install_count" = 0 ] && [ "$link_count" = 0 ] && [ "$rc_count" = 0 ] && [ ! -d "$instl_home" ]; then
+	if [ "$install_count" = 0 ] && [ "$link_count" = 0 ] && [ "$rc_count" = 0 ]; then
+		prune_home
 		ui_end "Nothing to remove, installer.dev installed nothing for this user"
 		return
 	fi
@@ -137,13 +152,19 @@ main() {
 
 	instl_changed=1
 	while IFS= read -r link; do
-		rm -f "$link"
+		rm -f "$link" || die "Could not remove $(tilde "$link")"
 	done <"$tmp_dir/links"
 	[ "$link_count" -gt 0 ] && ui_step "Unlinked" "$link_count $link_noun"
 
-	if [ -d "$instl_home" ]; then
-		rm -rf "$instl_home" || die "Could not remove $(tilde "$instl_home")"
+	while IFS='	' read -r slug version; do
+		rm -rf "${instl_home:?}/$slug" || die "Could not remove $(tilde "$instl_home/$slug")"
+	done <"$tmp_dir/installs"
+	prune_home
+	if [ ! -e "$instl_home" ]; then
 		ui_step "Removed" "$(tilde "$instl_home")"
+	elif [ "$install_count" -gt 0 ]; then
+		ui_step "Removed" "$install_count $install_noun"
+		ui_note "$(tilde "$instl_home") stays, it holds files that installer.dev did not install"
 	fi
 
 	while IFS= read -r file; do

@@ -19,24 +19,39 @@ unzip_to() {
 	fi
 }
 
+# Tests whether a name can be a command. It becomes a file name in the bin
+# directory, a line in the receipt and text on the terminal.
+valid_command_name() {
+	case "$1" in
+		"" | [!A-Za-z0-9_]* | *[!A-Za-z0-9._+-]*) return 1 ;;
+	esac
+	return 0
+}
+
 # Unpacks the asset into $tmp_dir/stage and sets payload_root to the
 # directory that becomes the app directory.
 unpack() {
 	stage="$tmp_dir/stage"
 	mkdir "$stage"
-	archive="$tmp_dir/$asset_name"
+	archive="$tmp_dir/asset"
 	single_name=""
 	case "$asset_format" in
 		gz | xz) single_name=$(command_name_of "${asset_name%.*}") ;;
 		binary | appimage) single_name=$(command_name_of "$asset_name") ;;
 	esac
-	ui_debug "unpacking $asset_format into $stage"
 	case "$asset_format" in
-		tar.gz) tar -xzf "$archive" -C "$stage" ;;
-		tar.xz) xz -dc "$archive" | tar -xf - -C "$stage" ;;
-		tar.bz2) bzip2 -dc "$archive" | tar -xf - -C "$stage" ;;
-		tar.zst) zstd -dc "$archive" | tar -xf - -C "$stage" ;;
-		tar) tar -xf "$archive" -C "$stage" ;;
+		gz | xz | binary | appimage)
+			valid_command_name "$single_name" || die "Cannot name a command after $asset_name"
+			;;
+	esac
+	ui_debug "unpacking $asset_format into $stage"
+	# tar -o: root gets files owned by root, not by the IDs in the archive.
+	case "$asset_format" in
+		tar.gz) tar -xzof "$archive" -C "$stage" ;;
+		tar.xz) xz -dc "$archive" | tar -xof - -C "$stage" ;;
+		tar.bz2) bzip2 -dc "$archive" | tar -xof - -C "$stage" ;;
+		tar.zst) zstd -dc "$archive" | tar -xof - -C "$stage" ;;
+		tar) tar -xof "$archive" -C "$stage" ;;
 		zip) unzip_to "$archive" "$stage" ;;
 		gz) gzip -dc "$archive" >"$stage/$single_name" ;;
 		xz) xz -dc "$archive" >"$stage/$single_name" ;;
@@ -44,10 +59,17 @@ unpack() {
 		*) false ;;
 	esac || die "Could not unpack $asset_name"
 
+	# Root unpacks with the modes in the archive. Nobody else may write to the
+	# files, and none of them runs with the rights of its owner.
+	chmod -R go-w,a-s "$stage" 2>/dev/null || true
+	# The folder macOS adds to zip files holds no part of the program.
+	rm -rf "$stage/__MACOSX"
+
 	# An archive that wraps everything in one folder gets that folder unwrapped.
 	payload_root="$stage"
 	entries=$(ls -A "$stage")
-	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] && [ -d "$stage/$entries" ]; then
+	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] &&
+		[ -d "$stage/$entries" ] && [ ! -L "$stage/$entries" ]; then
 		payload_root="$stage/$entries"
 	fi
 }
@@ -92,18 +114,38 @@ find_commands() {
 	done <"$tmp_dir/files.txt"
 	found_list="$tmp_dir/binaries.txt"
 	[ -s "$found_list" ] || found_list="$tmp_dir/scripts.txt"
+	# The second awk applies the rule of valid_command_name.
 	LC_ALL=C awk -v mode=names -f "$tmp_dir/assets.awk" "$found_list" |
-		awk -F '\t' '!seen[$2]++' >"$tmp_dir/commands.txt"
+		LC_ALL=C awk -F '\t' 'NF == 2 && $2 ~ /^[A-Za-z0-9_][A-Za-z0-9._+-]*$/ && !seen[$2]++' >"$tmp_dir/commands.txt"
 	[ -s "$tmp_dir/commands.txt" ] || die "$asset_name contains no executable" \
 		"installer.dev links native binaries (or scripts with a shebang) from the release file."
 	ui_debug "commands: $(cut -f 2 "$tmp_dir/commands.txt" | tr '\n' ' ')"
+}
+
+# Fails when the install directory holds something no install put there.
+# INSTL_HOME may point at a directory with other content.
+check_app_dir() {
+	[ -e "$app_dir" ] || [ -L "$app_dir" ] || return 0
+	[ ! -f "$receipt" ] || return 0
+	if [ -d "$app_dir" ] && [ -z "$(ls -A "$app_dir" 2>/dev/null)" ]; then
+		return 0
+	fi
+	if [ "${INSTL_FORCE:-0}" = 1 ]; then
+		ui_warn "Replacing $(tilde "$app_dir"), which holds no install receipt"
+	else
+		die "$(tilde "$app_dir") already exists" \
+			"Not replaced because it holds no install receipt, so installer.dev did not put it there." \
+			"Move it away, or run again with INSTL_FORCE=1 to replace it."
+	fi
 }
 
 # Fails when a command name is taken by something this install does not own.
 check_conflicts() {
 	while IFS='	' read -r rel name; do
 		target="$bin_dir/$name"
-		if [ -L "$target" ]; then
+		if [ -d "$target" ] && [ ! -L "$target" ]; then
+			die "$(tilde "$target") is a directory" "The command $name cannot be linked there. Move the directory away."
+		elif [ -L "$target" ]; then
 			link=$(readlink "$target")
 			case "$link" in
 				"$app_dir"/*) continue ;;
@@ -132,7 +174,8 @@ links_intact() {
 	sed -n 's/^command=//p' "$receipt" >"$tmp_dir/receipt-commands.txt"
 	[ -s "$tmp_dir/receipt-commands.txt" ] || return 1
 	while IFS= read -r name; do
-		[ -L "$bin_dir/$name" ] || return 1
+		# -e follows the link, so the file it points at has to exist.
+		[ -L "$bin_dir/$name" ] && [ -e "$bin_dir/$name" ] || return 1
 		case "$(readlink "$bin_dir/$name")" in
 			"$app_dir"/*) ;;
 			*) return 1 ;;
@@ -140,22 +183,18 @@ links_intact() {
 	done <"$tmp_dir/receipt-commands.txt"
 }
 
-# Moves the payload into place and links the commands.
+# Moves the payload into place and links the commands. The payload gets its
+# receipt in a staging directory on the file system of $instl_home, so the
+# swap is two renames and the install directory always holds a whole install.
 commit() {
 	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
-	next_dir="$app_dir.new.$$"
-	rm -rf "$next_dir"
-	mv "$payload_root" "$next_dir" || die "Could not write to $(tilde "$instl_home")"
-	instl_changed=1
-	rm -rf "$app_dir"
-	mv "$next_dir" "$app_dir" || die "Could not move the new files into $(tilde "$app_dir")"
-
+	staging_dir=$(staging_path)
+	rm -rf "$staging_dir"
+	mkdir -p "$staging_dir" || die "Could not write to $(tilde "$instl_home")"
+	mv "$payload_root" "$staging_dir/new" || die "Could not write to $(tilde "$instl_home")"
 	while IFS='	' read -r rel name; do
-		chmod 755 "$app_dir/$rel"
-		rm -f "$bin_dir/$name"
-		ln -s "$app_dir/$rel" "$bin_dir/$name" || die "Could not link $(tilde "$bin_dir/$name")"
+		chmod 755 "$staging_dir/new/$rel" || die "Could not make $name executable"
 	done <"$tmp_dir/commands.txt"
-
 	{
 		printf 'source=%s\n' "$INSTL_ORIGIN/$INSTL_OWNER/$INSTL_REPO"
 		printf 'version=%s\n' "$release_tag"
@@ -164,7 +203,34 @@ commit() {
 		printf 'bin_dir=%s\n' "$bin_dir"
 		[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && printf 'pinned=true\n'
 		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
-	} >"$receipt"
+	} >"$staging_dir/new/.instl-receipt" || die "Could not write the install receipt"
+
+	# A signal between the two renames would leave no install behind.
+	trap '' HUP INT TERM
+	if [ -e "$app_dir" ] || [ -L "$app_dir" ]; then
+		mv "$app_dir" "$staging_dir/old" || die "Could not replace $(tilde "$app_dir")"
+	fi
+	if ! mv "$staging_dir/new" "$app_dir"; then
+		if [ -e "$staging_dir/old" ] || [ -L "$staging_dir/old" ]; then
+			if ! mv "$staging_dir/old" "$app_dir"; then
+				# The marker keeps the cleanup away from the previous install.
+				: >"$staging_dir/keep"
+				instl_changed=1
+				die "Could not move the new files into $(tilde "$app_dir")" \
+					"The previous install is in $(tilde "$staging_dir/old")"
+			fi
+		fi
+		die "Could not move the new files into $(tilde "$app_dir")"
+	fi
+	instl_changed=1
+	set_traps
+	rm -rf "$staging_dir" || true
+	rmdir "${staging_dir%/*}" 2>/dev/null || true
+
+	while IFS='	' read -r rel name; do
+		rm -f "$bin_dir/$name" || die "Could not replace $(tilde "$bin_dir/$name")"
+		ln -s "$app_dir/$rel" "$bin_dir/$name" || die "Could not link $(tilde "$bin_dir/$name")"
+	done <"$tmp_dir/commands.txt"
 }
 
 # Warns when another command of the same name comes first on PATH.
@@ -192,10 +258,12 @@ command_list() {
 # a sub-second clock. GNU date knows %N, macOS has perl, and busybox systems
 # have /proc/uptime.
 clock_ms() {
+	# A date without %N leaves the N in, or prints the ten digits of the
+	# seconds alone.
 	now=$(date +%s%3N 2>/dev/null || true)
 	case "$now" in
 		'' | *[!0-9]*) ;;
-		*) printf '%s\n' "$now" && return ;;
+		?????????????*) printf '%s\n' "$now" && return ;;
 	esac
 	if [ -r /proc/uptime ]; then
 		awk '{ printf "%d\n", $1 * 1000 }' /proc/uptime 2>/dev/null || true
@@ -209,6 +277,7 @@ clock_ms() {
 format_duration() {
 	[ -n "$1" ] && [ -n "$2" ] || return 0
 	ms=$(($2 - $1))
+	[ "$ms" -ge 0 ] || return 0
 	if [ "$ms" -lt 1000 ]; then
 		printf '%sms' "$ms"
 	elif [ "$ms" -lt 60000 ]; then
@@ -256,11 +325,13 @@ install_release() {
 		return
 	fi
 
+	check_app_dir
 	ui_wait "Downloading $asset_name"
-	download "$asset_url" "$tmp_dir/$asset_name" || die "Could not download $asset_name" "$asset_url"
+	download "$asset_url" "$tmp_dir/asset" || die "Could not download $asset_name" "$asset_url"
+	check_size "$tmp_dir/asset"
 	size_text=$(human_size "$asset_size")
 	ui_step "Downloaded" "$asset_name${size_text:+ $(dim "$g_dot $size_text")}"
-	verify_asset "$tmp_dir/$asset_name"
+	verify_asset "$tmp_dir/asset"
 
 	unpack
 	find_commands

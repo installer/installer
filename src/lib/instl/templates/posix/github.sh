@@ -2,11 +2,28 @@
 # API. GITHUB_TOKEN or GH_TOKEN raises the rate limit from 60 to 5000 requests
 # per hour; it is only ever sent to api.github.com.
 
+# wget for the API: api_wget <output file> [wget arguments]
+api_wget() {
+	api_out=$1
+	shift
+	wget --quiet --server-response -T 20 --output-document="$api_out" --user-agent="installer.dev" \
+		--header="Accept: application/vnd.github+json" --header="X-GitHub-Api-Version: 2022-11-28" \
+		"$@" "$api_url" 2>"$tmp_dir/wget.err" || true
+}
+
 # Fetches an API path into a file and sets api_status to the HTTP status
 # (000 when the request failed before an answer arrived).
 api_get() {
 	api_url="https://api.github.com$1"
 	api_token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+	# The token goes into a header and a config file. A quote or a line break
+	# in it would add lines of its own to either.
+	case "$api_token" in
+		*[!A-Za-z0-9_.=+/~-]*)
+			die "GITHUB_TOKEN or GH_TOKEN holds characters that no GitHub token has" \
+				"Check it for quotes, spaces and line breaks, or unset it."
+			;;
+	esac
 	ui_debug "GET $api_url$([ -n "$api_token" ] && printf ' (with token)')"
 	if [ "$http_tool" = curl ]; then
 		# The token goes through a config file on stdin so it never shows up in
@@ -18,17 +35,24 @@ api_get() {
 				[ -n "$api_token" ] && printf 'header = "Authorization: Bearer %s"\n' "$api_token"
 				true
 			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
-				--retry 3 --retry-delay 1 --connect-timeout 20 \
+				--retry 3 --retry-delay 1 --connect-timeout 20 --speed-limit 1 --speed-time 30 \
 				--user-agent "installer.dev" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
 		) || api_status=000
 	else
-		if [ -n "$api_token" ]; then
-			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
-				--header="Accept: application/vnd.github+json" \
-				--header="Authorization: Bearer $api_token" "$api_url" 2>"$tmp_dir/wget.err" || true
+		if [ -z "$api_token" ]; then
+			api_wget "$2"
+		elif wget --version 2>/dev/null | grep -q "GNU Wget"; then
+			# GNU wget takes the token from a startup file, which keeps it out of
+			# the process list. The file starts with the user's own settings,
+			# because --config replaces theirs.
+			{
+				cat "${WGETRC:-$HOME/.wgetrc}" 2>/dev/null || true
+				printf '\nheader = Authorization: Bearer %s\n' "$api_token"
+			} >"$tmp_dir/wgetrc"
+			api_wget "$2" --config="$tmp_dir/wgetrc"
 		else
-			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
-				--header="Accept: application/vnd.github+json" "$api_url" 2>"$tmp_dir/wget.err" || true
+			# busybox wget reads no such file, so the token is an argument.
+			api_wget "$2" --header="Authorization: Bearer $api_token"
 		fi
 		api_status=$(sed -n 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$tmp_dir/wget.err" | tail -n 1)
 		[ -n "$api_status" ] || api_status=000
@@ -45,10 +69,10 @@ download() {
 	ui_debug "GET $1"
 	if [ "$http_tool" = curl ]; then
 		curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
-			--retry 3 --retry-delay 1 --connect-timeout 20 \
+			--retry 3 --retry-delay 1 --connect-timeout 20 --speed-limit 1 --speed-time 30 \
 			--user-agent "installer.dev" --output "$2" "$1"
 	else
-		wget --quiet --user-agent="installer.dev" --output-document="$2" "$1"
+		wget --quiet -T 20 --user-agent="installer.dev" --output-document="$2" "$1"
 	fi
 }
 
@@ -57,7 +81,7 @@ download() {
 fetch_release() {
 	if [ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ]; then
 		case "$INSTL_VERSION" in
-			*[!A-Za-z0-9._+/-]*) die "INSTL_VERSION contains unsupported characters: $INSTL_VERSION" ;;
+			*[!A-Za-z0-9._+/-]* | *..*) die "INSTL_VERSION is not a valid release tag: $INSTL_VERSION" ;;
 		esac
 		release_path="/repos/$INSTL_OWNER/$INSTL_REPO/releases/tags/$INSTL_VERSION"
 	else
@@ -147,10 +171,30 @@ choose_asset() {
 	sums_name=$(sed -n 's/^sums	\([^	]*\)	.*/\1/p' "$tmp_dir/choice.txt")
 	sums_url=$(sed -n 's/^sums	[^	]*	\(.*\)/\1/p' "$tmp_dir/choice.txt")
 
-	case "$asset_url" in
-		https://github.com/* | https://objects.githubusercontent.com/*) ;;
-		*) die "Unexpected download URL for $asset_name: $asset_url" ;;
+	case "$asset_name" in
+		"" | . | .. | */*) die "Unexpected file name in release $release_tag: $asset_name" ;;
 	esac
+	github_url "$asset_url" || die "Unexpected download URL for $asset_name: $asset_url"
+	[ -z "$sums_url" ] || github_url "$sums_url" || die "Unexpected download URL for $sums_name: $sums_url"
+}
+
+# Tests whether a download URL points at GitHub.
+github_url() {
+	case "$1" in
+		https://github.com/* | https://objects.githubusercontent.com/*) return 0 ;;
+	esac
+	return 1
+}
+
+# Stops when the download is not as long as the release says, which means
+# the transfer was cut short.
+check_size() {
+	case "$asset_size" in
+		"" | *[!0-9]*) return 0 ;;
+	esac
+	actual_size=$(wc -c <"$1" | tr -d ' ')
+	[ "$actual_size" = "$asset_size" ] || die "The download of $asset_name is incomplete" \
+		"received $actual_size of $asset_size bytes" "Run the command again."
 }
 
 sha256_of() {
@@ -185,8 +229,8 @@ verify_asset() {
 	elif [ -n "$sums_url" ]; then
 		download "$sums_url" "$tmp_dir/sums" || die "Could not download $sums_name"
 		actual=$(sha256_of "$1")
-		# A line names the file ("<hash>  name", "<hash> *name" or BSD style
-		# "SHA256 (name) = <hash>") and carries one or more hex hashes.
+		# A line names the file ("<hash>  name", "<hash> *name", "<hash>  dist/name"
+		# or BSD style "SHA256 (name) = <hash>") and carries one or more hex hashes.
 		match=$(awk -v name="$asset_name" -v want="$actual" '
 			NF == 0 { next }
 			{
@@ -194,7 +238,7 @@ verify_asset() {
 				named = 0
 				for (i = 1; i <= NF; i++) {
 					f = $i
-					sub(/^\*/, "", f); sub(/^\.\//, "", f); sub(/^\(/, "", f); sub(/\)$/, "", f)
+					sub(/^\*/, "", f); sub(/^\(/, "", f); sub(/\)$/, "", f); sub(/^.*\//, "", f)
 					if (f == name) named = 1
 				}
 				for (i = 1; i <= NF; i++) {

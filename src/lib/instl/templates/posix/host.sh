@@ -106,10 +106,25 @@ detect_tools() {
 	ui_debug "tools: http=$http_tool unzip=$have_unzip xz=$have_xz bzip2=$have_bzip2 zstd=$have_zstd sha256=${sha256_tool:-none}"
 }
 
+# Prints a path without trailing slashes. Links are compared with the paths
+# as text, so "/opt/bin/" and "/opt/bin" have to come out the same.
+trim_slashes() {
+	trimmed=$1
+	while :; do
+		case "$trimmed" in
+			?*/) trimmed=${trimmed%/} ;;
+			*) break ;;
+		esac
+	done
+	printf '%s' "$trimmed"
+}
+
 # Install locations. INSTL_HOME holds one directory per installed repo,
 # INSTL_BIN_DIR the command links. Root installs go system-wide.
 resolve_paths() {
 	if [ "$(id -u)" = 0 ]; then
+		# cloud-init and system services start root scripts without HOME.
+		[ -n "${HOME:-}" ] || HOME=~root
 		default_home=/usr/local/lib/instl
 		default_bin=/usr/local/bin
 	else
@@ -119,8 +134,15 @@ resolve_paths() {
 	fi
 	instl_home="${INSTL_HOME:-$default_home}"
 	bin_dir="${INSTL_BIN_DIR:-$default_bin}"
+	# Receipts and the lists the scripts work through hold one path per line.
+	case "$instl_home$bin_dir" in
+		*"
+"*) die "INSTL_HOME and INSTL_BIN_DIR must not contain a line break" ;;
+	esac
 	case "$instl_home" in /*) ;; *) die "INSTL_HOME must be an absolute path: $instl_home" ;; esac
 	case "$bin_dir" in /*) ;; *) die "INSTL_BIN_DIR must be an absolute path: $bin_dir" ;; esac
+	instl_home=$(trim_slashes "$instl_home")
+	bin_dir=$(trim_slashes "$bin_dir")
 
 	app_dir="$instl_home/$INSTL_SLUG"
 	# shellcheck disable=SC2034 # The scripts for all installs read other receipts.
@@ -136,11 +158,35 @@ can_prompt() {
 }
 
 make_temp_dir() {
-	tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t instl)
-	trap 'rm -rf "$tmp_dir"' EXIT
-	trap 'rm -rf "$tmp_dir"; exit 130' INT
-	trap 'rm -rf "$tmp_dir"; exit 143' TERM
+	tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t instl) || die "Could not create a temporary directory"
+	set_traps
 	ui_debug "temp: $tmp_dir"
+}
+
+# The directory an install is put together in before it is swapped in. It
+# lies in $instl_home, so the swap never crosses a file system. $$ is the
+# same in the subshells of the update, so the main shell cleans up after them.
+staging_path() {
+	printf '%s' "$instl_home/.staging/$$"
+}
+
+# Removes the temporary files, and the staging directory of an install that
+# did not get to its swap.
+cleanup() {
+	ui_settle
+	rm -rf "${tmp_dir:?}"
+	cleanup_staging=$(staging_path)
+	if [ -d "$cleanup_staging" ] && [ ! -e "$cleanup_staging/keep" ]; then
+		rm -rf "$cleanup_staging"
+		rmdir "${cleanup_staging%/*}" 2>/dev/null || true
+	fi
+}
+
+set_traps() {
+	trap cleanup EXIT
+	trap 'cleanup; exit 129' HUP
+	trap 'cleanup; exit 130' INT
+	trap 'cleanup; exit 143' TERM
 }
 
 # Reads a value from a receipt file: receipt_get <file> <key>

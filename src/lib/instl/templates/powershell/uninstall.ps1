@@ -5,8 +5,19 @@ function Invoke-Instl {
     Write-InstlHeader "$(Format-Code "$InstlOwner/$InstlRepo") $(Format-Dim 'uninstall')"
     Resolve-InstlPaths
 
+    # INSTL_HOME may point at a folder with other content. Only a folder with
+    # a receipt is an install.
+    if ((Test-Path -LiteralPath $Instl.AppDir) -and -not (Test-Path -LiteralPath $Instl.Receipt) -and
+        @(Get-ChildItem -LiteralPath $Instl.AppDir -Force).Count -gt 0) {
+        Stop-Instl "$(Format-Tilde $Instl.AppDir) is not an installer.dev install" @('It holds no install receipt, so it was left alone. Remove it yourself if it should go.')
+    }
+
     $removed = $false
-    $dirs = @(Get-InstlReceipt 'path')
+    # Only folders of this install leave the PATH, whatever the receipt lists.
+    $dirs = @($Instl.AppDir)
+    foreach ($dir in (Get-InstlReceipt 'path')) {
+        if ((Test-InstlInside $dir $Instl.AppDir) -and $dirs -notcontains $dir) { $dirs += $dir }
+    }
     if (Test-Path -LiteralPath $Instl.AppDir) {
         $version = Get-InstlReceipt 'version'
         try {
@@ -21,8 +32,6 @@ function Invoke-Instl {
         Write-InstlStep 'Removed' "$(Format-Tilde $Instl.AppDir)$suffix"
         $removed = $true
     }
-    if (-not ($dirs -contains $Instl.AppDir)) { $dirs += $Instl.AppDir }
-
     $userPath = Get-InstlUserPath
     $cleaned = Remove-InstlPathEntries $userPath $dirs
     if ($cleaned -ne (@($userPath -split ';' | Where-Object { $_ }) -join ';')) {

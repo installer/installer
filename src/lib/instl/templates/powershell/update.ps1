@@ -82,6 +82,9 @@ function Invoke-Instl {
         $Instl.Changed = $false
         New-InstlTemp
         try {
+            # The name goes into the API path. A receipt without a usable
+            # source line leaves the folder name, which can be anything.
+            if ($install.Repo -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z') { Stop-Instl "Not a GitHub repository: $($install.Repo)" }
             $outcome = Install-InstlRelease $hostArch $avx2
             switch ($outcome.Result) {
                 'current' { Write-InstlResult $step (Format-Dim "$($outcome.Tag) $($Instl.G.Dot) up to date"); $current++ }
