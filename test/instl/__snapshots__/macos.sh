@@ -307,10 +307,25 @@ detect_tools() {
 	ui_debug "tools: http=$http_tool unzip=$have_unzip xz=$have_xz bzip2=$have_bzip2 zstd=$have_zstd sha256=${sha256_tool:-none}"
 }
 
+# Prints a path without trailing slashes. Links are compared with the paths
+# as text, so "/opt/bin/" and "/opt/bin" have to come out the same.
+trim_slashes() {
+	trimmed=$1
+	while :; do
+		case "$trimmed" in
+			?*/) trimmed=${trimmed%/} ;;
+			*) break ;;
+		esac
+	done
+	printf '%s' "$trimmed"
+}
+
 # Install locations. INSTL_HOME holds one directory per installed repo,
 # INSTL_BIN_DIR the command links. Root installs go system-wide.
 resolve_paths() {
 	if [ "$(id -u)" = 0 ]; then
+		# cloud-init and system services start root scripts without HOME.
+		[ -n "${HOME:-}" ] || HOME=~root
 		default_home=/usr/local/lib/instl
 		default_bin=/usr/local/bin
 	else
@@ -320,8 +335,15 @@ resolve_paths() {
 	fi
 	instl_home="${INSTL_HOME:-$default_home}"
 	bin_dir="${INSTL_BIN_DIR:-$default_bin}"
+	# Receipts and the lists the scripts work through hold one path per line.
+	case "$instl_home$bin_dir" in
+		*"
+"*) die "INSTL_HOME and INSTL_BIN_DIR must not contain a line break" ;;
+	esac
 	case "$instl_home" in /*) ;; *) die "INSTL_HOME must be an absolute path: $instl_home" ;; esac
 	case "$bin_dir" in /*) ;; *) die "INSTL_BIN_DIR must be an absolute path: $bin_dir" ;; esac
+	instl_home=$(trim_slashes "$instl_home")
+	bin_dir=$(trim_slashes "$bin_dir")
 
 	app_dir="$instl_home/$INSTL_SLUG"
 	# shellcheck disable=SC2034 # The scripts for all installs read other receipts.
@@ -337,11 +359,35 @@ can_prompt() {
 }
 
 make_temp_dir() {
-	tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t instl)
-	trap 'rm -rf "$tmp_dir"' EXIT
-	trap 'rm -rf "$tmp_dir"; exit 130' INT
-	trap 'rm -rf "$tmp_dir"; exit 143' TERM
+	tmp_dir=$(mktemp -d 2>/dev/null || mktemp -d -t instl) || die "Could not create a temporary directory"
+	set_traps
 	ui_debug "temp: $tmp_dir"
+}
+
+# The directory an install is put together in before it is swapped in. It
+# lies in $instl_home, so the swap never crosses a file system. $$ is the
+# same in the subshells of the update, so the main shell cleans up after them.
+staging_path() {
+	printf '%s' "$instl_home/.staging/$$"
+}
+
+# Removes the temporary files, and the staging directory of an install that
+# did not get to its swap.
+cleanup() {
+	ui_settle
+	rm -rf "${tmp_dir:?}"
+	cleanup_staging=$(staging_path)
+	if [ -d "$cleanup_staging" ] && [ ! -e "$cleanup_staging/keep" ]; then
+		rm -rf "$cleanup_staging"
+		rmdir "${cleanup_staging%/*}" 2>/dev/null || true
+	fi
+}
+
+set_traps() {
+	trap cleanup EXIT
+	trap 'cleanup; exit 129' HUP
+	trap 'cleanup; exit 130' INT
+	trap 'cleanup; exit 143' TERM
 }
 
 # Reads a value from a receipt file: receipt_get <file> <key>
@@ -354,11 +400,28 @@ receipt_get() {
 # API. GITHUB_TOKEN or GH_TOKEN raises the rate limit from 60 to 5000 requests
 # per hour; it is only ever sent to api.github.com.
 
+# wget for the API: api_wget <output file> [wget arguments]
+api_wget() {
+	api_out=$1
+	shift
+	wget --quiet --server-response -T 20 --output-document="$api_out" --user-agent="installer.dev" \
+		--header="Accept: application/vnd.github+json" --header="X-GitHub-Api-Version: 2022-11-28" \
+		"$@" "$api_url" 2>"$tmp_dir/wget.err" || true
+}
+
 # Fetches an API path into a file and sets api_status to the HTTP status
 # (000 when the request failed before an answer arrived).
 api_get() {
 	api_url="https://api.github.com$1"
 	api_token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
+	# The token goes into a header and a config file. A quote or a line break
+	# in it would add lines of its own to either.
+	case "$api_token" in
+		*[!A-Za-z0-9_.=+/~-]*)
+			die "GITHUB_TOKEN or GH_TOKEN holds characters that no GitHub token has" \
+				"Check it for quotes, spaces and line breaks, or unset it."
+			;;
+	esac
 	ui_debug "GET $api_url$([ -n "$api_token" ] && printf ' (with token)')"
 	if [ "$http_tool" = curl ]; then
 		# The token goes through a config file on stdin so it never shows up in
@@ -370,17 +433,24 @@ api_get() {
 				[ -n "$api_token" ] && printf 'header = "Authorization: Bearer %s"\n' "$api_token"
 				true
 			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
-				--retry 3 --retry-delay 1 --connect-timeout 20 \
+				--retry 3 --retry-delay 1 --connect-timeout 20 --speed-limit 1 --speed-time 30 \
 				--user-agent "installer.dev" --output "$2" --write-out '%{http_code}' "$api_url" 2>"$tmp_dir/curl.err"
 		) || api_status=000
 	else
-		if [ -n "$api_token" ]; then
-			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
-				--header="Accept: application/vnd.github+json" \
-				--header="Authorization: Bearer $api_token" "$api_url" 2>"$tmp_dir/wget.err" || true
+		if [ -z "$api_token" ]; then
+			api_wget "$2"
+		elif wget --version 2>/dev/null | grep -q "GNU Wget"; then
+			# GNU wget takes the token from a startup file, which keeps it out of
+			# the process list. The file starts with the user's own settings,
+			# because --config replaces theirs.
+			{
+				cat "${WGETRC:-$HOME/.wgetrc}" 2>/dev/null || true
+				printf '\nheader = Authorization: Bearer %s\n' "$api_token"
+			} >"$tmp_dir/wgetrc"
+			api_wget "$2" --config="$tmp_dir/wgetrc"
 		else
-			wget --quiet --server-response --output-document="$2" --user-agent="installer.dev" \
-				--header="Accept: application/vnd.github+json" "$api_url" 2>"$tmp_dir/wget.err" || true
+			# busybox wget reads no such file, so the token is an argument.
+			api_wget "$2" --header="Authorization: Bearer $api_token"
 		fi
 		api_status=$(sed -n 's/.*HTTP\/[0-9.]* \([0-9][0-9][0-9]\).*/\1/p' "$tmp_dir/wget.err" | tail -n 1)
 		[ -n "$api_status" ] || api_status=000
@@ -397,10 +467,10 @@ download() {
 	ui_debug "GET $1"
 	if [ "$http_tool" = curl ]; then
 		curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
-			--retry 3 --retry-delay 1 --connect-timeout 20 \
+			--retry 3 --retry-delay 1 --connect-timeout 20 --speed-limit 1 --speed-time 30 \
 			--user-agent "installer.dev" --output "$2" "$1"
 	else
-		wget --quiet --user-agent="installer.dev" --output-document="$2" "$1"
+		wget --quiet -T 20 --user-agent="installer.dev" --output-document="$2" "$1"
 	fi
 }
 
@@ -409,7 +479,7 @@ download() {
 fetch_release() {
 	if [ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ]; then
 		case "$INSTL_VERSION" in
-			*[!A-Za-z0-9._+/-]*) die "INSTL_VERSION contains unsupported characters: $INSTL_VERSION" ;;
+			*[!A-Za-z0-9._+/-]* | *..*) die "INSTL_VERSION is not a valid release tag: $INSTL_VERSION" ;;
 		esac
 		release_path="/repos/$INSTL_OWNER/$INSTL_REPO/releases/tags/$INSTL_VERSION"
 	else
@@ -499,10 +569,30 @@ choose_asset() {
 	sums_name=$(sed -n 's/^sums	\([^	]*\)	.*/\1/p' "$tmp_dir/choice.txt")
 	sums_url=$(sed -n 's/^sums	[^	]*	\(.*\)/\1/p' "$tmp_dir/choice.txt")
 
-	case "$asset_url" in
-		https://github.com/* | https://objects.githubusercontent.com/*) ;;
-		*) die "Unexpected download URL for $asset_name: $asset_url" ;;
+	case "$asset_name" in
+		"" | . | .. | */*) die "Unexpected file name in release $release_tag: $asset_name" ;;
 	esac
+	github_url "$asset_url" || die "Unexpected download URL for $asset_name: $asset_url"
+	[ -z "$sums_url" ] || github_url "$sums_url" || die "Unexpected download URL for $sums_name: $sums_url"
+}
+
+# Tests whether a download URL points at GitHub.
+github_url() {
+	case "$1" in
+		https://github.com/* | https://objects.githubusercontent.com/*) return 0 ;;
+	esac
+	return 1
+}
+
+# Stops when the download is not as long as the release says, which means
+# the transfer was cut short.
+check_size() {
+	case "$asset_size" in
+		"" | *[!0-9]*) return 0 ;;
+	esac
+	actual_size=$(wc -c <"$1" | tr -d ' ')
+	[ "$actual_size" = "$asset_size" ] || die "The download of $asset_name is incomplete" \
+		"received $actual_size of $asset_size bytes" "Run the command again."
 }
 
 sha256_of() {
@@ -537,8 +627,8 @@ verify_asset() {
 	elif [ -n "$sums_url" ]; then
 		download "$sums_url" "$tmp_dir/sums" || die "Could not download $sums_name"
 		actual=$(sha256_of "$1")
-		# A line names the file ("<hash>  name", "<hash> *name" or BSD style
-		# "SHA256 (name) = <hash>") and carries one or more hex hashes.
+		# A line names the file ("<hash>  name", "<hash> *name", "<hash>  dist/name"
+		# or BSD style "SHA256 (name) = <hash>") and carries one or more hex hashes.
 		match=$(awk -v name="$asset_name" -v want="$actual" '
 			NF == 0 { next }
 			{
@@ -546,7 +636,7 @@ verify_asset() {
 				named = 0
 				for (i = 1; i <= NF; i++) {
 					f = $i
-					sub(/^\*/, "", f); sub(/^\.\//, "", f); sub(/^\(/, "", f); sub(/\)$/, "", f)
+					sub(/^\*/, "", f); sub(/^\(/, "", f); sub(/\)$/, "", f); sub(/^.*\//, "", f)
 					if (f == name) named = 1
 				}
 				for (i = 1; i <= NF; i++) {
@@ -712,6 +802,15 @@ setup_path() {
 		ui_debug "$bin_dir is already on PATH"
 		return 0
 	fi
+
+	# The directory is written into shell files inside quotes. These characters
+	# would end the quotes or run as code when a shell starts.
+	case "$bin_dir" in
+		*[\"\'\$\`\\:]*)
+			ui_warn "PATH unchanged: $(tilde "$bin_dir") has characters that are not safe in a shell file"
+			return 0
+			;;
+	esac
 
 	current_shell=$(basename "${SHELL:-sh}")
 	all_shells=$(installed_shells)
@@ -1199,24 +1298,39 @@ unzip_to() {
 	fi
 }
 
+# Tests whether a name can be a command. It becomes a file name in the bin
+# directory, a line in the receipt and text on the terminal.
+valid_command_name() {
+	case "$1" in
+		"" | [!A-Za-z0-9_]* | *[!A-Za-z0-9._+-]*) return 1 ;;
+	esac
+	return 0
+}
+
 # Unpacks the asset into $tmp_dir/stage and sets payload_root to the
 # directory that becomes the app directory.
 unpack() {
 	stage="$tmp_dir/stage"
 	mkdir "$stage"
-	archive="$tmp_dir/$asset_name"
+	archive="$tmp_dir/asset"
 	single_name=""
 	case "$asset_format" in
 		gz | xz) single_name=$(command_name_of "${asset_name%.*}") ;;
 		binary | appimage) single_name=$(command_name_of "$asset_name") ;;
 	esac
-	ui_debug "unpacking $asset_format into $stage"
 	case "$asset_format" in
-		tar.gz) tar -xzf "$archive" -C "$stage" ;;
-		tar.xz) xz -dc "$archive" | tar -xf - -C "$stage" ;;
-		tar.bz2) bzip2 -dc "$archive" | tar -xf - -C "$stage" ;;
-		tar.zst) zstd -dc "$archive" | tar -xf - -C "$stage" ;;
-		tar) tar -xf "$archive" -C "$stage" ;;
+		gz | xz | binary | appimage)
+			valid_command_name "$single_name" || die "Cannot name a command after $asset_name"
+			;;
+	esac
+	ui_debug "unpacking $asset_format into $stage"
+	# tar -o: root gets files owned by root, not by the IDs in the archive.
+	case "$asset_format" in
+		tar.gz) tar -xzof "$archive" -C "$stage" ;;
+		tar.xz) xz -dc "$archive" | tar -xof - -C "$stage" ;;
+		tar.bz2) bzip2 -dc "$archive" | tar -xof - -C "$stage" ;;
+		tar.zst) zstd -dc "$archive" | tar -xof - -C "$stage" ;;
+		tar) tar -xof "$archive" -C "$stage" ;;
 		zip) unzip_to "$archive" "$stage" ;;
 		gz) gzip -dc "$archive" >"$stage/$single_name" ;;
 		xz) xz -dc "$archive" >"$stage/$single_name" ;;
@@ -1224,10 +1338,17 @@ unpack() {
 		*) false ;;
 	esac || die "Could not unpack $asset_name"
 
+	# Root unpacks with the modes in the archive. Nobody else may write to the
+	# files, and none of them runs with the rights of its owner.
+	chmod -R go-w,a-s "$stage" 2>/dev/null || true
+	# The folder macOS adds to zip files holds no part of the program.
+	rm -rf "$stage/__MACOSX"
+
 	# An archive that wraps everything in one folder gets that folder unwrapped.
 	payload_root="$stage"
 	entries=$(ls -A "$stage")
-	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] && [ -d "$stage/$entries" ]; then
+	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] &&
+		[ -d "$stage/$entries" ] && [ ! -L "$stage/$entries" ]; then
 		payload_root="$stage/$entries"
 	fi
 }
@@ -1272,18 +1393,38 @@ find_commands() {
 	done <"$tmp_dir/files.txt"
 	found_list="$tmp_dir/binaries.txt"
 	[ -s "$found_list" ] || found_list="$tmp_dir/scripts.txt"
+	# The second awk applies the rule of valid_command_name.
 	LC_ALL=C awk -v mode=names -f "$tmp_dir/assets.awk" "$found_list" |
-		awk -F '\t' '!seen[$2]++' >"$tmp_dir/commands.txt"
+		LC_ALL=C awk -F '\t' 'NF == 2 && $2 ~ /^[A-Za-z0-9_][A-Za-z0-9._+-]*$/ && !seen[$2]++' >"$tmp_dir/commands.txt"
 	[ -s "$tmp_dir/commands.txt" ] || die "$asset_name contains no executable" \
 		"installer.dev links native binaries (or scripts with a shebang) from the release file."
 	ui_debug "commands: $(cut -f 2 "$tmp_dir/commands.txt" | tr '\n' ' ')"
+}
+
+# Fails when the install directory holds something no install put there.
+# INSTL_HOME may point at a directory with other content.
+check_app_dir() {
+	[ -e "$app_dir" ] || [ -L "$app_dir" ] || return 0
+	[ ! -f "$receipt" ] || return 0
+	if [ -d "$app_dir" ] && [ -z "$(ls -A "$app_dir" 2>/dev/null)" ]; then
+		return 0
+	fi
+	if [ "${INSTL_FORCE:-0}" = 1 ]; then
+		ui_warn "Replacing $(tilde "$app_dir"), which holds no install receipt"
+	else
+		die "$(tilde "$app_dir") already exists" \
+			"Not replaced because it holds no install receipt, so installer.dev did not put it there." \
+			"Move it away, or run again with INSTL_FORCE=1 to replace it."
+	fi
 }
 
 # Fails when a command name is taken by something this install does not own.
 check_conflicts() {
 	while IFS='	' read -r rel name; do
 		target="$bin_dir/$name"
-		if [ -L "$target" ]; then
+		if [ -d "$target" ] && [ ! -L "$target" ]; then
+			die "$(tilde "$target") is a directory" "The command $name cannot be linked there. Move the directory away."
+		elif [ -L "$target" ]; then
 			link=$(readlink "$target")
 			case "$link" in
 				"$app_dir"/*) continue ;;
@@ -1312,7 +1453,8 @@ links_intact() {
 	sed -n 's/^command=//p' "$receipt" >"$tmp_dir/receipt-commands.txt"
 	[ -s "$tmp_dir/receipt-commands.txt" ] || return 1
 	while IFS= read -r name; do
-		[ -L "$bin_dir/$name" ] || return 1
+		# -e follows the link, so the file it points at has to exist.
+		[ -L "$bin_dir/$name" ] && [ -e "$bin_dir/$name" ] || return 1
 		case "$(readlink "$bin_dir/$name")" in
 			"$app_dir"/*) ;;
 			*) return 1 ;;
@@ -1320,22 +1462,18 @@ links_intact() {
 	done <"$tmp_dir/receipt-commands.txt"
 }
 
-# Moves the payload into place and links the commands.
+# Moves the payload into place and links the commands. The payload gets its
+# receipt in a staging directory on the file system of $instl_home, so the
+# swap is two renames and the install directory always holds a whole install.
 commit() {
 	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
-	next_dir="$app_dir.new.$$"
-	rm -rf "$next_dir"
-	mv "$payload_root" "$next_dir" || die "Could not write to $(tilde "$instl_home")"
-	instl_changed=1
-	rm -rf "$app_dir"
-	mv "$next_dir" "$app_dir" || die "Could not move the new files into $(tilde "$app_dir")"
-
+	staging_dir=$(staging_path)
+	rm -rf "$staging_dir"
+	mkdir -p "$staging_dir" || die "Could not write to $(tilde "$instl_home")"
+	mv "$payload_root" "$staging_dir/new" || die "Could not write to $(tilde "$instl_home")"
 	while IFS='	' read -r rel name; do
-		chmod 755 "$app_dir/$rel"
-		rm -f "$bin_dir/$name"
-		ln -s "$app_dir/$rel" "$bin_dir/$name" || die "Could not link $(tilde "$bin_dir/$name")"
+		chmod 755 "$staging_dir/new/$rel" || die "Could not make $name executable"
 	done <"$tmp_dir/commands.txt"
-
 	{
 		printf 'source=%s\n' "$INSTL_ORIGIN/$INSTL_OWNER/$INSTL_REPO"
 		printf 'version=%s\n' "$release_tag"
@@ -1344,7 +1482,34 @@ commit() {
 		printf 'bin_dir=%s\n' "$bin_dir"
 		[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && printf 'pinned=true\n'
 		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
-	} >"$receipt"
+	} >"$staging_dir/new/.instl-receipt" || die "Could not write the install receipt"
+
+	# A signal between the two renames would leave no install behind.
+	trap '' HUP INT TERM
+	if [ -e "$app_dir" ] || [ -L "$app_dir" ]; then
+		mv "$app_dir" "$staging_dir/old" || die "Could not replace $(tilde "$app_dir")"
+	fi
+	if ! mv "$staging_dir/new" "$app_dir"; then
+		if [ -e "$staging_dir/old" ] || [ -L "$staging_dir/old" ]; then
+			if ! mv "$staging_dir/old" "$app_dir"; then
+				# The marker keeps the cleanup away from the previous install.
+				: >"$staging_dir/keep"
+				instl_changed=1
+				die "Could not move the new files into $(tilde "$app_dir")" \
+					"The previous install is in $(tilde "$staging_dir/old")"
+			fi
+		fi
+		die "Could not move the new files into $(tilde "$app_dir")"
+	fi
+	instl_changed=1
+	set_traps
+	rm -rf "$staging_dir" || true
+	rmdir "${staging_dir%/*}" 2>/dev/null || true
+
+	while IFS='	' read -r rel name; do
+		rm -f "$bin_dir/$name" || die "Could not replace $(tilde "$bin_dir/$name")"
+		ln -s "$app_dir/$rel" "$bin_dir/$name" || die "Could not link $(tilde "$bin_dir/$name")"
+	done <"$tmp_dir/commands.txt"
 }
 
 # Warns when another command of the same name comes first on PATH.
@@ -1372,10 +1537,12 @@ command_list() {
 # a sub-second clock. GNU date knows %N, macOS has perl, and busybox systems
 # have /proc/uptime.
 clock_ms() {
+	# A date without %N leaves the N in, or prints the ten digits of the
+	# seconds alone.
 	now=$(date +%s%3N 2>/dev/null || true)
 	case "$now" in
 		'' | *[!0-9]*) ;;
-		*) printf '%s\n' "$now" && return ;;
+		?????????????*) printf '%s\n' "$now" && return ;;
 	esac
 	if [ -r /proc/uptime ]; then
 		awk '{ printf "%d\n", $1 * 1000 }' /proc/uptime 2>/dev/null || true
@@ -1389,6 +1556,7 @@ clock_ms() {
 format_duration() {
 	[ -n "$1" ] && [ -n "$2" ] || return 0
 	ms=$(($2 - $1))
+	[ "$ms" -ge 0 ] || return 0
 	if [ "$ms" -lt 1000 ]; then
 		printf '%sms' "$ms"
 	elif [ "$ms" -lt 60000 ]; then
@@ -1436,11 +1604,13 @@ install_release() {
 		return
 	fi
 
+	check_app_dir
 	ui_wait "Downloading $asset_name"
-	download "$asset_url" "$tmp_dir/$asset_name" || die "Could not download $asset_name" "$asset_url"
+	download "$asset_url" "$tmp_dir/asset" || die "Could not download $asset_name" "$asset_url"
+	check_size "$tmp_dir/asset"
 	size_text=$(human_size "$asset_size")
 	ui_step "Downloaded" "$asset_name${size_text:+ $(dim "$g_dot $size_text")}"
-	verify_asset "$tmp_dir/$asset_name"
+	verify_asset "$tmp_dir/asset"
 
 	unpack
 	find_commands

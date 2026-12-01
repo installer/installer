@@ -110,6 +110,12 @@ function Stop-Instl([string]$Message, [string[]]$Details = @()) {
     throw [System.OperationCanceledException]::new("installer.dev: $Message")
 }
 
+# Reads an answer from the console. Returns $null when the host cannot ask,
+# as in powershell -NonInteractive.
+function Read-InstlAnswer([string]$Prompt) {
+    try { return [string](Read-Host $Prompt) } catch { return $null }
+}
+
 function Format-Tilde([string]$Path) {
     if ($Path.StartsWith($env:LOCALAPPDATA, [StringComparison]::OrdinalIgnoreCase)) {
         return '%LOCALAPPDATA%' + $Path.Substring($env:LOCALAPPDATA.Length)
@@ -225,6 +231,14 @@ function Remove-InstlPathEntries([string]$PathValue, [string[]]$Dirs) {
         if (-not $drop) { $kept += $entry }
     }
     return ($kept -join ';')
+}
+
+# Tests whether a path is a folder or lies inside it. Either may be written
+# with forward slashes.
+function Test-InstlInside([string]$Path, [string]$Folder) {
+    $inner = $Path.Replace('/', '\').TrimEnd('\')
+    $outer = $Folder.Replace('/', '\').TrimEnd('\')
+    return $inner -ieq $outer -or $inner.StartsWith($outer + '\', [StringComparison]::OrdinalIgnoreCase)
 }
 
 function Remove-InstlFromSessionPath([string[]]$Dirs) {

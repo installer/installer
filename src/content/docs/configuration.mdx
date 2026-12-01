@@ -33,7 +33,7 @@ The script reads these variables at run time. Environment variables override the
 | `INSTL_HOME` | see [Install locations](/docs/install-locations) | Directory for the installed files. Absolute path. |
 | `INSTL_BIN_DIR` | see [Install locations](/docs/install-locations) | Directory for the command links. Linux and macOS only. Absolute path. |
 | `INSTL_MODIFY_PATH` | ask, or `current` without a terminal | `all`, `current` or `no`. On Windows, `all` and `current` both mean yes. |
-| `INSTL_FORCE` | `0` | `1` reinstalls the same version and replaces conflicting commands. |
+| `INSTL_FORCE` | `0` | `1` reinstalls the same version, and replaces conflicting commands and an install directory without a receipt. |
 | `INSTL_REQUIRE_CHECKSUM` | `0` | `1` refuses releases without a checksum. |
 | `INSTL_YES` | `0` | `1` lets [Remove everything](/docs/uninstall#remove-everything) remove without asking. |
 | `GITHUB_TOKEN`, `GH_TOKEN` | unset | Token for the GitHub API, to raise the rate limit. |

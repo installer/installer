@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   readlinkSync,
   rmSync,
   writeFileSync,
@@ -25,7 +26,7 @@ while [ $# -gt 0 ]; do
 		--output) out=$2; shift ;;
 		--write-out) format=$2; shift ;;
 		--config) cat >/dev/null; shift ;;
-		--proto | --retry | --retry-delay | --connect-timeout | --user-agent) shift ;;
+		--proto | --retry | --retry-delay | --connect-timeout | --speed-limit | --speed-time | --user-agent) shift ;;
 		-*) ;;
 		*) url=$1 ;;
 	esac
@@ -314,6 +315,97 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(result.stderr).toContain("Removed     ~/.local/share/instl/acme/tool · v1.0.0");
   });
 
+  it("stops on a download that is shorter than the release says", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const latest = join(fake, "api/repos/acme/tool/releases/latest.json");
+    const release = JSON.parse(readFileSync(latest, "utf8")) as { assets: { size: number }[] };
+    release.assets[0]!.size += 1;
+    write(latest, JSON.stringify(release));
+
+    const result = install();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("The download of tool_1.0.0_linux_amd64.tar.gz is incomplete");
+    expect(result.stderr).toContain("Nothing was changed");
+    expect(existsSync(appDir())).toBe(false);
+  });
+
+  it("leaves a directory without a receipt alone", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const mine = join(appDir(), "notes.txt");
+    write(mine, "mine");
+
+    const result = install();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("~/.local/share/instl/acme/tool already exists");
+    expect(result.requests.some((url) => url.includes("/download/"))).toBe(false);
+
+    const uninstalled = install({}, { action: "uninstall" });
+    expect(uninstalled.status).toBe(1);
+    expect(uninstalled.stderr).toContain("is not an installer.dev install");
+    expect(readFileSync(mine, "utf8")).toBe("mine");
+
+    expect(install({ INSTL_FORCE: "1" }).status).toBe(0);
+    expect(existsSync(mine)).toBe(false);
+    expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
+  });
+
+  it("leaves no staging directory behind", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    publish("v2.0.0", [archive("v2.0.0")]);
+    expect(install().status).toBe(0);
+    expect(readdirSync(join(home, ".local/share/instl"))).toEqual(["acme"]);
+    expect(readdirSync(join(home, ".local/share/instl/acme"))).toEqual(["tool"]);
+  });
+
+  it("reinstalls when the installed command is gone", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    rmSync(join(appDir(), "tool"));
+
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(result.stderr).not.toContain("already installed");
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0");
+  });
+
+  it("links only files whose names can be commands", () => {
+    publish("v1.0.0", [
+      { name: "tool_1.0.0_linux_amd64.tar.gz", files: { tool: fakeBinary("tool"), "bad name": fakeBinary("bad"), "-rf": fakeBinary("dash") } },
+    ]);
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(readdirSync(join(home, ".local/bin"))).toEqual(["tool"]);
+    expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8").match(/^command=/gm)).toHaveLength(1);
+  });
+
+  it("writes no PATH line for a bin directory that is not safe inside quotes", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const binDir = join(home, 'bin"; touch pwned; "');
+    const result = install({ INSTL_BIN_DIR: binDir });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("PATH unchanged");
+    expect(existsSync(join(home, ".bashrc"))).toBe(false);
+    expect(lstatSync(join(binDir, "tool")).isSymbolicLink()).toBe(true);
+  });
+
+  it("treats a bin directory with a trailing slash as the same directory", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    publish("v2.0.0", [archive("v2.0.0")]);
+    const result = install({ INSTL_BIN_DIR: `${join(home, ".local/bin")}/`, INSTL_HOME: `${join(home, ".local/share/instl")}//` });
+    expect(result.status).toBe(0);
+    expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
+  });
+
+  it("rejects a token that would break out of the request header", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const result = install({ GITHUB_TOKEN: 'ghp_x"\nurl = "https://example.com' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("holds characters that no GitHub token has");
+    expect(result.requests).toEqual([""]);
+  });
+
   it("records a pinned install in the receipt until the next unpinned run", () => {
     publish("v1.0.0", [archive("v1.0.0")]);
     expect(install({}, { version: "v1.0.0" }).status).toBe(0);
@@ -371,6 +463,20 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(result.stderr).toContain("acme/tool   v1.0.0 · up to date");
     expect(result.stderr).toContain("1 up to date, 1 failed");
   });
+  it("fails an install whose name cannot be a repository", () => {
+    write(join(home, ".local/share/instl/ghost/go ne/.instl-receipt"), "version=v1.0.0\n");
+    const result = update();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Not a GitHub repository: ghost/go ne");
+    expect(result.requests).toEqual([""]);
+  });
+
+  it("finds installs of repositories that start with a dot", () => {
+    write(join(home, ".local/share/instl/acme/.github/.instl-receipt"), "source=https://installer.dev/acme/.github\nversion=v1.0.0\npinned=true\n");
+    const result = update();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("acme/.github  v1.0.0 · pinned");
+  });
 });
 
 describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generated remove script", () => {
@@ -410,5 +516,21 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(readFileSync(join(home, ".bashrc"), "utf8")).toBe("alias ll='ls -l'\n");
     expect(readFileSync(join(home, ".profile"), "utf8")).toBe("");
     expect(existsSync(fish)).toBe(false);
+  });
+
+  it("keeps what it did not install in a shared INSTL_HOME", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const shared = join(home, "tools");
+    write(join(shared, "notes.txt"), "mine");
+    write(join(shared, "other/project/main.c"), "mine");
+    expect(install({ INSTL_HOME: shared }).status).toBe(0);
+
+    const result = remove({ INSTL_YES: "1", CI: "true", INSTL_HOME: shared });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Removed     1 install");
+    expect(result.stderr).toContain("~/tools stays");
+    expect(existsSync(link())).toBe(false);
+    expect(readdirSync(shared).sort()).toEqual(["notes.txt", "other"]);
+    expect(readFileSync(join(shared, "other/project/main.c"), "utf8")).toBe("mine");
   });
 });

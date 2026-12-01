@@ -131,6 +131,12 @@
         throw [System.OperationCanceledException]::new("installer.dev: $Message")
     }
 
+    # Reads an answer from the console. Returns $null when the host cannot ask,
+    # as in powershell -NonInteractive.
+    function Read-InstlAnswer([string]$Prompt) {
+        try { return [string](Read-Host $Prompt) } catch { return $null }
+    }
+
     function Format-Tilde([string]$Path) {
         if ($Path.StartsWith($env:LOCALAPPDATA, [StringComparison]::OrdinalIgnoreCase)) {
             return '%LOCALAPPDATA%' + $Path.Substring($env:LOCALAPPDATA.Length)
@@ -248,6 +254,14 @@
         return ($kept -join ';')
     }
 
+    # Tests whether a path is a folder or lies inside it. Either may be written
+    # with forward slashes.
+    function Test-InstlInside([string]$Path, [string]$Folder) {
+        $inner = $Path.Replace('/', '\').TrimEnd('\')
+        $outer = $Folder.Replace('/', '\').TrimEnd('\')
+        return $inner -ieq $outer -or $inner.StartsWith($outer + '\', [StringComparison]::OrdinalIgnoreCase)
+    }
+
     function Remove-InstlFromSessionPath([string[]]$Dirs) {
         $env:Path = Remove-InstlPathEntries $env:Path $Dirs
     }
@@ -261,29 +275,56 @@
         $url = "https://api.github.com$Path"
         $headers = @{ 'Accept' = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28'; 'User-Agent' = 'installer.dev' }
         $token = if ($env:GITHUB_TOKEN) { $env:GITHUB_TOKEN } elseif ($env:GH_TOKEN) { $env:GH_TOKEN } else { '' }
+        # The token becomes a header value. .NET rejects one with a quote or a line
+        # break in it, with an error that does not name the cause.
+        if ($token -match '[^A-Za-z0-9_.=+/~-]') {
+            Stop-Instl 'GITHUB_TOKEN or GH_TOKEN holds characters that no GitHub token has' @('Check it for quotes, spaces and line breaks, or unset it.')
+        }
         if ($token) { $headers['Authorization'] = "Bearer $token" }
         Write-InstlDebug ("GET $url" + $(if ($token) { ' (with token)' } else { '' }))
-        try {
-            $body = Invoke-RestMethod -Uri $url -Headers $headers -UseBasicParsing
-            return @{ Status = 200; Body = $body; Message = '' }
-        } catch {
-            $status = 0
-            $response = $_.Exception.PSObject.Properties['Response']
-            if ($response -and $response.Value) { $status = [int]$response.Value.StatusCode }
-            $message = ''
-            if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
-                try { $message = [string](ConvertFrom-Json $_.ErrorDetails.Message).message } catch { $message = '' }
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                $body = Invoke-RestMethod -Uri $url -Headers $headers -UseBasicParsing -TimeoutSec 60
+                return @{ Status = 200; Body = $body; Message = '' }
+            } catch {
+                $status = Get-InstlHttpStatus $_
+                $message = ''
+                if ($_.ErrorDetails -and $_.ErrorDetails.Message) {
+                    try { $message = [string](ConvertFrom-Json $_.ErrorDetails.Message).message } catch { $message = '' }
+                }
+                if ($status -eq 0) { $message = $_.Exception.Message }
+                Write-InstlDebug "HTTP $status $message"
+                if ((Test-InstlTransient $status) -and $attempt -lt 3) {
+                    Start-Sleep -Seconds 1
+                    continue
+                }
+                return @{ Status = $status; Body = $null; Message = $message }
             }
-            if ($status -eq 0) { $message = $_.Exception.Message }
-            Write-InstlDebug "HTTP $status $message"
-            return @{ Status = $status; Body = $null; Message = $message }
         }
+    }
+
+    # The HTTP status of a failed web request, or 0 when no answer arrived.
+    function Get-InstlHttpStatus($ErrorRecord) {
+        $response = $ErrorRecord.Exception.PSObject.Properties['Response']
+        if ($response -and $response.Value) { return [int]$response.Value.StatusCode }
+        return 0
+    }
+
+    # Tests whether a failed request is worth another try: no answer, or an
+    # error on the server's side.
+    function Test-InstlTransient([int]$Status) {
+        return $Status -eq 0 -or $Status -ge 500
+    }
+
+    # Tests whether a download URL points at GitHub.
+    function Test-InstlGitHubUrl([string]$Url) {
+        return $Url -match '^https://(github\.com|objects\.githubusercontent\.com)/'
     }
 
     function Get-InstlRelease {
         $pinned = $InstlVersion -and $InstlVersion -ne 'latest'
         if ($pinned) {
-            if ($InstlVersion -notmatch '^[A-Za-z0-9._+/-]+$') { Stop-Instl "INSTL_VERSION contains unsupported characters: $InstlVersion" }
+            if ($InstlVersion -notmatch '^[A-Za-z0-9._+/-]+\z' -or $InstlVersion.Contains('..')) { Stop-Instl "INSTL_VERSION is not a valid release tag: $InstlVersion" }
             $path = "/repos/$InstlOwner/$InstlRepo/releases/tags/$InstlVersion"
         } else {
             $path = "/repos/$InstlOwner/$InstlRepo/releases/latest"
@@ -370,13 +411,30 @@
         return $null
     }
 
+    # The tar that ships with Windows 10 and later, or the first one on PATH.
+    # A GNU tar on PATH (Git for Windows) reads "C:\..." as a host name. The
+    # lookup runs once, a search of PATH for every asset would add up.
+    function Get-InstlTar {
+        if (-not $Instl.ContainsKey('Tar')) {
+            $Instl.Tar = $null
+            $system = if ($env:SystemRoot) { Join-Path $env:SystemRoot 'System32\tar.exe' } else { '' }
+            if ($system -and (Test-Path -LiteralPath $system)) {
+                $Instl.Tar = $system
+            } else {
+                $found = Get-Command tar.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                if ($found) { $Instl.Tar = $found.Source }
+            }
+        }
+        return $Instl.Tar
+    }
+
     # Rates one asset name; returns $null when it does not fit this machine.
     function Measure-InstlAsset([string]$Name, [string]$HostArch, [bool]$Avx2, [string]$Repo) {
         $lower = $Name.ToLowerInvariant()
         $format = Get-InstlFormat $lower
         if (-not $format) { return $null }
         $formatScore = @{ 'zip' = 10; 'tar.gz' = 8; 'exe' = 6 }[$format]
-        if ($format -eq 'tar.gz' -and -not (Get-Command tar.exe -ErrorAction SilentlyContinue)) { return $null }
+        if ($format -eq 'tar.gz' -and -not (Get-InstlTar)) { return $null }
 
         # Tokens inside the repo name never describe the platform ("mac-tool").
         $body = $lower
@@ -503,7 +561,7 @@
                 $fields = @($line -split '\s+' | Where-Object { $_ })
                 $named = $false
                 foreach ($f in $fields) {
-                    if (($f -replace '^\*', '' -replace '^\./', '' -replace '^\(', '' -replace '\)$', '') -ceq $Choice.Asset.name) { $named = $true }
+                    if (($f -replace '^\*', '' -replace '^\(', '' -replace '\)$', '' -replace '^.*/', '') -ceq $Choice.Asset.name) { $named = $true }
                 }
                 foreach ($f in $fields) {
                     $h = $f.ToLowerInvariant()
@@ -528,19 +586,30 @@
 
     function Invoke-InstlDownload([string]$Url, [string]$OutFile) {
         Write-InstlDebug "GET $Url"
-        try {
-            Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'installer.dev' }
-        } catch {
-            Stop-Instl "Could not download $Url" @($_.Exception.Message)
+        for ($attempt = 1; ; $attempt++) {
+            try {
+                Invoke-WebRequest -Uri $Url -OutFile $OutFile -UseBasicParsing -Headers @{ 'User-Agent' = 'installer.dev' }
+                return
+            } catch {
+                if ((Test-InstlTransient (Get-InstlHttpStatus $_)) -and $attempt -lt 3) {
+                    Start-Sleep -Seconds 1
+                    continue
+                }
+                Stop-Instl "Could not download $Url" @($_.Exception.Message)
+            }
         }
     }
 
     # ---- Install ---------------------------------------------------------------
 
     function Get-InstlCommands([string]$Root) {
+        # -Filter also matches longer extensions such as ".exe_". A name with a
+        # control character would be printed to the terminal as it is. In a
+        # folder, "tool.exe" comes before "tool-windows-amd64.exe", which would
+        # be renamed to the same name.
         $files = @(Get-ChildItem -LiteralPath $Root -Recurse -Depth 2 -File -Filter '*.exe' |
-                Where-Object { $_.Name -notmatch '^(unins|uninstall|setup|install)' } |
-                Sort-Object { ($_.FullName.Substring($Root.Length) -split '\\').Count }, FullName)
+                Where-Object { $_.Extension -ieq '.exe' -and $_.Name -notmatch '^(unins|uninstall|setup|install)' -and $_.Name -notmatch '\p{C}' } |
+                Sort-Object { ($_.FullName.Substring($Root.Length) -split '\\').Count }, { "$(Get-InstlCommandName $_.Name).exe" -ne $_.Name }, FullName)
         $seen = @{}
         $commands = @()
         foreach ($file in $files) {
@@ -560,7 +629,7 @@
             switch ($Format) {
                 'zip' { Expand-Archive -LiteralPath $Archive -DestinationPath $stage -Force }
                 'tar.gz' {
-                    & tar.exe -xzf $Archive -C $stage
+                    & (Get-InstlTar) -xzf $Archive -C $stage
                     if ($LASTEXITCODE -ne 0) { throw "tar.exe exited with $LASTEXITCODE" }
                 }
                 'exe' { Copy-Item -LiteralPath $Archive -Destination (Join-Path $stage ((Get-InstlCommandName $AssetName) + '.exe')) }
@@ -568,9 +637,14 @@
         } catch {
             Stop-Instl "Could not unpack $AssetName" @($_.Exception.Message)
         }
-        # An archive that wraps everything in one folder gets that folder unwrapped.
+        # The folder macOS adds to zip files holds no part of the program.
+        Remove-Item -LiteralPath (Join-Path $stage '__MACOSX') -Recurse -Force -ErrorAction SilentlyContinue
+        # An archive that wraps everything in one folder gets that folder
+        # unwrapped, unless the folder is a link to somewhere else.
         $entries = @(Get-ChildItem -LiteralPath $stage -Force)
-        if ($entries.Count -eq 1 -and $entries[0].PSIsContainer) { return $entries[0].FullName }
+        if ($entries.Count -eq 1 -and $entries[0].PSIsContainer -and -not ($entries[0].Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            return $entries[0].FullName
+        }
         return $stage
     }
 
@@ -594,7 +668,7 @@
             if ($interactive) {
                 Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  Add $(Format-Tilde $missing[0]) to your user PATH?"
                 Write-InstlNote "New terminals find $(Format-Code $Instl.FirstCommand) without the full path. This terminal is updated right away."
-                $answer = Read-Host "$(Format-Dim $Instl.G.Bar)  Add it? [Y/n]"
+                $answer = Read-InstlAnswer "$(Format-Dim $Instl.G.Bar)  Add it? [Y/n]"
                 $mode = if ($answer -match '^(n|no)$') { 'no' } else { 'yes' }
             } else {
                 $mode = 'yes'
@@ -602,7 +676,9 @@
         }
 
         if ($env:GITHUB_PATH) {
-            foreach ($dir in $missing) { Add-Content -LiteralPath $env:GITHUB_PATH -Value $dir }
+            # Add-Content writes the ANSI code page on Windows PowerShell 5.1; the
+            # runner reads UTF-8.
+            foreach ($dir in $missing) { [IO.File]::AppendAllText($env:GITHUB_PATH, "$dir`n") }
             Write-InstlStep 'PATH' "added to `$GITHUB_PATH $(Format-Dim '(later workflow steps)')"
         }
 
@@ -611,10 +687,14 @@
             Write-InstlNote "Run $(Format-Code "$(Join-Path $missing[0] $Instl.FirstCommand).exe") with its full path, or add the folder to PATH."
             return
         }
-        $entries = @($missing | ForEach-Object { Get-InstlPathEntry $_ })
-        $newPath = (@($userPath -split ';' | Where-Object { $_ }) + $entries) -join ';'
-        Set-InstlUserPath $newPath
-        $Instl.Changed = $true
+        # The answer may have taken a while, and another installer may have
+        # changed the user PATH since the first read.
+        $userPath = Get-InstlUserPath
+        $entries = @($missing | Where-Object { -not (Test-InstlPathContains $userPath $_) } | ForEach-Object { Get-InstlPathEntry $_ })
+        if ($entries.Count -gt 0) {
+            Set-InstlUserPath ((@($userPath -split ';' | Where-Object { $_ }) + $entries) -join ';')
+            $Instl.Changed = $true
+        }
         foreach ($dir in $missing) { if (-not (Test-InstlPathContains $env:Path $dir)) { $env:Path = "$env:Path;$dir" } }
         Write-InstlStep 'PATH' "added $(Format-Tilde $missing[0]) $(Format-Dim "$($Instl.G.Dot) user PATH and this terminal")"
     }
@@ -637,26 +717,53 @@
         $pinnedNote = if ($pinned) { ' ' + (Format-Dim 'pinned') } else { '' }
         Write-InstlStep 'Release' "$(Format-Em $tag)$pinnedNote $(Format-Dim "$($Instl.G.Dot) windows/$HostArch")"
         if ($choice.Note -eq 'emulation' -and -not $Instl.Quiet) { Write-InstlNote 'No native ARM64 build; the x64 build runs under emulation' }
-        if ($asset.browser_download_url -notmatch '^https://(github\.com|objects\.githubusercontent\.com)/') {
+        if ($asset.name -match '[\\/]' -or $asset.name -eq '.' -or $asset.name -eq '..') {
+            Stop-Instl "Unexpected file name in release ${tag}: $($asset.name)"
+        }
+        if (-not (Test-InstlGitHubUrl $asset.browser_download_url)) {
             Stop-Instl "Unexpected download URL for $($asset.name): $($asset.browser_download_url)"
+        }
+        if ($choice.Sums -and -not (Test-InstlGitHubUrl $choice.Sums.browser_download_url)) {
+            Stop-Instl "Unexpected download URL for $($choice.Sums.name): $($choice.Sums.browser_download_url)"
         }
 
         $installed = Get-InstlReceipt 'version'
         $previous = if ($installed.Count -gt 0) { $installed[0] } else { '' }
         $installedAsset = Get-InstlReceipt 'asset'
         $receiptPaths = Get-InstlReceipt 'path'
+        $commandNames = Get-InstlReceipt 'command'
+        # The install is whole when every command is still in one of its folders.
+        $intact = $receiptPaths.Count -gt 0 -and $commandNames.Count -gt 0
+        foreach ($name in $commandNames) {
+            if (@($receiptPaths | Where-Object { Test-Path -LiteralPath (Join-Path $_ "$name.exe") }).Count -eq 0) { $intact = $false }
+        }
         if ($env:INSTL_FORCE -ne '1' -and $previous -eq $tag -and
-            $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $receiptPaths.Count -gt 0) {
-            $commandNames = Get-InstlReceipt 'command'
-            return @{
-                Result = 'current'; Tag = $tag; Previous = $previous; Dirs = $receiptPaths
-                FirstCommand = $(if ($commandNames.Count -gt 0) { $commandNames[0] } else { $InstlRepo })
+            $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $intact) {
+            return @{ Result = 'current'; Tag = $tag; Previous = $previous; Dirs = $receiptPaths; FirstCommand = $commandNames[0] }
+        }
+
+        # INSTL_HOME may point at a folder with other content. Only a folder with
+        # a receipt is an install.
+        if ((Test-Path -LiteralPath $Instl.AppDir) -and -not (Test-Path -LiteralPath $Instl.Receipt) -and
+            @(Get-ChildItem -LiteralPath $Instl.AppDir -Force).Count -gt 0) {
+            if ($env:INSTL_FORCE -eq '1') {
+                Write-InstlWarn "Replacing $(Format-Tilde $Instl.AppDir), which holds no install receipt"
+            } else {
+                Stop-Instl "$(Format-Tilde $Instl.AppDir) already exists" @(
+                    'Not replaced because it holds no install receipt, so installer.dev did not put it there.',
+                    'Move it away, or run again with $env:INSTL_FORCE = ''1'' to replace it.')
             }
         }
 
         Write-InstlWait "Downloading $($asset.name)"
-        $download = Join-Path $Instl.Temp $asset.name
+        # The extension stays, Expand-Archive only takes files named .zip.
+        $download = Join-Path $Instl.Temp "asset.$($choice.Format)"
         Invoke-InstlDownload $asset.browser_download_url $download
+        # A length that differs from the release means the transfer was cut short.
+        $received = (Get-Item -LiteralPath $download).Length
+        if ($received -ne [long]$asset.size) {
+            Stop-Instl "The download of $($asset.name) is incomplete" @("received $received of $($asset.size) bytes", 'Run the command again.')
+        }
         Write-InstlStep 'Downloaded' "$($asset.name) $(Format-Dim "$($Instl.G.Dot) $(Format-Size ([long]$asset.size))")"
 
         $verifiedBy = Test-InstlChecksum $download $choice
@@ -682,21 +789,6 @@
         }
         Write-InstlDebug ("commands: " + (($commands | ForEach-Object { $_.File }) -join ' '))
 
-        $parent = Split-Path -Parent $Instl.AppDir
-        New-Item -ItemType Directory -Path $parent -Force | Out-Null
-        $next = "$($Instl.AppDir).new"
-        if (Test-Path -LiteralPath $next) { Remove-Item -LiteralPath $next -Recurse -Force }
-        Move-Item -LiteralPath $payload -Destination $next
-        $Instl.Changed = $true
-        if (Test-Path -LiteralPath $Instl.AppDir) {
-            try {
-                Remove-Item -LiteralPath $Instl.AppDir -Recurse -Force
-            } catch {
-                Stop-Instl "Could not replace $(Format-Tilde $Instl.AppDir)" @('A program from the previous install is probably still running. Close it and run the command again.')
-            }
-        }
-        Move-Item -LiteralPath $next -Destination $Instl.AppDir
-
         $dirs = @($commands | ForEach-Object {
                 $sub = Split-Path -Parent $_.File
                 if ($sub) { Join-Path $Instl.AppDir $sub } else { $Instl.AppDir }
@@ -707,11 +799,66 @@
             "asset=$($asset.name)",
             "installed=$([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))"
         ) + @($dirs | ForEach-Object { "path=$_" }) + @(if ($pinned) { 'pinned=true' }) + @($commands | ForEach-Object { "command=$($_.Name)" })
-        [IO.File]::WriteAllLines($Instl.Receipt, [string[]]$receiptLines)
+
+        # The payload gets its receipt in a staging folder on the drive of the
+        # instl folder, so the swap is two renames and the install folder always
+        # holds a whole install. Windows refuses to rename a folder while a
+        # program in it runs, which leaves the previous install untouched.
+        New-Item -ItemType Directory -Path (Split-Path -Parent $Instl.AppDir) -Force | Out-Null
+        $staging = Join-Path $Instl.Home (Join-Path '.staging' ([Guid]::NewGuid().ToString('N')))
+        $next = Join-Path $staging 'new'
+        $old = Join-Path $staging 'old'
+        $keepStaging = $false
+        try {
+            New-Item -ItemType Directory -Path $staging -Force | Out-Null
+            Move-InstlFolder $payload $next
+            [IO.File]::WriteAllLines((Join-Path $next '.instl-receipt'), [string[]]$receiptLines)
+            if (Test-Path -LiteralPath $Instl.AppDir) {
+                try {
+                    [IO.Directory]::Move($Instl.AppDir, $old)
+                } catch {
+                    Stop-Instl "Could not replace $(Format-Tilde $Instl.AppDir)" @('A program from the previous install is probably still running. Close it and run the command again.')
+                }
+            }
+            try {
+                [IO.Directory]::Move($next, $Instl.AppDir)
+            } catch {
+                $reason = $_.Exception.Message
+                if (Test-Path -LiteralPath $old) {
+                    try {
+                        [IO.Directory]::Move($old, $Instl.AppDir)
+                    } catch {
+                        $keepStaging = $true
+                        $Instl.Changed = $true
+                        Stop-Instl "Could not move the new files into $(Format-Tilde $Instl.AppDir)" @($reason, "The previous install is in $(Format-Tilde $old)")
+                    }
+                }
+                Stop-Instl "Could not move the new files into $(Format-Tilde $Instl.AppDir)" @($reason)
+            }
+            $Instl.Changed = $true
+        } finally {
+            if (-not $keepStaging) {
+                Remove-Item -LiteralPath $staging -Recurse -Force -ErrorAction SilentlyContinue
+                $stagingRoot = Split-Path -Parent $staging
+                if ((Test-Path -LiteralPath $stagingRoot) -and @(Get-ChildItem -LiteralPath $stagingRoot -Force).Count -eq 0) {
+                    Remove-Item -LiteralPath $stagingRoot -Force -ErrorAction SilentlyContinue
+                }
+            }
+        }
 
         return @{
             Result = $(if ($previous -and $previous -ne $tag) { 'upgraded' } else { 'installed' })
             Tag = $tag; Previous = $previous; Dirs = $dirs; Commands = $commands; FirstCommand = $commands[0].Name
+        }
+    }
+
+    # Moves a folder. A rename cannot cross drives, so the folder is copied when
+    # the destination is on another one.
+    function Move-InstlFolder([string]$Source, [string]$Destination) {
+        try {
+            [IO.Directory]::Move($Source, $Destination)
+        } catch [IO.IOException] {
+            Copy-Item -LiteralPath $Source -Destination $Destination -Recurse -Force
         }
     }
 
@@ -810,6 +957,9 @@
             $Instl.Changed = $false
             New-InstlTemp
             try {
+                # The name goes into the API path. A receipt without a usable
+                # source line leaves the folder name, which can be anything.
+                if ($install.Repo -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z') { Stop-Instl "Not a GitHub repository: $($install.Repo)" }
                 $outcome = Install-InstlRelease $hostArch $avx2
                 switch ($outcome.Result) {
                     'current' { Write-InstlResult $step (Format-Dim "$($outcome.Tag) $($Instl.G.Dot) up to date"); $current++ }

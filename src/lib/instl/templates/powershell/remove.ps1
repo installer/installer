@@ -1,13 +1,28 @@
 # Remove flow: removes every install under $Instl.Home, the instl folder
-# itself and the user PATH entries that point into it. It lists all of it and
-# asks first.
+# itself once it is empty and the user PATH entries that point into the
+# installs. It lists all of it and asks first.
 
-# Tests whether a PATH entry points into the instl folder.
-function Test-InstlOwnedEntry([string]$Entry) {
-    # INSTL_HOME may be written with forward slashes.
-    $expanded = [Environment]::ExpandEnvironmentVariables($Entry).Replace('/', '\').TrimEnd('\')
-    $root = $Instl.Home.Replace('/', '\').TrimEnd('\')
-    return $expanded -ieq $root -or $expanded.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)
+# Tests whether a PATH entry points into one of the installs.
+function Test-InstlOwnedEntry([string]$Entry, [string[]]$InstallDirs) {
+    $expanded = [Environment]::ExpandEnvironmentVariables($Entry)
+    foreach ($dir in $InstallDirs) {
+        if (Test-InstlInside $expanded $dir) { return $true }
+    }
+    return $false
+}
+
+# Removes the staging folder, the owner folders that are empty and the instl
+# folder when it is empty. INSTL_HOME may point at a folder with other
+# content, and that content stays.
+function Remove-InstlEmptyHome {
+    if (-not (Test-Path -LiteralPath $Instl.Home)) { return }
+    Remove-Item -LiteralPath (Join-Path $Instl.Home '.staging') -Recurse -Force -ErrorAction SilentlyContinue
+    $folders = @(Get-ChildItem -LiteralPath $Instl.Home -Directory -Force | ForEach-Object { $_.FullName }) + @($Instl.Home)
+    foreach ($folder in $folders) {
+        if (@(Get-ChildItem -LiteralPath $folder -Force).Count -eq 0) {
+            Remove-Item -LiteralPath $folder -Force -ErrorAction SilentlyContinue
+        }
+    }
 }
 
 # Asks before anything is removed. Without a console, INSTL_YES=1 stands in
@@ -19,7 +34,7 @@ function Confirm-InstlRemoval {
         Stop-Instl 'Nothing removed without a confirmation' @('Run the command in a terminal to answer the question, or set $env:INSTL_YES = ''1'' to remove without asking.')
     }
     Write-InstlLine "$($Instl.C.Green)$($Instl.G.Head)$($Instl.C.Reset)  Remove all of this?"
-    $answer = Read-Host "$(Format-Dim $Instl.G.Bar)  [y/N]"
+    $answer = Read-InstlAnswer "$(Format-Dim $Instl.G.Bar)  [y/N]"
     return $answer -match '^(y|yes)$'
 }
 
@@ -35,14 +50,15 @@ function Invoke-Instl {
                 $Instl.Receipt = Join-Path $repoDir.FullName '.instl-receipt'
                 if (-not (Test-Path -LiteralPath $Instl.Receipt)) { continue }
                 $version = Get-InstlReceipt 'version'
-                $installs += @{ Repo = "$($ownerDir.Name)/$($repoDir.Name)"; Version = $(if ($version.Count -gt 0) { $version[0] } else { '' }) }
+                $installs += @{ Repo = "$($ownerDir.Name)/$($repoDir.Name)"; Dir = $repoDir.FullName; Version = $(if ($version.Count -gt 0) { $version[0] } else { '' }) }
             }
         }
     }
-    $userPath = Get-InstlUserPath
-    $ownedEntries = @($userPath -split ';' | Where-Object { $_ -and (Test-InstlOwnedEntry $_) })
+    $installDirs = @($installs | ForEach-Object { $_.Dir })
+    $ownedEntries = @((Get-InstlUserPath) -split ';' | Where-Object { $_ -and (Test-InstlOwnedEntry $_ $installDirs) })
 
-    if ($installs.Count -eq 0 -and $ownedEntries.Count -eq 0 -and -not (Test-Path -LiteralPath $Instl.Home)) {
+    if ($installs.Count -eq 0 -and $ownedEntries.Count -eq 0) {
+        Remove-InstlEmptyHome
         Write-InstlEnd 'Nothing to remove, installer.dev installed nothing for this user'
         return
     }
@@ -64,22 +80,31 @@ function Invoke-Instl {
         return
     }
 
-    if (Test-Path -LiteralPath $Instl.Home) {
+    foreach ($install in $installs) {
         try {
-            Remove-Item -LiteralPath $Instl.Home -Recurse -Force
+            Remove-Item -LiteralPath $install.Dir -Recurse -Force
         } catch {
-            Stop-Instl "Could not remove $(Format-Tilde $Instl.Home)" @('A program from one of the installs is probably still running. Close it and run the command again.')
+            Stop-Instl "Could not remove $(Format-Tilde $install.Dir)" @('A program from this install is probably still running. Close it and run the command again.')
         }
         $Instl.Changed = $true
+    }
+    Remove-InstlEmptyHome
+    if (-not (Test-Path -LiteralPath $Instl.Home)) {
         Write-InstlStep 'Removed' (Format-Tilde $Instl.Home)
+    } elseif ($installs.Count -gt 0) {
+        $noun = if ($installs.Count -eq 1) { 'install' } else { 'installs' }
+        Write-InstlStep 'Removed' "$($installs.Count) $noun"
+        Write-InstlNote "$(Format-Tilde $Instl.Home) stays, it holds files that installer.dev did not install"
     }
     if ($ownedEntries.Count -gt 0) {
-        $kept = @($userPath -split ';' | Where-Object { $_ -and -not (Test-InstlOwnedEntry $_) })
+        # The answer may have taken a while, and another installer may have
+        # changed the user PATH since the first read.
+        $kept = @((Get-InstlUserPath) -split ';' | Where-Object { $_ -and -not (Test-InstlOwnedEntry $_ $installDirs) })
         Set-InstlUserPath ($kept -join ';')
         $Instl.Changed = $true
         Write-InstlStep 'PATH' 'removed its entries from the user PATH'
     }
-    $env:Path = (@($env:Path -split ';' | Where-Object { $_ -and -not (Test-InstlOwnedEntry $_) })) -join ';'
+    $env:Path = (@($env:Path -split ';' | Where-Object { $_ -and -not (Test-InstlOwnedEntry $_ $installDirs) })) -join ';'
 
     Write-InstlBar
     Write-InstlEnd 'Done. installer.dev left nothing behind'
