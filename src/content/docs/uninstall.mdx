@@ -19,6 +19,12 @@ On Windows, in PowerShell:
 irm https://un.installer.dev/OWNER/REPO/windows | iex
 ```
 
+The short domain works the same way. `un.instl.sh` serves the same scripts:
+
+```sh
+curl -fsSL https://un.instl.sh/OWNER/REPO/linux | sh
+```
+
 The path form serves the same script from the main domain, with `/uninstall` after the platform:
 
 ```sh
