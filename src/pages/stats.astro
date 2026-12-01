@@ -18,64 +18,225 @@ if (db) {
   }
 }
 Astro.response.headers.set("Cache-Control", statsCacheControl);
+
+// Rows of the ranking shown before "Show all"; the rest stay one click away.
+const visibleRows = 20;
+
+const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+// Shares of the platforms, drawn as one bar like on the repository page.
+const shares = stats
+  ? platforms.map((platform, i) => ({
+      name: platformNames[platform],
+      count: stats.platforms[platform],
+      percent: stats.total ? (stats.platforms[platform] / stats.total) * 100 : 0,
+      opacity: [1, 0.6, 0.3][i],
+    }))
+  : [];
+const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 0) : 0;
+const busiest = stats?.daily.reduce((best, d) => (d.count > best.count ? d : best), { day: "", count: 0 });
+const topCount = stats?.top[0]?.count ?? 0;
+const ranking = (stats?.top ?? []).map(({ repo, count }) => {
+  const [owner, name] = repo.split("/");
+  return { repo, owner, name, count, scale: topCount ? (count / topCount) * 100 : 0, share: stats?.total ? (count / stats.total) * 100 : 0 };
+});
+
+function formatShare(percent: number): string {
+  if (percent >= 10) return `${Math.round(percent)}%`;
+  if (percent >= 0.1) return `${percent.toFixed(1)}%`;
+  return "<0.1%";
+}
 ---
 
 <Base title="Stats" description="How often installer.dev installs GitHub releases, per platform and per repository.">
-  <main class="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20">
-    <div class="flex items-baseline justify-between">
-      <h1 class="text-3xl font-semibold tracking-tight">Stats</h1>
-      <a href="/api/stats" class="text-sm text-muted hover:text-fg">JSON</a>
-    </div>
-    <p class="mt-3 max-w-2xl text-muted">
-      Every install script that a terminal downloads counts as one install. Browsers and crawlers don't count, and nothing about the person installing is stored.
-    </p>
+  <main class="mx-auto max-w-5xl px-4 pt-14 sm:px-6 sm:pt-20">
+    <header>
+      <h1 class="text-3xl font-semibold tracking-tight sm:text-[2.75rem] sm:leading-tight">Stats</h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-pretty text-muted">
+        Every install script a terminal downloads counts as one install. Browsers and crawlers don't count, and nothing about the person installing is stored.
+      </p>
+    </header>
 
     {
       stats ? (
         <>
-          <dl class="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
-            <div class="bg-bg p-4">
-              <dt class="text-sm text-muted">All installs</dt>
-              <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{fullCount(stats.total)}</dd>
-            </div>
-            {platforms.map((platform) => (
-              <div class="bg-bg p-4">
-                <dt class="text-sm text-muted">{platformNames[platform]}</dt>
-                <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{fullCount(stats.platforms[platform])}</dd>
+          <section class="mt-12" aria-labelledby="installs">
+            <h2 id="installs" class="sr-only">Installs</h2>
+            <div class="grid gap-8 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end sm:gap-14">
+              <p>
+                <span class="block text-5xl font-semibold tracking-tight tabular-nums">{fullCount(stats.total)}</span>
+                <span class="mt-2 block text-sm text-muted">
+                  installs of <span class="text-fg tabular-nums">{fullCount(stats.repositories)}</span> {stats.repositories === 1 ? "repository" : "repositories"},{" "}
+                  <span class="text-fg tabular-nums">{fullCount(last30)}</span> in the last 30 days
+                </span>
+              </p>
+              <div>
+                <div class="flex h-2 gap-0.5 overflow-hidden rounded-full bg-border" aria-hidden="true">
+                  {shares.filter((s) => s.count > 0).map((s) => (
+                    <span class="h-full bg-accent" style={`width:${s.percent}%;opacity:${s.opacity}`} />
+                  ))}
+                </div>
+                <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                  {shares.map((s) => (
+                    <div class="flex items-center gap-2">
+                      <span class="size-2 rounded-full bg-accent" style={`opacity:${s.opacity}`} aria-hidden="true" />
+                      <dt class="text-muted">{s.name}</dt>
+                      <dd class="tabular-nums">
+                        {fullCount(s.count)} <span class="text-subtle">{Math.round(s.percent)}%</span>
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
               </div>
-            ))}
-          </dl>
+            </div>
+          </section>
 
-          <section class="mt-10" aria-labelledby="daily">
-            <h2 id="daily" class="mb-3 text-sm text-muted">Last {historyDays} days</h2>
+          <section class="mt-16" aria-labelledby="daily">
+            <div class="mb-10 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+              <h2 id="daily" class="text-sm">
+                Daily installs <span class="text-muted">in the last {historyDays} days</span>
+              </h2>
+              {busiest && busiest.count > 0 && (
+                <p class="text-sm text-muted">
+                  Busiest day: <span class="text-fg">{dateFormat.format(new Date(`${busiest.day}T00:00:00Z`))}</span>,{" "}
+                  <span class="tabular-nums">{fullCount(busiest.count)}</span> installs
+                </p>
+              )}
+            </div>
             <DailyChart daily={stats.daily} label="Daily installs" />
           </section>
 
-          <section class="mt-16" aria-labelledby="top">
-            <h2 id="top" class="text-lg font-semibold tracking-tight">Most installed</h2>
-            {stats.top.length === 0 ? (
-              <p class="mt-3 text-muted">No repository has reached {listingThreshold} installs yet.</p>
+          <section class="mt-24" aria-labelledby="top">
+            <div class="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <h2 id="top" class="text-2xl font-semibold tracking-tight">Most installed</h2>
+                <p class="mt-2 max-w-2xl text-muted">
+                  Repositories appear here after {listingThreshold} installs. The line under each one shows its installs next to the most installed repository.
+                </p>
+              </div>
+              {ranking.length > visibleRows && (
+                <label class="w-full sm:w-64">
+                  <span class="sr-only">Filter repositories</span>
+                  <input
+                    type="search"
+                    placeholder="Filter repositories"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="h-9 w-full rounded-md border border-border bg-bg px-3 text-sm placeholder:text-subtle focus-visible:border-transparent"
+                    data-ranking-filter
+                  />
+                </label>
+              )}
+            </div>
+
+            {ranking.length === 0 ? (
+              <p class="mt-8 max-w-2xl text-muted">
+                No repository has reached {listingThreshold} installs yet.{" "}
+                <a href="/" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">
+                  Get the install command for a repository
+                </a>{" "}
+                and put it in its README.
+              </p>
             ) : (
-              <ol class="mt-5 divide-y divide-border border-y border-border">
-                {stats.top.map(({ repo, count }, i) => (
-                  <li class="flex items-center gap-4 py-2.5">
-                    <span class="w-6 text-right text-sm text-subtle tabular-nums">{i + 1}</span>
-                    <a href={`/${repo}`} class="min-w-0 flex-1 truncate font-mono text-sm hover:text-accent">
-                      {repo}
-                    </a>
-                    <span class="text-sm tabular-nums">{fullCount(count)}</span>
-                  </li>
-                ))}
-              </ol>
+              <>
+                <ol class="ranking mt-8" data-ranking data-collapsed={ranking.length > visibleRows ? "" : undefined}>
+                  {ranking.map(({ repo, owner, name, count, scale, share }, i) => (
+                    <li data-repo={repo} data-overflow={i >= visibleRows ? "" : undefined} style={`--scale:${scale}%`}>
+                      <a href={`/${repo}`} class="group grid grid-cols-[2rem_minmax(0,1fr)_auto] items-baseline gap-x-3 py-3.5 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto_3.5rem]">
+                        <span class="text-right text-sm text-subtle tabular-nums">{i + 1}</span>
+                        <span class="truncate font-mono text-[15px]">
+                          <span class="text-muted">{owner}/</span>
+                          <span class="decoration-subtle underline-offset-4 group-hover:underline">{name}</span>
+                        </span>
+                        <span class="text-right tabular-nums">{fullCount(count)}</span>
+                        <span class="hidden text-right text-sm text-subtle tabular-nums sm:block">{formatShare(share)}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+                <p class="mt-6 hidden text-muted" data-ranking-empty>
+                  No repository in the list matches.
+                </p>
+                {ranking.length > visibleRows && (
+                  <button
+                    type="button"
+                    class="mt-6 h-9 rounded-md border border-border px-4 text-sm text-muted transition-colors hover:border-subtle hover:text-fg"
+                    data-ranking-more
+                  >
+                    Show all {ranking.length}
+                  </button>
+                )}
+                <noscript>
+                  <style>{`[data-ranking-filter], [data-ranking-more] { display: none; } .ranking [data-overflow] { display: block !important; }`}</style>
+                </noscript>
+              </>
             )}
-            <p class="mt-4 text-sm text-muted">
-              Repositories appear here after {listingThreshold} installs. {fullCount(stats.repositories)} repositories have been installed in total.
+
+            <p class="mt-10 text-sm text-muted">
+              Counts update within a minute.{" "}
+              <a href="/api/stats" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">
+                Get this data as JSON
+              </a>
+              .
             </p>
           </section>
         </>
       ) : (
-        <p class="mt-10 text-muted">Install counts are not available right now. The install commands work as usual.</p>
+        <p class="mt-12 max-w-2xl text-muted">Install counts are not available right now. The install commands work as usual.</p>
       )
     }
   </main>
 </Base>
+
+<style>
+  /*
+   * The rule under each row is its bar: a hairline track with an accent fill
+   * as long as the row's share of the most installed repository.
+   */
+  .ranking > li {
+    background:
+      linear-gradient(var(--accent), var(--accent)) left bottom / var(--scale) 2px no-repeat,
+      linear-gradient(var(--border), var(--border)) left bottom / 100% 1px no-repeat;
+  }
+  .ranking > li:first-child {
+    border-top: 1px solid var(--border);
+  }
+  .ranking a:focus-visible {
+    outline-offset: -2px;
+  }
+  .ranking[data-collapsed] > [data-overflow],
+  .ranking > [hidden] {
+    display: none;
+  }
+</style>
+
+<script>
+  // Filter over all rows, and expand the collapsed tail of the ranking.
+  const list = document.querySelector<HTMLElement>("[data-ranking]");
+  const filter = document.querySelector<HTMLInputElement>("[data-ranking-filter]");
+  const more = document.querySelector<HTMLButtonElement>("[data-ranking-more]");
+  const empty = document.querySelector<HTMLElement>("[data-ranking-empty]");
+
+  if (list) {
+    const rows = [...list.querySelectorAll<HTMLElement>("li[data-repo]")];
+
+    more?.addEventListener("click", () => {
+      list.removeAttribute("data-collapsed");
+      more.remove();
+    });
+
+    filter?.addEventListener("input", () => {
+      const query = filter.value.trim().toLowerCase();
+      if (query) list.removeAttribute("data-collapsed");
+      else if (more?.isConnected) list.setAttribute("data-collapsed", "");
+      let shown = 0;
+      for (const row of rows) {
+        const match = !query || (row.dataset.repo ?? "").includes(query);
+        row.hidden = !match;
+        if (match) shown++;
+      }
+      if (more?.isConnected) more.hidden = Boolean(query);
+      empty?.classList.toggle("hidden", shown > 0);
+    });
+  }
+</script>
