@@ -13,4 +13,4 @@ export {
   type RawScriptRequest,
   type ScriptRequest,
 } from "./request";
-export { commandsFor, platformNames, type PlatformCommand } from "./commands";
+export { commandParts, commandsFor, joinParts, platformNames, type CommandPart, type CommandPartKind, type ConfiguredCommand, type PlatformCommand, type ScriptEnv } from "./commands";

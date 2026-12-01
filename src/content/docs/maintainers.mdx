@@ -71,7 +71,7 @@ curl -fsSL https://instl.sh/OWNER/REPO/linux/verbose | sh
 
 ## Add the commands to your README
 
-Your repository's page on instl.sh, `https://instl.sh/OWNER/REPO`, has a README section and a badge to copy. The section looks like this:
+Your repository's page on instl.sh, `https://instl.sh/OWNER/REPO`, has a README section to copy, a badge builder and a command builder for pinned versions and other settings. The section looks like this:
 
 ````markdown
 ## Install
@@ -100,3 +100,5 @@ The badge shows the install count and links to the page:
 ```markdown
 [![installs](https://instl.sh/OWNER/REPO/badge.svg)](https://instl.sh/OWNER/REPO)
 ```
+
+The badge takes a style, colors, a platform and a time window. See [Stats API and badges](/docs/api#query-parameters) for every parameter.

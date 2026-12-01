@@ -325,6 +325,73 @@
   }
 }
 
+/*
+ * Framed tools: the hairline frame with crosshair corners from the README
+ * banner. Only the interactive tools get it, so the frame means "you can
+ * change this".
+ */
+@layer components {
+  .crosshair {
+    position: absolute;
+    width: 11px;
+    height: 11px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--subtle), var(--subtle)) center / 100% 1px no-repeat,
+      linear-gradient(var(--subtle), var(--subtle)) center / 1px 100% no-repeat;
+  }
+
+  /* The command parts a setting just changed, marked once. */
+  .flash {
+    border-radius: 3px;
+    animation: flash 1.1s ease-out;
+  }
+  @keyframes flash {
+    from {
+      background: color-mix(in srgb, var(--violet) 22%, transparent);
+    }
+    to {
+      background: transparent;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flash {
+      animation: none;
+    }
+  }
+
+  .swatch {
+    position: relative;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fg) 18%, transparent);
+    cursor: pointer;
+  }
+  .swatch[aria-checked="true"],
+  .swatch.is-checked {
+    outline: 2px solid var(--fg);
+    outline-offset: 2px;
+  }
+  .swatch-custom:not(.is-checked) {
+    background: conic-gradient(#cf222e, #bc4c00, #d4a72c, #1a7f37, #0969da, #8250df, #cf222e);
+  }
+  .swatch-custom:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* README backgrounds of GitHub's light and dark themes, for the badge preview. */
+  .badge-stage-light {
+    background: #ffffff;
+    color: #59636e;
+  }
+  .badge-stage-dark {
+    background: #0d1117;
+    color: #9198a1;
+  }
+}
+
 /* Shiki dual themes: light by default, dark with the dark color scheme. */
 .astro-code,
 .astro-code span {

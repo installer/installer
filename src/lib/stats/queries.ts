@@ -1,4 +1,4 @@
-import { and, countDistinct, desc, eq, gte, sum } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gte, sql, sum } from "drizzle-orm";
 import { platforms, type Platform } from "../instl";
 import type { StatsDatabase } from "./client";
 import { installs } from "./schema";
@@ -128,6 +128,39 @@ export async function getRepoStats(db: StatsDatabase, owner: string, repo: strin
     platforms: platformCounts,
     daily: fillDays(dailyRows, historyDays, today),
   };
+}
+
+/** Installs in each window badges offer: all time, the last 30 days and the last 7. */
+export interface WindowCounts {
+  all: number;
+  month: number;
+  week: number;
+}
+
+/** Window counts for all platforms together and for each one. */
+export type BadgeCounts = Record<"all" | Platform, WindowCounts>;
+
+/**
+ * Every count a badge can show for a repository, or for all installs when
+ * target is undefined, in one query.
+ */
+export async function getBadgeCounts(db: StatsDatabase, target?: { owner: string; repo: string }, { today = new Date() } = {}): Promise<BadgeCounts> {
+  const windowSum = (days: number) => sql<string | null>`sum(${installs.count}) filter (where ${installs.day} >= ${windowStart(days, today)})`;
+  const query = db
+    .select({ platform: installs.platform, all: sum(installs.count), month: windowSum(30), week: windowSum(7) })
+    .from(installs)
+    .groupBy(installs.platform);
+  const rows = await (target ? query.where(eq(installs.repo, `${target.owner}/${target.repo}`.toLowerCase())) : query);
+  const counts = Object.fromEntries(["all", ...platforms].map((key) => [key, { all: 0, month: 0, week: 0 }])) as BadgeCounts;
+  for (const row of rows) {
+    if (!(platforms as readonly string[]).includes(row.platform)) continue;
+    for (const window of ["all", "month", "week"] as const) {
+      const value = Number(row[window] ?? 0);
+      counts[row.platform as Platform][window] += value;
+      counts.all[window] += value;
+    }
+  }
+  return counts;
 }
 
 /** Repositories for the sitemap: every one past the listing threshold. */

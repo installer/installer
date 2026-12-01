@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { commandsFor, type PlatformCommand } from "../lib/instl/commands";
 import { isValidOwner, isValidRepo, type Platform } from "../lib/instl/request";
+import { detectPlatform } from "./ui";
 
 const fallbackRepo = { owner: "installer", repo: "demo" };
 
@@ -34,13 +35,6 @@ function CommandText({ command }: { command: string }) {
       <span className="text-muted">{rest}</span>
     </>
   );
-}
-
-function detectPlatform(): Platform {
-  const agent = navigator.userAgent;
-  if (/Windows/i.test(agent)) return "windows";
-  if (/Mac OS X|Macintosh/i.test(agent)) return "macos";
-  return "linux";
 }
 
 export default function CommandBuilder() {
@@ -102,7 +96,7 @@ export default function CommandBuilder() {
           ))}
         </div>
         <a href={`/${target.owner}/${target.repo}`} className="text-sm text-muted hover:text-fg">
-          Install stats
+          Versions, options and badge
         </a>
       </div>
 

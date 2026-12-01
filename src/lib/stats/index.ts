@@ -3,6 +3,7 @@ export { countInstall, installUpsert, shouldCount, type InstallEvent } from "./c
 export { installs } from "./schema";
 export {
   fillDays,
+  getBadgeCounts,
   getLegacyStats,
   getListedRepos,
   getRepoStats,
@@ -11,10 +12,12 @@ export {
   historyDays,
   listingThreshold,
   windowStart,
+  type BadgeCounts,
   type DailyCount,
   type PlatformCounts,
   type RepoStats,
   type RepoTotal,
   type SiteStats,
+  type WindowCounts,
 } from "./queries";
 export { compactCount, fullCount } from "./format";

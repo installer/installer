@@ -1,12 +1,13 @@
 ---
-import CommandList from "../../components/CommandList.astro";
+import BadgeBuilder from "../../components/BadgeBuilder";
 import CopyButton from "../../components/CopyButton.astro";
 import DailyChart from "../../components/DailyChart.astro";
+import InstallConfigurator from "../../components/InstallConfigurator";
 import Base from "../../layouts/Base.astro";
-import { commandsFor, platformNames, platforms } from "../../lib/instl";
+import { platformNames, platforms } from "../../lib/instl";
 import { repoParams, statsCacheControl } from "../../lib/server/http";
 import { getStatsDatabase } from "../../lib/server/stats";
-import { fullCount, getRepoStats, historyDays, listingThreshold, type RepoStats } from "../../lib/stats";
+import { fullCount, getBadgeCounts, getRepoStats, historyDays, listingThreshold, type BadgeCounts, type RepoStats } from "../../lib/stats";
 
 export const prerender = false;
 
@@ -18,10 +19,11 @@ const { owner, repo } = target;
 const slug = `${owner}/${repo}`;
 
 let stats: RepoStats | undefined;
+let badgeCounts: BadgeCounts | undefined;
 const db = getStatsDatabase();
 if (db) {
   try {
-    stats = await getRepoStats(db, owner, repo);
+    [stats, badgeCounts] = await Promise.all([getRepoStats(db, owner, repo), getBadgeCounts(db, target)]);
   } catch (error) {
     console.error(`instl: stats for ${slug} failed`, error);
   }
@@ -29,10 +31,6 @@ if (db) {
 Astro.response.headers.set("Cache-Control", statsCacheControl);
 
 const site = "https://instl.sh";
-const commands = commandsFor(owner, repo, { origin: site }).map(({ name, command }) => ({ platform: name, command }));
-const uninstall = commandsFor(owner, repo, { origin: site, action: "uninstall" }).map(({ name, command }) => ({ platform: name, command }));
-const page = `${site}/${slug}`;
-const badgeMarkdown = `[![installs](${site}/${slug}/badge.svg)](${page})`;
 const readmeMarkdown = [
   "## Install",
   "",
@@ -55,87 +53,108 @@ const readmeMarkdown = [
   "```",
 ].join("\n");
 const indexable = (stats?.total ?? 0) >= listingThreshold;
+
+// Shares of the platforms, drawn as one bar: the accent, fading per platform.
+const shares = stats
+  ? platforms.map((platform, i) => ({
+      platform,
+      name: platformNames[platform],
+      count: stats.platforms[platform],
+      percent: stats.total ? (stats.platforms[platform] / stats.total) * 100 : 0,
+      opacity: [1, 0.6, 0.3][i],
+    }))
+  : [];
+const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 0) : 0;
 ---
 
 <Base title={slug} description={`Install ${slug} on Linux, macOS and Windows with one command.`} noindex={!indexable}>
-  <main class="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-20">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
-      <h1 class="font-mono text-2xl font-semibold tracking-tight break-all sm:text-3xl">{slug}</h1>
-      <a href={`https://github.com/${slug}`} class="text-sm text-muted hover:text-fg">View on GitHub</a>
-    </div>
-    <p class="mt-3 max-w-2xl text-muted">
-      Installs the latest release of <span class="text-fg">{slug}</span> for the current user. The script picks the file for the machine, checks its SHA-256 and links the command into your PATH.
-    </p>
+  <main class="mx-auto max-w-5xl px-4 pt-14 sm:px-6 sm:pt-20">
+    <header>
+      <h1 class="font-mono text-3xl font-medium tracking-tight [overflow-wrap:anywhere] sm:text-[2.75rem] sm:leading-tight">
+        <span class="text-muted">{owner}/</span>{repo}
+      </h1>
+      <p class="mt-4 max-w-2xl text-lg leading-relaxed text-pretty text-muted">
+        One command installs the latest release for the current user. The script picks the file for the machine, checks its SHA-256 and links the command into your PATH.
+      </p>
+      <p class="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <a href={`https://github.com/${slug}`} class="text-muted hover:text-fg">Repository on GitHub</a>
+        <a href={`https://github.com/${slug}/releases`} class="text-muted hover:text-fg">Releases</a>
+        {stats && <a href="#installs" class="text-muted tabular-nums hover:text-fg">{fullCount(stats.total)} installs</a>}
+      </p>
+    </header>
 
     <section class="mt-10" aria-labelledby="install">
       <h2 id="install" class="sr-only">Install</h2>
-      <CommandList commands={commands} />
-      <details class="group mt-3 text-sm text-muted">
-        <summary class="cursor-pointer select-none hover:text-fg">Pin a version, see every step, or uninstall</summary>
-        <div class="mt-4 space-y-4 pl-4">
-          <p>
-            Append <code class="font-mono text-fg">?version=v1.2.3</code> to the URL to install a specific release, or put <code class="font-mono text-fg">/verbose</code> after the platform to print every decision the script makes.
-          </p>
-          <CommandList commands={uninstall} />
-        </div>
-      </details>
+      <InstallConfigurator owner={owner} repo={repo} client:load />
     </section>
 
-    <section class="mt-16" aria-labelledby="stats">
-      <div class="flex items-baseline justify-between">
-        <h2 id="stats" class="text-lg font-semibold tracking-tight">Installs</h2>
+    <section class="mt-24 scroll-mt-8" id="installs" aria-labelledby="installs-heading">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="installs-heading" class="text-2xl font-semibold tracking-tight">Installs</h2>
         <a href={`/api/stats/${slug}`} class="text-sm text-muted hover:text-fg">JSON</a>
       </div>
       {
         stats ? (
-          <>
-            <dl class="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-4">
-              <div class="bg-bg p-4">
-                <dt class="text-sm text-muted">All time</dt>
-                <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{fullCount(stats.total)}</dd>
-              </div>
-              {platforms.map((platform) => (
-                <div class="bg-bg p-4">
-                  <dt class="text-sm text-muted">{platformNames[platform]}</dt>
-                  <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{fullCount(stats.platforms[platform])}</dd>
+          stats.total === 0 ? (
+            <p class="mt-4 max-w-2xl text-muted">No installs counted yet. Every script a terminal downloads from instl.sh counts as one install.</p>
+          ) : (
+            <>
+              <div class="mt-6 grid gap-8 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-end sm:gap-14">
+                <p>
+                  <span class="block text-4xl font-semibold tracking-tight tabular-nums">{fullCount(stats.total)}</span>
+                  <span class="mt-1 block text-sm text-muted">
+                    all time, <span class="tabular-nums">{fullCount(last30)}</span> in the last 30 days
+                  </span>
+                </p>
+                <div>
+                  <div class="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+                    {shares.filter((s) => s.count > 0).map((s) => (
+                      <span class="h-full bg-accent" style={`width:${s.percent}%;opacity:${s.opacity}`} />
+                    ))}
+                  </div>
+                  <dl class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+                    {shares.map((s) => (
+                      <div class="flex items-center gap-2">
+                        <span class="size-2 rounded-full bg-accent" style={`opacity:${s.opacity}`} aria-hidden="true" />
+                        <dt class="text-muted">{s.name}</dt>
+                        <dd class="tabular-nums">
+                          {fullCount(s.count)} <span class="text-subtle">{Math.round(s.percent)}%</span>
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
                 </div>
-              ))}
-            </dl>
-            <div class="mt-8">
-              <p class="mb-3 text-sm text-muted">Last {historyDays} days</p>
-              <DailyChart daily={stats.daily} label={`Daily installs of ${slug}`} />
-            </div>
-          </>
+              </div>
+              <div class="mt-12">
+                <p class="mb-3 text-sm text-muted">Daily installs, last {historyDays} days</p>
+                <DailyChart daily={stats.daily} label={`Daily installs of ${slug}`} />
+              </div>
+            </>
+          )
         ) : (
           <p class="mt-4 text-muted">Install counts are not available right now. The install commands work as usual.</p>
         )
       }
     </section>
 
-    <section id="readme" class="mt-16 scroll-mt-20" aria-labelledby="readme-heading">
-      <h2 id="readme-heading" class="text-lg font-semibold tracking-tight">Add it to your README</h2>
-      <p class="mt-2 max-w-2xl text-muted">
-        Maintainers set up nothing: any release with files for Linux, macOS or Windows works. These snippets give your users the commands and show your install count.
+    <section id="readme" class="mt-24 scroll-mt-8" aria-labelledby="readme-heading">
+      <h2 id="readme-heading" class="text-2xl font-semibold tracking-tight">Add it to your README</h2>
+      <p class="mt-3 max-w-2xl leading-relaxed text-muted">
+        The repository needs no setup: a release with a file for Linux, macOS or Windows is enough.{" "}
+        <a href="/docs/maintainers" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">Check the file names the script recognizes</a>.
       </p>
 
-      <div class="mt-6 space-y-6">
-        <div>
-          <div class="flex items-center justify-between gap-4">
-            <h3 class="text-sm font-medium">Badge</h3>
-            <img src={`/${slug}/badge.svg`} alt={`Installs of ${slug}`} height="20" class="h-5" />
-          </div>
-          <div class="mt-2 flex items-start gap-2 rounded-lg border border-border bg-surface p-3">
-            <pre class="min-w-0 flex-1 overflow-x-auto font-mono text-sm">{badgeMarkdown}</pre>
-            <CopyButton text={badgeMarkdown} label="Copy the badge Markdown" />
-          </div>
-        </div>
-        <div>
-          <h3 class="text-sm font-medium">Install section</h3>
-          <div class="mt-2 flex items-start gap-2 rounded-lg border border-border bg-surface p-3">
-            <pre class="min-w-0 flex-1 overflow-x-auto font-mono text-sm leading-relaxed">{readmeMarkdown}</pre>
-            <CopyButton text={readmeMarkdown} label="Copy the install section" />
-          </div>
-        </div>
+      <h3 class="mt-10 text-lg font-medium">Badge</h3>
+      <p class="mt-1 max-w-2xl text-muted">Shows the install count and links to this page. The count updates within a minute.</p>
+      <div class="mt-5">
+        <BadgeBuilder owner={owner} repo={repo} counts={badgeCounts} client:visible />
+      </div>
+
+      <h3 class="mt-14 text-lg font-medium">Install section</h3>
+      <p class="mt-1 max-w-2xl text-muted">The three commands in Markdown, ready to paste.</p>
+      <div class="mt-5 flex items-start gap-2 rounded-lg border border-border bg-surface p-4">
+        <pre class="min-w-0 flex-1 overflow-x-auto font-mono text-[13px] leading-relaxed">{readmeMarkdown}</pre>
+        <CopyButton text={readmeMarkdown} label="Copy the install section" />
       </div>
     </section>
   </main>

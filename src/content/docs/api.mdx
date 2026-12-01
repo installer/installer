@@ -16,7 +16,27 @@ An install is one script request from a terminal. Browsers and crawlers are not 
 | `https://instl.sh/OWNER/REPO/badge.svg` | Installs of one repository |
 | `https://instl.sh/badge.svg` | Installs through instl.sh |
 
-Add `?label=downloads` to change the left half. Labels are up to 40 characters.
+Each repository page has a badge builder with a live preview. It writes the URL for you.
+
+### Query parameters
+
+| Parameter | Default | Effect |
+| --- | --- | --- |
+| `label` | `installs` | Text of the left half, up to 40 characters. Empty shows the count alone. |
+| `style` | `flat` | `flat`, `flat-square` or `for-the-badge`. |
+| `platform` | all | `linux`, `macos` or `windows` counts one platform. |
+| `period` | all time | `month` counts the last 30 days, `week` the last 7. The value reads `1.2k/month`. |
+| `color` | `green` | Color of the count. |
+| `labelColor` | `slate` | Color of the label. |
+| `logo` | `true` | `false` hides the installer mark. |
+
+Colors take a name or hex digits without `#`, such as `0969da`. The names are `green`, `blue`, `violet`, `orange`, `red`, `gray`, `slate`, `black` and `white`. Text turns dark on light colors.
+
+An invalid value falls back to its default, so a typo never breaks the image in a README.
+
+```md
+[![installs](https://instl.sh/OWNER/REPO/badge.svg?style=flat-square&period=month)](https://instl.sh/OWNER/REPO)
+```
 
 ## JSON
 
