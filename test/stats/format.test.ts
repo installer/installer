@@ -28,10 +28,14 @@ describe("daily windows", () => {
   });
 
   it("fills missing days with zero", () => {
-    expect(fillDays([{ day: "2026-03-01", count: "4" }], 3, today)).toEqual([
-      { day: "2026-02-28", count: 0 },
-      { day: "2026-03-01", count: 4 },
-      { day: "2026-03-02", count: 0 },
+    const rows = [
+      { day: "2026-03-01", platform: "linux", count: "4" },
+      { day: "2026-03-01", platform: "windows", count: 1 },
+    ];
+    expect(fillDays(rows, 3, today)).toEqual([
+      { day: "2026-02-28", count: 0, platforms: { linux: 0, macos: 0, windows: 0 } },
+      { day: "2026-03-01", count: 5, platforms: { linux: 4, macos: 0, windows: 1 } },
+      { day: "2026-03-02", count: 0, platforms: { linux: 0, macos: 0, windows: 0 } },
     ]);
   });
 });

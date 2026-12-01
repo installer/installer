@@ -1,5 +1,6 @@
 ---
-import type { DailyCount } from "../lib/stats";
+import { platformNames, platforms } from "../lib/instl";
+import { platformShade, type DailyCount } from "../lib/stats";
 
 interface Props {
   daily: DailyCount[];
@@ -37,12 +38,34 @@ const total = daily.reduce((sum, d) => sum + d.count, 0);
 const first = daily[0];
 const last = daily.at(-1);
 
-// A bar with a 4px rounded top and a square base on the baseline.
-function barPath(x: number, h: number): string {
-  const baseline = top + plot;
+// One platform's segment of a bar, from `base` up by `h`. Only the top segment gets the 4px rounded corners.
+function segmentPath(x: number, base: number, h: number, rounded: boolean): string {
+  const y = base - h;
+  if (!rounded) return `M${x},${base}V${y}H${x + barWidth}V${base}Z`;
   const r = Math.min(4, h, barWidth / 2);
-  const y = baseline - h;
-  return `M${x},${baseline}V${y + r}Q${x},${y} ${x + r},${y}H${x + barWidth - r}Q${x + barWidth},${y} ${x + barWidth},${y + r}V${baseline}Z`;
+  return `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + barWidth - r}Q${x + barWidth},${y} ${x + barWidth},${y + r}V${base}Z`;
+}
+
+// Segments of one day's bar, stacked from the baseline in platform order.
+function segments(d: DailyCount, x: number) {
+  if (d.count === 0) return [];
+  const h = Math.max(2, (d.count / scaleMax) * plot);
+  const present = platforms.filter((platform) => d.platforms[platform] > 0);
+  let base = top + plot;
+  return present.map((platform, i) => {
+    const segment = (d.platforms[platform] / d.count) * h;
+    const path = segmentPath(x, base, segment, i === present.length - 1);
+    base -= segment;
+    return { platform, path };
+  });
+}
+
+// Per platform counts of a day for the tooltip, without the platforms it has none of.
+function breakdown(d: DailyCount): string {
+  const entries = platforms
+    .filter((platform) => d.platforms[platform] > 0)
+    .map((platform) => ({ name: platformNames[platform], count: d.platforms[platform].toLocaleString("en-US"), shade: platformShade[platform] }));
+  return JSON.stringify(entries);
 }
 ---
 
@@ -53,13 +76,14 @@ function barPath(x: number, h: number): string {
     <line x1="0" x2={width} y1={top + plot} y2={top + plot} class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
     {
       daily.map((d, i) => {
-        const h = d.count === 0 ? 0 : Math.max(2, (d.count / scaleMax) * plot);
         const x = i * slot + (slot - barWidth) / 2;
         return (
-          <g class="bar" data-day={formatDay(d.day)} data-count={d.count.toLocaleString("en-US")}>
+          <g class="bar" data-day={formatDay(d.day)} data-count={d.count.toLocaleString("en-US")} data-breakdown={breakdown(d)}>
             <title>{`${formatDay(d.day)}: ${d.count.toLocaleString("en-US")} installs`}</title>
             <rect x={i * slot} y={top} width={slot} height={plot} fill="transparent" />
-            {h > 0 && <path d={barPath(x, h)} class="fill-accent" />}
+            {segments(d, x).map((s) => (
+              <path d={s.path} class="fill-accent" fill-opacity={platformShade[s.platform]} />
+            ))}
           </g>
         );
       })
@@ -80,19 +104,35 @@ function barPath(x: number, h: number): string {
   </div>
   <table class="sr-only">
     <caption>{label}</caption>
-    <thead><tr><th scope="col">Date</th><th scope="col">Installs</th></tr></thead>
-    <tbody>{daily.map((d) => <tr><td>{d.day}</td><td>{d.count}</td></tr>)}</tbody>
+    <thead>
+      <tr>
+        <th scope="col">Date</th>
+        <th scope="col">Installs</th>
+        {platforms.map((platform) => <th scope="col">{platformNames[platform]}</th>)}
+      </tr>
+    </thead>
+    <tbody>
+      {
+        daily.map((d) => (
+          <tr>
+            <td>{d.day}</td>
+            <td>{d.count}</td>
+            {platforms.map((platform) => <td>{d.platforms[platform]}</td>)}
+          </tr>
+        ))
+      }
+    </tbody>
   </table>
 </figure>
 
 <style>
-  .bar:hover path {
+  .bar:hover {
     opacity: 0.8;
   }
 </style>
 
 <script>
-  // Hover tooltip: date and count of the bar under the pointer.
+  // Hover tooltip: date, count and per platform counts of the bar under the pointer.
   for (const chart of document.querySelectorAll<HTMLElement>("[data-chart]")) {
     const tooltip = chart.querySelector<HTMLElement>("[data-tooltip]");
     const svg = chart.querySelector("svg");
@@ -108,9 +148,25 @@ function barPath(x: number, h: number): string {
         const day = document.createElement("span");
         day.className = "ml-2 text-muted";
         day.textContent = bar.dataset.day ?? "";
-        tooltip.append(count, day);
+        const entries: { name: string; count: string; shade: number }[] = JSON.parse(bar.dataset.breakdown ?? "[]");
+        const platforms = document.createElement("div");
+        platforms.className = "mt-1 flex gap-3 text-muted empty:hidden";
+        for (const entry of entries) {
+          const item = document.createElement("span");
+          item.className = "flex items-center gap-1.5";
+          const dot = document.createElement("span");
+          dot.className = "size-1.5 rounded-full bg-accent";
+          dot.style.opacity = String(entry.shade);
+          item.append(dot, `${entry.name} `);
+          const value = document.createElement("span");
+          value.className = "text-fg tabular-nums";
+          value.textContent = entry.count;
+          item.append(value);
+          platforms.append(item);
+        }
+        tooltip.append(count, day, platforms);
         tooltip.style.left = `${Math.min(Math.max(box.left - frame.left + box.width / 2, 60), frame.width - 60)}px`;
-        tooltip.style.top = "-34px";
+        tooltip.style.top = `${entries.length ? -54 : -34}px`;
         tooltip.classList.remove("hidden");
       });
     }

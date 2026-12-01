@@ -7,7 +7,7 @@ import Base from "../../layouts/Base.astro";
 import { platformNames, platforms, primaryOrigin } from "../../lib/instl";
 import { repoParams, statsCacheControl } from "../../lib/server/http";
 import { getStatsDatabase } from "../../lib/server/stats";
-import { fullCount, getBadgeCounts, getRepoStats, historyDays, listingThreshold, type BadgeCounts, type RepoStats } from "../../lib/stats";
+import { fullCount, getBadgeCounts, getRepoStats, historyDays, listingThreshold, platformShade, type BadgeCounts, type RepoStats } from "../../lib/stats";
 
 export const prerender = false;
 
@@ -56,12 +56,12 @@ const indexable = (stats?.total ?? 0) >= listingThreshold;
 
 // Shares of the platforms, drawn as one bar: the accent, fading per platform.
 const shares = stats
-  ? platforms.map((platform, i) => ({
+  ? platforms.map((platform) => ({
       platform,
       name: platformNames[platform],
       count: stats.platforms[platform],
       percent: stats.total ? (stats.platforms[platform] / stats.total) * 100 : 0,
-      opacity: [1, 0.6, 0.3][i],
+      opacity: platformShade[platform],
     }))
   : [];
 const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 0) : 0;

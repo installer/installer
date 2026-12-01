@@ -1,3 +1,8 @@
+import type { Platform } from "../instl";
+
+/** Opacity of the accent color that stands for each platform in the stats charts. */
+export const platformShade: Record<Platform, number> = { linux: 1, macos: 0.6, windows: 0.3 };
+
 /** Compact count for badges and tight layouts: 999, 1.2k, 12k, 1.2M. */
 export function compactCount(value: number): string {
   if (value < 1000) return String(value);

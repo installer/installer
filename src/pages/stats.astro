@@ -4,7 +4,7 @@ import Base from "../layouts/Base.astro";
 import { platformNames, platforms } from "../lib/instl";
 import { statsCacheControl } from "../lib/server/http";
 import { getStatsDatabase } from "../lib/server/stats";
-import { fullCount, getSiteStats, historyDays, listingThreshold, type SiteStats } from "../lib/stats";
+import { fullCount, getSiteStats, historyDays, listingThreshold, platformShade, type SiteStats } from "../lib/stats";
 
 export const prerender = false;
 
@@ -26,11 +26,11 @@ const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "nume
 
 // Shares of the platforms, drawn as one bar like on the repository page.
 const shares = stats
-  ? platforms.map((platform, i) => ({
+  ? platforms.map((platform) => ({
       name: platformNames[platform],
       count: stats.platforms[platform],
       percent: stats.total ? (stats.platforms[platform] / stats.total) * 100 : 0,
-      opacity: [1, 0.6, 0.3][i],
+      opacity: platformShade[platform],
     }))
   : [];
 const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 0) : 0;

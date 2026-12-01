@@ -20,4 +20,4 @@ export {
   type SiteStats,
   type WindowCounts,
 } from "./queries";
-export { compactCount, fullCount } from "./format";
+export { compactCount, fullCount, platformShade } from "./format";

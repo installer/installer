@@ -9,6 +9,7 @@ export interface DailyCount {
   /** UTC date, YYYY-MM-DD. */
   day: string;
   count: number;
+  platforms: PlatformCounts;
 }
 
 export interface RepoTotal {
@@ -62,13 +63,14 @@ export function windowStart(days: number, today = new Date()): string {
   return start.toISOString().slice(0, 10);
 }
 
-/** Fills missing days with zero, oldest first, ending today. */
-export function fillDays(rows: { day: string; count: string | number | null }[], days: number, today = new Date()): DailyCount[] {
-  const byDay = new Map(rows.map((row) => [row.day, Number(row.count ?? 0)]));
+/** Sums rows of one day per platform into days, fills missing days with zero, oldest first, ending today. */
+export function fillDays(rows: { day: string; platform: string; count: string | number | null }[], days: number, today = new Date()): DailyCount[] {
+  const byDay = Map.groupBy(rows, (row) => row.day);
   const start = new Date(`${windowStart(days, today)}T00:00:00Z`);
   return Array.from({ length: days }, (_, i) => {
     const day = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
-    return { day, count: byDay.get(day) ?? 0 };
+    const counts = toPlatformCounts(byDay.get(day) ?? []);
+    return { day, count: Object.values(counts).reduce((a, b) => a + b, 0), platforms: counts };
   });
 }
 
@@ -86,10 +88,10 @@ export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = n
       .orderBy(desc(repoTotal), installs.repo)
       .limit(topLimit),
     db
-      .select({ day: installs.day, count: sum(installs.count) })
+      .select({ day: installs.day, platform: installs.platform, count: sum(installs.count) })
       .from(installs)
       .where(gte(installs.day, since))
-      .groupBy(installs.day),
+      .groupBy(installs.day, installs.platform),
   ]);
   const platformCounts = toPlatformCounts(platformRows);
   return {
@@ -116,10 +118,10 @@ export async function getRepoStats(db: StatsDatabase, owner: string, repo: strin
       .where(eq(installs.repo, slug))
       .groupBy(installs.platform),
     db
-      .select({ day: installs.day, count: sum(installs.count) })
+      .select({ day: installs.day, platform: installs.platform, count: sum(installs.count) })
       .from(installs)
       .where(and(eq(installs.repo, slug), gte(installs.day, since)))
-      .groupBy(installs.day),
+      .groupBy(installs.day, installs.platform),
   ]);
   const platformCounts = toPlatformCounts(platformRows);
   return {
