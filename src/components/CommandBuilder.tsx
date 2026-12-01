@@ -58,7 +58,8 @@ export default function CommandBuilder() {
   const parsed = parseRepoInput(input);
   const target = parsed ?? fallbackRepo;
   const slug = `${target.owner}/${target.repo}`;
-  const invalid = input.trim() !== "" && !parsed;
+  const empty = input.trim() === "";
+  const invalid = !empty && !parsed;
   const commands = commandsFor(target.owner, target.repo);
   const current = commands.find((c) => c.platform === platform) as PlatformCommand;
 
@@ -102,13 +103,25 @@ export default function CommandBuilder() {
             aria-describedby={`${inputId}-hint`}
             className="h-12 min-w-0 flex-1 bg-transparent font-mono text-base text-fg outline-none placeholder:text-subtle focus-visible:outline-none sm:text-lg"
           />
-          <button
-            type="submit"
-            disabled={invalid}
-            className="h-10 shrink-0 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-40"
-          >
-            Open page
-          </button>
+          <span className="group/open relative shrink-0">
+            <button
+              type="submit"
+              disabled={invalid}
+              aria-describedby={empty ? `${inputId}-open-tip` : undefined}
+              className="h-10 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-40"
+            >
+              {empty ? "Open demo" : "Open page"}
+            </button>
+            {empty && (
+              <span
+                id={`${inputId}-open-tip`}
+                role="tooltip"
+                className="pointer-events-none absolute top-full right-0 z-10 mt-2 hidden rounded-md border border-border bg-bg px-2.5 py-1.5 text-xs whitespace-nowrap text-muted shadow-sm group-hover/open:block group-has-focus-visible/open:block"
+              >
+                Enter a repository to open its page
+              </span>
+            )}
+          </span>
         </form>
 
         <div className="px-4 pt-4 pb-5 sm:px-5">
