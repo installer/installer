@@ -140,8 +140,6 @@ function Resolve-InstlPaths {
     $Instl.Home = $base
     $Instl.AppDir = Join-Path $base ($InstlSlug -replace '/', '\')
     $Instl.Receipt = Join-Path $Instl.AppDir '.instl-receipt'
-    # Where the previous generation of instl.sh installed this repo.
-    $Instl.LegacyDir = Join-Path $HOME "instl\$InstlRepo"
     Write-InstlDebug "paths: home=$($Instl.Home) app=$($Instl.AppDir)"
 }
 

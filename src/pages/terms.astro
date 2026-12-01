@@ -1,0 +1,8 @@
+---
+import LegalPage from "../components/legal/LegalPage.astro";
+import { terms } from "../content/legal/texts";
+
+export const prerender = false;
+---
+
+<LegalPage document={terms.en} locale="en" alternate={{ href: "/nutzungsbedingungen", label: "Deutsche Fassung" }} />

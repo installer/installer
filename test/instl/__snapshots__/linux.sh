@@ -312,8 +312,6 @@ resolve_paths() {
 
 	app_dir="$instl_home/$INSTL_SLUG"
 	receipt="$app_dir/.instl-receipt"
-	# Where the previous generation of instl.sh installed this repo.
-	legacy_dir="${HOME:-/nonexistent}/.local/bin/.instl/$INSTL_REPO"
 
 	ui_debug "paths: home=$instl_home bin=$bin_dir app=$app_dir"
 }
@@ -1274,7 +1272,7 @@ check_conflicts() {
 		if [ -L "$target" ]; then
 			link=$(readlink "$target")
 			case "$link" in
-				"$app_dir"/* | "$legacy_dir"/*) continue ;;
+				"$app_dir"/*) continue ;;
 				"$instl_home"/*) owner_hint="it belongs to another instl.sh install ($(printf '%s' "${link#"$instl_home"/}" | cut -d / -f 1-2))" ;;
 				*) owner_hint="it links to $link" ;;
 			esac
@@ -1333,20 +1331,6 @@ commit() {
 		printf 'bin_dir=%s\n' "$bin_dir"
 		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
 	} >"$receipt"
-}
-
-# Removes what the previous generation of instl.sh left for this repo.
-remove_legacy_install() {
-	[ -d "$legacy_dir" ] || return 0
-	for link in "$HOME/.local/bin"/*; do
-		[ -L "$link" ] || continue
-		case "$(readlink "$link")" in
-			"$legacy_dir"/*) rm -f "$link" ;;
-		esac
-	done
-	rm -rf "$legacy_dir"
-	rmdir "$HOME/.local/bin/.instl" 2>/dev/null || true
-	ui_note "Removed the old install in $(tilde "$legacy_dir")"
 }
 
 # Warns when another command of the same name comes first on PATH.
@@ -1434,7 +1418,6 @@ main() {
 		ui_step "$label" "$(code "$name") $(dim "$g_arrow $(tilde "$bin_dir/$name")")"
 		label=""
 	done <"$tmp_dir/commands.txt"
-	remove_legacy_install
 
 	setup_path
 	check_shadowing

@@ -1,38 +1,94 @@
 ---
+import CommandBuilder from "../components/CommandBuilder";
+import Terminal from "../components/Terminal.astro";
 import Base from "../layouts/Base.astro";
 
-const commands = [
-  { platform: "Linux", command: "curl -fsSL https://instl.sh/installer/demo/linux | sh" },
-  { platform: "macOS", command: "curl -fsSL https://instl.sh/installer/demo/macos | sh" },
-  { platform: "Windows", command: "irm https://instl.sh/installer/demo/windows | iex" },
+const behaviors = [
+  {
+    title: "Runs on the user's machine",
+    text: "The script asks GitHub for the release itself. instl.sh never sees tokens, files or anything else on the machine.",
+  },
+  {
+    title: "Picks the right file",
+    text: "It matches the release files against the OS, the CPU and the C library, and falls back to Rosetta 2 or x64 emulation when there is no native build.",
+  },
+  {
+    title: "Verifies every download",
+    text: "The file's SHA-256 has to match GitHub's digest or the release's checksum file. A mismatch stops the install before anything changes.",
+  },
+  {
+    title: "Needs no admin rights",
+    text: "Everything lands in the user's own directories: ~/.local on Linux and macOS, %LOCALAPPDATA% on Windows.",
+  },
+  {
+    title: "Asks before it touches PATH",
+    text: "It names the shell files it would edit and waits for an answer. In CI it changes only the current shell, or nothing.",
+  },
+  {
+    title: "Upgrades and uninstalls",
+    text: "Running the command again upgrades in place. The uninstall command removes the files, the links and the PATH entry on Windows.",
+  },
 ];
 ---
 
 <Base title="installer" description="One command installs the latest release of any GitHub project on Linux, macOS and Windows. No setup for maintainers, no admin rights for users.">
-  <main class="mx-auto max-w-5xl px-4 pt-20 sm:px-6 sm:pt-28">
-    <h1 class="max-w-2xl text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-      Install any GitHub release with one command.
-    </h1>
-    <p class="mt-5 max-w-xl text-lg text-pretty text-muted">
-      instl.sh generates an install script for every GitHub repository. It picks the right file for the machine, verifies its checksum and puts the
-      command on your PATH. Maintainers set up nothing.
-    </p>
+  <main>
+    <section class="mx-auto grid max-w-6xl gap-14 px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
+      <div>
+        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Install any GitHub release with one command.</h1>
+        <p class="mt-5 max-w-lg text-lg text-pretty text-muted">
+          instl.sh writes an install script for every public GitHub repository. Maintainers set up nothing, and users don't need admin rights.
+        </p>
+        <div class="mt-10">
+          <CommandBuilder client:load />
+        </div>
+      </div>
+      <Terminal />
+    </section>
 
-    <dl class="mt-12 max-w-2xl divide-y divide-border rounded-lg border border-border">
-      {
-        commands.map(({ platform, command }) => (
-          <div class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-6">
-            <dt class="w-20 shrink-0 text-sm text-muted">{platform}</dt>
-            <dd class="min-w-0 overflow-x-auto font-mono text-sm whitespace-nowrap">
-              <span class="text-accent select-none">$ </span>
-              {command}
-            </dd>
-          </div>
-        ))
-      }
-    </dl>
-    <p class="mt-4 text-sm text-muted">
-      Replace <code class="font-mono text-fg">installer/demo</code> with any public repository that publishes release files.
-    </p>
+    <section class="mx-auto mt-28 max-w-6xl px-4 sm:px-6" aria-labelledby="what">
+      <h2 id="what" class="text-2xl font-semibold tracking-tight">What the script does</h2>
+      <p class="mt-3 max-w-2xl text-muted">
+        The scripts run on work machines, so they behave the way a careful person would.{" "}
+        <a href="/docs/how-it-works" class="text-fg underline decoration-border underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
+      </p>
+      <dl class="mt-10 grid gap-x-12 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
+        {
+          behaviors.map(({ title, text }) => (
+            <div class="border-b border-border py-6">
+              <dt class="font-medium">{title}</dt>
+              <dd class="mt-2 text-sm leading-relaxed text-muted">{text}</dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+
+    <section class="mx-auto mt-28 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2" aria-labelledby="maintainers">
+      <div>
+        <h2 id="maintainers" class="text-2xl font-semibold tracking-tight">For maintainers</h2>
+        <p class="mt-3 max-w-lg text-muted">
+          Publish a GitHub release with one file per platform and the commands work. Names like the ones GoReleaser, cargo-dist and most CI templates produce are
+          recognized as they are.
+        </p>
+        <p class="mt-4 max-w-lg text-muted">
+          Every repository gets a page with its install count, a badge and a README section to copy, for example{" "}
+          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-border underline-offset-4 hover:decoration-fg">instl.sh/installer/demo</a>.
+        </p>
+        <p class="mt-6">
+          <a href="/docs/maintainers" class="inline-flex h-9 items-center rounded-lg bg-fg px-4 text-sm font-medium text-bg hover:opacity-85">Maintainer guide</a>
+        </p>
+      </div>
+      <div class="rounded-xl border border-border bg-surface p-5">
+        <p class="text-sm text-muted">Release files instl.sh picks from</p>
+        <ul class="mt-3 space-y-1.5 font-mono text-sm">
+          <li>tool_1.4.0_<span class="text-accent">linux</span>_<span class="text-accent">amd64</span>.tar.gz</li>
+          <li>tool_1.4.0_<span class="text-accent">linux</span>_<span class="text-accent">arm64</span>.tar.gz</li>
+          <li>tool_1.4.0_<span class="text-accent">darwin</span>_<span class="text-accent">arm64</span>.tar.gz</li>
+          <li>tool_1.4.0_<span class="text-accent">windows</span>_<span class="text-accent">amd64</span>.zip</li>
+          <li class="text-muted">checksums.txt</li>
+        </ul>
+      </div>
+    </section>
   </main>
 </Base>

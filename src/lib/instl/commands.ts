@@ -1,4 +1,4 @@
-import { scriptCommand, scriptUrl } from "./generate";
+import { scriptCommand, scriptUrl } from "./urls";
 import type { Action, Platform } from "./request";
 
 export interface PlatformCommand {

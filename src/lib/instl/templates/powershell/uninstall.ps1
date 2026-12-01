@@ -1,5 +1,4 @@
-# Uninstall flow: removes the app folder, its user PATH entries and anything
-# the previous generation of instl.sh left behind.
+# Uninstall flow: removes the app folder and its user PATH entries.
 
 function Invoke-Instl {
     Initialize-InstlUi
@@ -23,13 +22,6 @@ function Invoke-Instl {
         $removed = $true
     }
     if (-not ($dirs -contains $Instl.AppDir)) { $dirs += $Instl.AppDir }
-
-    if (Test-Path -LiteralPath $Instl.LegacyDir) {
-        Remove-Item -LiteralPath $Instl.LegacyDir -Recurse -Force
-        Write-InstlStep 'Removed' $Instl.LegacyDir
-        $removed = $true
-    }
-    $dirs += $Instl.LegacyDir
 
     $userPath = Get-InstlUserPath
     $cleaned = Remove-InstlPathEntries $userPath $dirs
