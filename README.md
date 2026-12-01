@@ -1,6 +1,6 @@
 <div align="center">
 
-<p><img src="https://assets.mjw.dev/project/installer/og/og-command.png" alt="installer: install any GitHub release with one command" width="100%"></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="https://assets.mjw.dev/project/installer/banner/banner-framed-dark.png"><img src="https://assets.mjw.dev/project/installer/banner/banner-framed-light.png" alt="installer: install any GitHub release with one command" width="100%"></picture></p>
 
 <p>
 <a href="https://instl.sh/docs"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/button-docs-dark.svg"><img src="assets/button-docs-light.svg" alt="Documentation" height="40"></picture></a>&nbsp;
