@@ -3,40 +3,62 @@ import CommandBuilder from "../components/CommandBuilder";
 import Terminal from "../components/Terminal.astro";
 import Base from "../layouts/Base.astro";
 
-const behaviors = [
+// One entry per line of the script's output, labeled with the word the
+// terminal above prints for it.
+const steps = [
   {
+    mark: "start",
+    label: "instl.sh",
     title: "Runs on the user's machine",
     text: "The script asks GitHub for the release itself. instl.sh never sees tokens, files or anything else on the machine.",
   },
   {
+    mark: "step",
+    label: "Release",
     title: "Picks the right file",
     text: "It matches the release files against the OS, the CPU and the C library, and falls back to Rosetta 2 or x64 emulation when there is no native build.",
   },
   {
+    mark: "step",
+    label: "Verified",
     title: "Verifies every download",
     text: "The file's SHA-256 has to match GitHub's digest or the release's checksum file. A mismatch stops the install before anything changes.",
   },
   {
+    mark: "step",
+    label: "Installed",
     title: "Needs no admin rights",
     text: "Everything lands in the user's own directories: ~/.local on Linux and macOS, %LOCALAPPDATA% on Windows.",
   },
   {
+    mark: "step",
+    label: "Linked",
     title: "Asks before it touches PATH",
     text: "It names the shell files it would edit and waits for an answer. In CI it changes only the current shell, or nothing.",
   },
   {
+    mark: "end",
+    label: "Done",
     title: "Upgrades and uninstalls",
     text: "Running the command again upgrades in place. The uninstall command removes the files, the links and the PATH entry on Windows.",
   },
+] as const;
+
+// A typical release, split into the parts the script matches on.
+const releaseFiles = [
+  { os: "linux", arch: "amd64", ext: ".tar.gz" },
+  { os: "linux", arch: "arm64", ext: ".tar.gz", picked: true },
+  { os: "darwin", arch: "arm64", ext: ".tar.gz" },
+  { os: "windows", arch: "amd64", ext: ".zip" },
 ];
 ---
 
 <Base title="installer" description="One command installs the latest release of any GitHub project on Linux, macOS and Windows. No setup for maintainers, no admin rights for users.">
   <main>
-    <section class="mx-auto grid max-w-6xl gap-14 px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
+    <section class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
       <div>
-        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">Install any GitHub release with one command.</h1>
-        <p class="mt-5 max-w-lg text-lg text-pretty text-muted">
+        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-[3.25rem] sm:leading-[1.08]">Install any GitHub release with one command.</h1>
+        <p class="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-muted">
           instl.sh writes an install script for every public GitHub repository. Maintainers set up nothing, and users don't need admin rights.
         </p>
         <div class="mt-10">
@@ -46,49 +68,120 @@ const behaviors = [
       <Terminal />
     </section>
 
-    <section class="mx-auto mt-28 max-w-6xl px-4 sm:px-6" aria-labelledby="what">
-      <h2 id="what" class="text-2xl font-semibold tracking-tight">What the script does</h2>
-      <p class="mt-3 max-w-2xl text-muted">
-        The scripts run on other people's work machines, and the test suite runs each of these steps against real release layouts.{" "}
-        <a href="/docs/how-it-works" class="text-fg underline decoration-border underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
-      </p>
-      <dl class="mt-10 grid gap-x-12 border-t border-border sm:grid-cols-2 lg:grid-cols-3">
-        {
-          behaviors.map(({ title, text }) => (
-            <div class="border-b border-border py-6">
-              <dt class="font-medium">{title}</dt>
-              <dd class="mt-2 text-sm leading-relaxed text-muted">{text}</dd>
-            </div>
-          ))
-        }
-      </dl>
+    <section class="mt-28 border-y border-border bg-surface py-20 sm:py-24" aria-labelledby="what">
+      <div class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
+        <div class="max-w-xl lg:sticky lg:top-12 lg:self-start">
+          <h2 id="what" class="text-3xl font-semibold tracking-tight">What the script does</h2>
+          <p class="mt-4 text-lg leading-relaxed text-muted">
+            Each line of the output above is a step the test suite runs against real release layouts.{" "}
+            <a href="/docs/how-it-works" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
+          </p>
+        </div>
+
+        <ol class="steps">
+          {
+            steps.map(({ mark, label, title, text }) => (
+              <li class="step relative grid gap-x-8 pb-10 pl-10 last:pb-0 sm:grid-cols-[6.5rem_minmax(0,1fr)]" data-mark={mark}>
+                <span class="marker" aria-hidden="true" />
+                <p class="pt-px font-mono text-sm text-accent">{label}</p>
+                <div class="max-w-xl">
+                  <h3 class="mt-1 text-lg font-medium sm:mt-0">{title}</h3>
+                  <p class="mt-2 leading-relaxed text-muted">{text}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
     </section>
 
-    <section class="mx-auto mt-28 grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-2" aria-labelledby="maintainers">
+    <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-2 lg:items-center" aria-labelledby="maintainers">
       <div>
-        <h2 id="maintainers" class="text-2xl font-semibold tracking-tight">For maintainers</h2>
-        <p class="mt-3 max-w-lg text-muted">
+        <h2 id="maintainers" class="text-3xl font-semibold tracking-tight">For maintainers</h2>
+        <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
           Publish a GitHub release with one file per platform and the commands work. Names like the ones GoReleaser, cargo-dist and most CI templates produce are
           recognized as they are.
         </p>
-        <p class="mt-4 max-w-lg text-muted">
+        <p class="mt-4 max-w-lg leading-relaxed text-muted">
           Every repository gets a page with its install count, a badge and a README section to copy, for example{" "}
-          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-border underline-offset-4 hover:decoration-fg">instl.sh/installer/demo</a>.
+          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">instl.sh/installer/demo</a>.
         </p>
-        <p class="mt-6">
-          <a href="/docs/maintainers" class="inline-flex h-9 items-center rounded-lg bg-fg px-4 text-sm font-medium text-bg hover:opacity-85">Maintainer guide</a>
+        <p class="mt-8">
+          <a href="/docs/maintainers" class="inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-accent-fg hover:opacity-90">Read the maintainer guide</a>
         </p>
       </div>
-      <div class="rounded-xl border border-border bg-surface p-5">
-        <p class="text-sm text-muted">Release files instl.sh picks from</p>
-        <ul class="mt-3 space-y-1.5 font-mono text-sm">
-          <li>tool_1.4.0_<span class="text-accent">linux</span>_<span class="text-accent">amd64</span>.tar.gz</li>
-          <li>tool_1.4.0_<span class="text-accent">linux</span>_<span class="text-accent">arm64</span>.tar.gz</li>
-          <li>tool_1.4.0_<span class="text-accent">darwin</span>_<span class="text-accent">arm64</span>.tar.gz</li>
-          <li>tool_1.4.0_<span class="text-accent">windows</span>_<span class="text-accent">amd64</span>.zip</li>
-          <li class="text-muted">checksums.txt</li>
+
+      <figure class="overflow-hidden rounded-xl border border-border bg-bg">
+        <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-3 text-sm">
+          <span class="font-medium">Release v1.4.0</span>
+          <span class="text-muted">installing on Linux, arm64</span>
+        </figcaption>
+        <ul class="py-2 font-mono text-[13px] sm:text-sm">
+          {
+            releaseFiles.map(({ os, arch, ext, picked }) => (
+              <li class:list={["flex items-center justify-between gap-4 px-5 py-2", picked && "bg-accent/10"]}>
+                <span class="min-w-0 truncate">
+                  <span class="text-muted">tool_1.4.0_</span>
+                  <span class="text-blue">{os}</span>
+                  <span class="text-muted">_</span>
+                  <span class="text-violet">{arch}</span>
+                  <span class="text-muted">{ext}</span>
+                </span>
+                {picked && <span class="shrink-0 font-sans text-xs font-medium text-accent">picked</span>}
+              </li>
+            ))
+          }
+          <li class="flex items-center justify-between gap-4 px-5 py-2">
+            <span class="text-muted">checksums.txt</span>
+            <span class="shrink-0 font-sans text-xs text-muted">verifies the download</span>
+          </li>
         </ul>
-      </div>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 border-t border-border px-5 py-3 text-xs text-muted">
+          <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-blue" aria-hidden="true"></span>operating system</span>
+          <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-violet" aria-hidden="true"></span>CPU architecture</span>
+        </div>
+      </figure>
     </section>
   </main>
 </Base>
+
+<style>
+  /* The gutter of the script's own output: ◆ to start, ◇ per step, └ to end. */
+  .step::before {
+    content: "";
+    position: absolute;
+    top: 0.75rem;
+    bottom: -0.6rem;
+    left: 0.3125rem;
+    width: 1px;
+    background: var(--border);
+  }
+  .step[data-mark="end"]::before {
+    display: none;
+  }
+  .marker {
+    position: absolute;
+    top: 0.4rem;
+    left: 0;
+    width: 0.6875rem;
+    height: 0.6875rem;
+    background: var(--surface);
+    border: 1.5px solid var(--accent);
+    transform: rotate(45deg);
+  }
+  .step[data-mark="start"] .marker {
+    background: var(--accent);
+  }
+  .step[data-mark="end"] .marker {
+    top: -0.25rem;
+    left: 0.3125rem;
+    width: 0.75rem;
+    height: 0.9rem;
+    background: none;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-bottom-left-radius: 3px;
+    transform: none;
+  }
+</style>

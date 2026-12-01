@@ -18,6 +18,24 @@ export function parseRepoInput(input: string): { owner: string; repo: string } |
   return isValidOwner(owner) && isValidRepo(repo) ? { owner, repo } : undefined;
 }
 
+/**
+ * Colors the parts of a command a reader has to recognize: the repository in
+ * the accent, the platform in blue, the shell plumbing around them muted.
+ */
+function CommandText({ command }: { command: string }) {
+  const match = /^(.*?)(https?:\/\/[^/]+\/)([^/]+\/[^/]+)\/([^/\s?]+)(.*)$/.exec(command);
+  if (!match) return <>{command}</>;
+  const [, program, origin, repository, platform, rest] = match;
+  return (
+    <>
+      <span className="text-muted">{program}</span>
+      {origin}
+      <span className="font-semibold text-accent">{repository}</span>/<span className="text-blue">{platform}</span>
+      <span className="text-muted">{rest}</span>
+    </>
+  );
+}
+
 function detectPlatform(): Platform {
   const agent = navigator.userAgent;
   if (/Windows/i.test(agent)) return "windows";
@@ -89,9 +107,9 @@ export default function CommandBuilder() {
       </div>
 
       <div className="relative mt-3 rounded-lg border border-border bg-surface">
-        <code className="scrollbar-none block overflow-x-auto py-3 pr-12 pl-4 font-mono text-[13px] whitespace-nowrap">
-          <span className="text-accent select-none">{platform === "windows" ? "> " : "$ "}</span>
-          {current.command}
+        <code className="scrollbar-none block overflow-x-auto py-3.5 pr-14 pl-4 font-mono text-[13px] whitespace-nowrap">
+          <span className="text-subtle select-none">{platform === "windows" ? "> " : "$ "}</span>
+          <CommandText command={current.command} />
         </code>
         <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-r-lg bg-linear-to-r from-transparent to-surface to-35% pr-1.5 pl-5">
           <button
@@ -99,7 +117,7 @@ export default function CommandBuilder() {
             onClick={copy}
             aria-label={copied ? "Copied" : "Copy the command"}
             title="Copy"
-            className="pointer-events-auto inline-flex size-8 items-center justify-center rounded-md text-muted transition-colors hover:bg-bg hover:text-fg"
+            className="pointer-events-auto inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-bg hover:text-fg"
           >
             {copied ? (
               <svg className="size-4 text-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
