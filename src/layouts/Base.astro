@@ -34,6 +34,7 @@ const fullTitle = title === "installer" ? "installer: install any GitHub release
     <meta property="og:image:height" content="640" />
     <meta name="twitter:card" content="summary_large_image" />
     {noindex && <meta name="robots" content="noindex" />}
+    <slot name="head" />
   </head>
   <body class="min-h-dvh bg-bg font-sans text-fg">
     <header class="border-b border-border">

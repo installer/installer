@@ -62,6 +62,70 @@ const releaseFiles = [
   { os: "darwin", arch: "arm64", ext: ".tar.gz" },
   { os: "windows", arch: "amd64", ext: ".zip" },
 ];
+
+// Answers are HTML limited to <a> and <code>, because the same text goes into
+// the FAQPage structured data below.
+const faq = [
+  {
+    question: "Is it safe to pipe the script into my shell?",
+    answer:
+      'The script keeps its own part of the trust small. It is the same text for everyone, so you can open the URL and read it first. It runs nothing until its last line arrives, checks the SHA-256 of every download and never asks for admin rights. A matching checksum still can\'t tell you whether the binary itself is harmless, so pin a version you reviewed when that matters. <a href="/docs/security">Security</a> covers the details.',
+  },
+  {
+    question: "What does installer.dev learn about my machine?",
+    answer:
+      'Only what the request for the script carries. The script asks GitHub for the release from your machine, so installer.dev never sees which file you download, and a <code>GITHUB_TOKEN</code> goes only to <code>api.github.com</code>. The install count stores the repository, the platform and the day, with no IP addresses and no user agents. See the <a href="/privacy">privacy policy</a>.',
+  },
+  {
+    question: "Which systems and CPUs does it support?",
+    answer:
+      "Linux, macOS and Windows, plus FreeBSD, NetBSD and OpenBSD. On the CPU side, x86_64, ARM64, 32-bit x86, ARMv6 and ARMv7, and a few more such as RISC-V. The Linux and macOS script runs in any POSIX <code>sh</code>, including <code>dash</code> and busybox <code>ash</code>. The Windows script runs in Windows PowerShell 5.1 and PowerShell 7.",
+  },
+  {
+    question: "Do I need sudo or admin rights?",
+    answer:
+      "No. The script installs into your home directory: <code>~/.local</code> on Linux and macOS, <code>%LOCALAPPDATA%</code> on Windows. Run as root, it installs to <code>/usr/local</code> instead.",
+  },
+  {
+    question: "Does my repository need a config file?",
+    answer:
+      'No. A public release with one archive or binary per platform is enough, and the file names from GoReleaser, cargo-dist and most CI templates already work. If the script picks the wrong file, <a href="/docs/maintainers">Make your releases installable</a> shows how to name them.',
+  },
+  {
+    question: "How do I install a specific version?",
+    answer:
+      'Add <code>?version=TAG</code> to the URL, or set <code>INSTL_VERSION</code> for the shell that runs the script. <a href="/docs/configuration">Configuration</a> lists every option.',
+  },
+  {
+    question: "Can I use it in CI?",
+    answer:
+      "Yes. In CI the script skips the PATH question and edits only the current shell's file. On GitHub Actions it also writes to <code>$GITHUB_PATH</code>, so later steps find the command. Shared runners often hit GitHub's limit of 60 anonymous API requests per hour, so set <code>GITHUB_TOKEN</code>.",
+  },
+  {
+    question: "Does it work with private repositories?",
+    answer: "No. installer.dev works with public GitHub repositories only.",
+  },
+  {
+    question: "What is the difference between installer.dev and instl.sh?",
+    answer:
+      "Both serve the same scripts, badges and API. instl.sh is the short domain. Put installer.dev in your README: every <code>.dev</code> domain is HTTPS-only in browsers, so nobody on the network can swap the script someone reads there.",
+  },
+  {
+    question: "Is installer.dev free?",
+    answer:
+      'Yes. The service costs nothing, and the code is open source under the MIT license in <a href="https://github.com/installer/installer">installer/installer</a>.',
+  },
+];
+
+const faqSchema = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: faq.map(({ question, answer }) => ({
+    "@type": "Question",
+    name: question,
+    acceptedAnswer: { "@type": "Answer", text: answer.replaceAll('href="/', `href="${Astro.site?.origin}/`) },
+  })),
+};
 ---
 
 <Base title="installer" description="One command installs the latest release of a public GitHub repository on Linux, macOS or Windows. The repository needs no setup, and the install needs no admin rights.">
@@ -209,7 +273,35 @@ const releaseFiles = [
         </div>
       </figure>
     </section>
+
+    <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" aria-labelledby="faq">
+      <div class="lg:sticky lg:top-10 lg:self-start">
+        <h2 id="faq" class="text-3xl font-semibold tracking-tight text-balance">Frequently asked questions</h2>
+        <p class="mt-4 max-w-sm leading-relaxed text-muted">
+          The <a href="/docs" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">docs</a> cover the rest. For anything they miss, open an
+          issue on <a href="https://github.com/installer/installer/issues" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">GitHub</a>.
+        </p>
+      </div>
+
+      <div class="divide-y divide-border border-y border-border">
+        {
+          faq.map(({ question, answer }) => (
+            <details class="group">
+              <summary class="flex cursor-pointer list-none items-baseline justify-between gap-6 py-5 font-medium hover:text-fg [&::-webkit-details-marker]:hidden">
+                {question}
+                <span class="shrink-0 font-mono text-muted transition-transform group-open:rotate-45" aria-hidden="true">+</span>
+              </summary>
+              <p
+                class="max-w-2xl pb-6 leading-relaxed text-pretty text-muted [&_a]:text-fg [&_a]:underline [&_a]:decoration-subtle [&_a]:underline-offset-4 [&_a:hover]:decoration-fg [&_code]:font-mono [&_code]:text-[0.875em] [&_code]:text-fg"
+                set:html={answer}
+              />
+            </details>
+          ))
+        }
+      </div>
+    </section>
   </main>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqSchema)} />
 </Base>
 
 <style>
