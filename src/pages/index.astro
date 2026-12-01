@@ -3,46 +3,48 @@ import CommandBuilder from "../components/CommandBuilder";
 import Terminal from "../components/Terminal.astro";
 import Base from "../layouts/Base.astro";
 
-// One entry per line of the script's output, labeled with the word the
-// terminal above prints for it.
-const steps = [
+// One entry per step of the script, paired with the lines it prints in the
+// terminal above. Keep the lines in sync with the demo in Terminal.astro.
+type OutputLine =
+  | { glyph: "◆"; title: string; detail: string }
+  | { glyph: "◇"; label: string; value: string; detail?: string; accent?: boolean }
+  | { glyph: "└"; text: string };
+
+const steps: { title: string; text: string; lines: OutputLine[] }[] = [
   {
-    mark: "start",
-    label: "installer.dev",
     title: "Your machine talks to GitHub",
     text: "The script looks up the release from the user's machine. installer.dev only hands out the script, so a GITHUB_TOKEN goes to api.github.com and nowhere else.",
+    lines: [{ glyph: "◆", title: "installer.dev", detail: "· installer/demo" }],
   },
   {
-    mark: "step",
-    label: "Release",
     title: "Picks the right file",
     text: "It reads the OS, CPU and C library out of each file name and takes the closest match. Without an Apple silicon or Windows ARM64 build, it installs the x86_64 one and lets Rosetta 2 or emulation run it.",
+    lines: [
+      { glyph: "◇", label: "Release", value: "v2.0.0", detail: "· linux/x86_64", accent: true },
+      { glyph: "◇", label: "Downloaded", value: "instl-demo_Linux_x86_64.tar.gz", detail: "· 762.7 KB" },
+    ],
   },
   {
-    mark: "step",
-    label: "Verified",
     title: "Checks the SHA-256",
     text: "The download has to match the digest GitHub stores for it, or its line in the release's checksum file. A mismatch stops the install before anything changes. A release without checksums installs with a warning, or fails with INSTL_REQUIRE_CHECKSUM=1.",
+    lines: [{ glyph: "◇", label: "Verified", value: "sha256", detail: "· GitHub digest" }],
   },
   {
-    mark: "step",
-    label: "Installed",
     title: "Needs no admin rights",
     text: "No sudo, no UAC prompt. Files go to ~/.local on Linux and macOS and to %LOCALAPPDATA% on Windows.",
+    lines: [{ glyph: "◇", label: "Installed", value: "~/.local/share/instl/installer/demo" }],
   },
   {
-    mark: "step",
-    label: "Linked",
     title: "Asks before it touches PATH",
     text: "It lists the shell config files it wants to edit and waits for a yes. In CI it edits only the current shell's file, and on GitHub Actions it also writes to $GITHUB_PATH so later steps find the command.",
+    lines: [{ glyph: "◇", label: "Linked", value: "instl-demo", detail: "→ ~/.local/bin/instl-demo" }],
   },
   {
-    mark: "end",
-    label: "Done",
     title: "Upgrades and uninstalls",
     text: "Run the same command again to upgrade. The same command on uninstall.installer.dev deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
+    lines: [{ glyph: "└", text: "Done in 373ms. Run instl-demo to get started" }],
   },
-] as const;
+];
 
 // The scripts beyond the install. Only the host prefix changes, so the rows
 // align on "installer.dev" to show it.
@@ -78,23 +80,43 @@ const releaseFiles = [
     </section>
 
     <section class="mt-28 border-y border-border bg-surface py-20 sm:py-24" aria-labelledby="what">
-      <div class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
-        <div class="max-w-xl lg:sticky lg:top-12 lg:self-start">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="output-grid grid grid-cols-1 gap-x-12 gap-y-4 lg:items-baseline">
           <h2 id="what" class="text-3xl font-semibold tracking-tight">What the script does</h2>
-          <p class="mt-4 text-lg leading-relaxed text-muted">
-            Every step below prints one line in the terminal above. The test suite runs each of them against real release layouts.{" "}
+          <p class="max-w-xl text-lg leading-relaxed text-pretty text-muted">
+            The output of the install above, line by line, next to what the script did to print it. The test suite runs every step against real release layouts.{" "}
             <a href="/docs/how-it-works" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
           </p>
         </div>
 
-        <ol class="steps">
+        <ol class="output output-grid mt-12 grid grid-cols-1 gap-x-12 gap-y-6 lg:mt-16 lg:gap-y-0">
           {
-            steps.map(({ mark, label, title, text }) => (
-              <li class="step relative grid gap-x-8 pb-10 pl-10 last:pb-0 sm:grid-cols-[6.5rem_minmax(0,1fr)]" data-mark={mark}>
-                <span class="marker" aria-hidden="true" />
-                <p class="pt-px font-mono text-sm text-accent">{label}</p>
-                <div class="max-w-xl">
-                  <h3 class="mt-1 text-lg font-medium sm:mt-0">{title}</h3>
+            steps.map(({ title, text, lines }) => (
+              <li class="step grid grid-cols-1 gap-y-3 lg:col-span-2 lg:grid-cols-subgrid">
+                <div class="lines rounded-lg bg-term-bg px-4 py-3 font-mono text-[13px] leading-6 text-term-fg lg:rounded-none lg:px-6 lg:py-6" aria-hidden="true">
+                  {lines.map((line) => (
+                    <p class="line">
+                      <span class="glyph text-term-accent">{line.glyph}</span>
+                      {line.glyph === "◆" && (
+                        <span class="col-span-2">
+                          <span class="font-bold">{line.title}</span> <span class="text-term-muted">{line.detail}</span>
+                        </span>
+                      )}
+                      {line.glyph === "◇" && (
+                        <>
+                          <span>{line.label}</span>
+                          <span>
+                            <span class:list={[line.accent && "text-term-accent"]}>{line.value}</span>
+                            {line.detail && <span class="text-term-muted"> {line.detail}</span>}
+                          </span>
+                        </>
+                      )}
+                      {line.glyph === "└" && <span class="col-span-2">{line.text}</span>}
+                    </p>
+                  ))}
+                </div>
+                <div class="max-w-xl lg:py-6">
+                  <h3 class="text-lg leading-6 font-medium">{title}</h3>
                   <p class="mt-2 leading-relaxed text-muted">{text}</p>
                 </div>
               </li>
@@ -191,42 +213,59 @@ const releaseFiles = [
 </Base>
 
 <style>
-  /* The gutter of the script's own output: ◆ to start, ◇ per step, └ to end. */
-  .step::before {
-    content: "";
-    position: absolute;
-    top: 0.75rem;
-    bottom: -0.6rem;
-    left: 0.3125rem;
-    width: 1px;
-    background: var(--border);
+  /* The output column matches the widest line, the downloaded file name. */
+  @media (min-width: 64rem) {
+    .output-grid {
+      grid-template-columns: 31rem minmax(0, 1fr);
+    }
   }
-  .step[data-mark="end"]::before {
-    display: none;
+
+  .line {
+    display: grid;
+    grid-template-columns: 3ch 11ch minmax(0, 1fr);
+    column-gap: 1ch;
+    overflow-wrap: anywhere;
   }
-  .marker {
-    position: absolute;
-    top: 0.4rem;
-    left: 0;
-    width: 0.6875rem;
-    height: 0.6875rem;
-    background: var(--surface);
-    border: 1.5px solid var(--accent);
-    transform: rotate(45deg);
+  .glyph {
+    position: relative;
+    z-index: 1;
+    width: 1ch;
+    background: var(--term-bg);
   }
-  .step[data-mark="start"] .marker {
-    background: var(--accent);
-  }
-  .step[data-mark="end"] .marker {
-    top: -0.25rem;
-    left: 0.3125rem;
-    width: 0.75rem;
-    height: 0.9rem;
-    background: none;
-    border: 0;
-    border-left: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    border-bottom-left-radius: 3px;
-    transform: none;
+
+  /*
+   * On wide screens the step cells join into one terminal that ends right below
+   * its last line, with the │ gutter of the script's output running from ◆ down
+   * to └ through every step.
+   */
+  @media (min-width: 64rem) {
+    .step:first-child .lines {
+      border-radius: 0.75rem 0.75rem 0 0;
+    }
+    .step:last-child .lines {
+      align-self: start;
+      border-radius: 0 0 0.75rem 0.75rem;
+    }
+    .step {
+      position: relative;
+    }
+    .step::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: calc(1.5rem + 0.5ch);
+      width: 1px;
+      background: color-mix(in srgb, var(--term-muted) 45%, transparent);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .step:first-child::before {
+      top: 2.25rem;
+    }
+    .step:last-child::before {
+      bottom: auto;
+      height: 2.25rem;
+    }
   }
 </style>
