@@ -5,18 +5,18 @@ order: 5
 section: Using installer
 ---
 
-Every install command has an uninstall counterpart: put `uninstall.` in front of the domain.
+Every install command has an uninstall counterpart: put `un.` in front of the domain.
 
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://uninstall.installer.dev/OWNER/REPO/linux | sh
+curl -fsSL https://un.installer.dev/OWNER/REPO/linux | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://uninstall.installer.dev/OWNER/REPO/windows | iex
+irm https://un.installer.dev/OWNER/REPO/windows | iex
 ```
 
 The path form serves the same script from the main domain, with `/uninstall` after the platform:
@@ -40,13 +40,13 @@ Leave the repository out of the URL, and the script removes everything that inst
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://uninstall.installer.dev/linux | sh
+curl -fsSL https://un.installer.dev/linux | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://uninstall.installer.dev/windows | iex
+irm https://un.installer.dev/windows | iex
 ```
 
 On Linux and macOS it removes:
@@ -88,13 +88,13 @@ Any answer other than `y` or `yes` leaves everything in place.
 In CI and other runs without a terminal, the script cannot ask. It stops with an error unless `INSTL_YES=1` is set:
 
 ```sh
-curl -fsSL https://uninstall.installer.dev/linux | INSTL_YES=1 sh
+curl -fsSL https://un.installer.dev/linux | INSTL_YES=1 sh
 ```
 
 In PowerShell:
 
 ```powershell
-$env:INSTL_YES = '1'; irm https://uninstall.installer.dev/windows | iex
+$env:INSTL_YES = '1'; irm https://un.installer.dev/windows | iex
 ```
 
 `INSTL_HOME` and `INSTL_BIN_DIR` point the script at installs in other locations, like they do for the install script.

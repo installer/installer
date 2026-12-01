@@ -1,7 +1,7 @@
 #
 # installer.dev remover
 #
-#   irm https://uninstall.installer.dev/windows | iex
+#   irm https://un.installer.dev/windows | iex
 #
 # Removes every installer.dev install of the current user with its command links and PATH lines. Asks first.
 # This script was generated for this platform; read it before you run it.

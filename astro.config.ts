@@ -36,7 +36,7 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
-    // Script subdomains in development: curl -H "Host: uninstall.installer.dev" localhost:4321/OWNER/REPO/linux
+    // Script subdomains in development: curl -H "Host: un.installer.dev" localhost:4321/OWNER/REPO/linux
     server: { allowedHosts: [".installer.dev", ".instl.sh"] },
   },
 });

@@ -2,7 +2,7 @@
 #
 # installer.dev remover
 #
-#   curl -fsSL https://uninstall.installer.dev/linux | sh
+#   curl -fsSL https://un.installer.dev/linux | sh
 #
 # Removes every installer.dev install of the current user with its command links and PATH lines. Asks first.
 # This script was generated for this platform; read it before you run it.
@@ -14,7 +14,7 @@ set -eu
 
 INSTL_SLUG=''
 INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
-instl_windows_command='irm https://uninstall.installer.dev/windows | iex'
+instl_windows_command='irm https://un.installer.dev/windows | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the

@@ -26,16 +26,16 @@ describe("commandParts", () => {
     expect(parts.filter((part) => part.kind === "option").map((part) => part.source)).toEqual(["version", "INSTL_FORCE"]);
   });
 
-  it("serves uninstall commands from the uninstall subdomain and flashes it", () => {
+  it("serves uninstall commands from the un subdomain and flashes it", () => {
     const parts = commandParts({ ...base, platform: "linux", action: "uninstall" });
-    expect(joinParts(parts)).toBe("curl -fsSL https://uninstall.installer.dev/installer/demo/linux | sh");
-    expect(parts.find((part) => part.source === "action")?.text).toBe("uninstall.");
+    expect(joinParts(parts)).toBe("curl -fsSL https://un.installer.dev/installer/demo/linux | sh");
+    expect(parts.find((part) => part.source === "action")?.text).toBe("un.");
   });
 
   it("builds every command on the short domain too", () => {
     expect(joinParts(commandParts({ ...base, origin: "https://instl.sh", platform: "macos" }))).toBe("curl -fsSL https://instl.sh/installer/demo/macos | sh");
     const parts = commandParts({ ...base, origin: "https://instl.sh", platform: "windows", action: "uninstall" });
-    expect(joinParts(parts)).toBe("irm https://uninstall.instl.sh/installer/demo/windows | iex");
+    expect(joinParts(parts)).toBe("irm https://un.instl.sh/installer/demo/windows | iex");
     expect(parts.filter((part) => part.source === "domain").map((part) => part.text)).toEqual(["instl.sh/"]);
   });
 

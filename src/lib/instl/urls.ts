@@ -14,7 +14,7 @@ export function scriptCommand(request: ScriptRequest): string {
 export function scriptUrl({ origin, owner, repo, platform, action, verbose, version }: ScriptRequest): string {
   const query = version ? `?version=${encodeURIComponent(version)}` : "";
   if (action === "uninstall") {
-    const host = subdomainOrigin(origin, "uninstall");
+    const host = subdomainOrigin(origin, "un");
     return host ? `${host}/${owner}/${repo}/${platform}${query}` : `${origin}/${owner}/${repo}/${platform}/uninstall${query}`;
   }
   return `${origin}/${owner}/${repo}/${platform}${verbose ? "/verbose" : ""}${query}`;
@@ -22,11 +22,11 @@ export function scriptUrl({ origin, owner, repo, platform, action, verbose, vers
 
 /**
  * The URL of a machine-wide script: update.installer.dev/PLATFORM, or
- * uninstall.installer.dev/PLATFORM to remove everything. Only production has
+ * un.installer.dev/PLATFORM to remove everything. Only production has
  * these subdomains, so other origins show the primary domain's URL.
  */
 export function machineScriptUrl({ origin, action, platform }: MachineScriptRequest): string {
-  const subdomain = action === "update" ? "update" : "uninstall";
+  const subdomain = action === "update" ? "update" : "un";
   return `${subdomainOrigin(origin, subdomain) ?? subdomainOrigin(primaryOrigin, subdomain)}/${platform}`;
 }
 

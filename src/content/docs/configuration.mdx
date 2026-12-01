@@ -16,8 +16,8 @@ Every URL works on `installer.dev` and on the short domain `instl.sh`. Both serv
 | `installer.dev/OWNER/REPO/windows` | Installs the latest release, for PowerShell. |
 | `installer.dev/OWNER/REPO/PLATFORM/verbose` | Installs and prints every decision. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
-| `uninstall.installer.dev/OWNER/REPO/PLATFORM` | Removes the install. `installer.dev/OWNER/REPO/PLATFORM/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
-| `uninstall.installer.dev/PLATFORM` | Removes every install and its PATH changes. See [Remove everything](/docs/uninstall#remove-everything). |
+| `un.installer.dev/OWNER/REPO/PLATFORM` | Removes the install. `installer.dev/OWNER/REPO/PLATFORM/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
+| `un.installer.dev/PLATFORM` | Removes every install and its PATH changes. See [Remove everything](/docs/uninstall#remove-everything). |
 | `update.installer.dev/PLATFORM` | Updates every install to its latest release. See [Update](/docs/update). |
 
 Unknown platforms and invalid names return `404` with a body that prints an error and exits with status 1 when piped into `sh`.

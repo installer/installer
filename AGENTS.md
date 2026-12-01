@@ -19,7 +19,7 @@ Astro (SSR on Vercel via `@astrojs/vercel`, function region `fra1`), TypeScript 
 ## Architecture
 
 - `src/lib/instl/`: script generation as pure TypeScript with zero framework imports. `generateScript({ owner, repo, platform, ... })` returns the script text. Templates are real `.sh` / `.ps1` files in `src/lib/instl/templates/`. The generated scripts call the GitHub API on the user's machine; the server never calls GitHub.
-- `src/lib/instl/hosts.ts`: the domains and script subdomains (`update.`, `uninstall.`, plus the undocumented `remove.` and `un.instl.sh`). Routes pick the script by request host. `src/integrations/script-hosts.ts` writes the host redirects into the Vercel output, because static pages never reach a route handler. Test a subdomain locally with `curl -H "Host: update.installer.dev" localhost:4321/linux`.
+- `src/lib/instl/hosts.ts`: the domains and script subdomains (`update.`, `un.`, plus the undocumented `uninstall.` and `remove.`). Routes pick the script by request host. `src/integrations/script-hosts.ts` writes the host redirects into the Vercel output, because static pages never reach a route handler. Test a subdomain locally with `curl -H "Host: update.installer.dev" localhost:4321/linux`.
 - `src/lib/stats/`: Drizzle schema, queries and `countInstall()`.
 - `src/pages/`: thin Astro routes that call those modules. Static routes win over the dynamic `[owner]/[repo]` routes; keep it that way when adding pages.
 

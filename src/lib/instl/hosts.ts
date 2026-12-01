@@ -14,15 +14,15 @@ export const primaryOrigin = `https://${primaryDomain}`;
 
 /**
  * The script subdomains. Each serves a repository script at /OWNER/REPO/PLATFORM,
- * a script for every install at /PLATFORM, or both. `remove` and `un` keep
- * working but are not documented: `uninstall` serves both of their scripts.
+ * a script for every install at /PLATFORM, or both. `uninstall` and `remove`
+ * keep working but are not documented: `un` serves both of their scripts.
  */
 export const subdomains = {
-  uninstall: { repo: "uninstall", machine: "remove", docs: "/docs/uninstall", only: undefined },
-  update: { repo: undefined, machine: "update", docs: "/docs/update", only: undefined },
-  remove: { repo: undefined, machine: "remove", docs: "/docs/uninstall", only: undefined },
-  un: { repo: "uninstall", machine: undefined, docs: "/docs/uninstall", only: shortDomain },
-} as const satisfies Record<string, { repo: "uninstall" | undefined; machine: "update" | "remove" | undefined; docs: string; only: Domain | undefined }>;
+  un: { repo: "uninstall", machine: "remove", docs: "/docs/uninstall" },
+  update: { repo: undefined, machine: "update", docs: "/docs/update" },
+  uninstall: { repo: "uninstall", machine: "remove", docs: "/docs/uninstall" },
+  remove: { repo: undefined, machine: "remove", docs: "/docs/uninstall" },
+} as const satisfies Record<string, { repo: "uninstall" | undefined; machine: "update" | "remove" | undefined; docs: string }>;
 
 export type Subdomain = keyof typeof subdomains;
 
@@ -38,11 +38,7 @@ export function parseHost(hostname: string): ParsedHost | undefined {
     if (host === domain || host === `www.${domain}`) return { domain };
     if (!host.endsWith(`.${domain}`)) continue;
     const label = host.slice(0, -domain.length - 1);
-    if (label in subdomains) {
-      const subdomain = label as Subdomain;
-      const only = subdomains[subdomain].only;
-      if (!only || only === domain) return { domain, subdomain };
-    }
+    if (label in subdomains) return { domain, subdomain: label as Subdomain };
   }
   return undefined;
 }
@@ -100,9 +96,7 @@ const shortDomainPaths = [`${repoScriptPath}(?:/(?:verbose|uninstall))?/?$`, "[^
  */
 export function hostRoutes(): VercelRoute[] {
   const scriptRoutes = domains.flatMap((domain) =>
-    (Object.keys(subdomains) as Subdomain[])
-      .filter((subdomain) => parseHost(`${subdomain}.${domain}`))
-      .map((subdomain): VercelRoute => {
+    (Object.keys(subdomains) as Subdomain[]).map((subdomain): VercelRoute => {
         const { repo, machine, docs } = subdomains[subdomain];
         const paths = [repo && repoScriptPath, machine && machineScriptPath].filter(Boolean).join("|");
         return {

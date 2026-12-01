@@ -61,12 +61,12 @@ export interface ConfiguredCommand {
  * runs the script, or into the PowerShell session before it.
  */
 export function commandParts({ owner, repo, platform, action = "install", verbose = false, version, env = [], origin = primaryOrigin }: ConfiguredCommand): CommandPart[] {
-  const uninstallHost = action === "uninstall" ? subdomainOrigin(origin, "uninstall") : undefined;
+  const uninstallHost = action === "uninstall" ? subdomainOrigin(origin, "un") : undefined;
   const url: CommandPart[] = uninstallHost
     ? [
         { text: "https://", kind: "origin" },
-        { text: "uninstall.", kind: "option", source: "action" },
-        { text: `${uninstallHost.slice("https://uninstall.".length)}/`, kind: "origin", source: "domain" },
+        { text: "un.", kind: "option", source: "action" },
+        { text: `${uninstallHost.slice("https://un.".length)}/`, kind: "origin", source: "domain" },
       ]
     : [{ text: `${origin}/`, kind: "origin", source: "domain" }];
   url.push({ text: `${owner}/${repo}`, kind: "repo" }, { text: "/", kind: "origin" }, { text: platform, kind: "platform" });

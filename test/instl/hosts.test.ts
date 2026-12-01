@@ -17,28 +17,28 @@ describe("hosts", () => {
     expect(parseHost("update.instl.sh")).toEqual({ domain: "instl.sh", subdomain: "update" });
     expect(parseHost("remove.installer.dev")).toEqual({ domain: "installer.dev", subdomain: "remove" });
     expect(parseHost("un.instl.sh")).toEqual({ domain: "instl.sh", subdomain: "un" });
-    expect(parseHost("un.installer.dev")).toBeUndefined();
+    expect(parseHost("un.installer.dev")).toEqual({ domain: "installer.dev", subdomain: "un" });
     expect(parseHost("localhost")).toBeUndefined();
   });
 
   it("uses the primary domain as the site origin on every production host", () => {
-    expect(siteOrigin(new URL("https://uninstall.instl.sh/a/b/linux"))).toBe("https://installer.dev");
+    expect(siteOrigin(new URL("https://un.instl.sh/a/b/linux"))).toBe("https://installer.dev");
     expect(siteOrigin(new URL("https://instl.sh/a/b/linux"))).toBe("https://installer.dev");
     expect(siteOrigin(new URL("http://localhost:4321/a/b/linux"))).toBe("http://localhost:4321");
   });
 
   it("builds subdomain origins only for production origins", () => {
-    expect(subdomainOrigin("https://instl.sh", "uninstall")).toBe("https://uninstall.instl.sh");
-    expect(subdomainOrigin("http://localhost:4321", "uninstall")).toBeUndefined();
+    expect(subdomainOrigin("https://instl.sh", "un")).toBe("https://un.instl.sh");
+    expect(subdomainOrigin("http://localhost:4321", "un")).toBeUndefined();
   });
 });
 
 describe("host routes", () => {
-  it("lets both script forms through on the uninstall subdomain", () => {
-    expect(redirect("uninstall.installer.dev", "/installer/demo/linux")).toBeUndefined();
-    expect(redirect("uninstall.installer.dev", "/linux")).toBeUndefined();
-    expect(redirect("uninstall.installer.dev", "/")).toBe("https://installer.dev/docs/uninstall");
-    expect(redirect("uninstall.instl.sh", "/installer/demo")).toBe("https://installer.dev/docs/uninstall");
+  it("lets both script forms through on the un subdomain", () => {
+    expect(redirect("un.installer.dev", "/installer/demo/linux")).toBeUndefined();
+    expect(redirect("un.installer.dev", "/linux")).toBeUndefined();
+    expect(redirect("un.installer.dev", "/")).toBe("https://installer.dev/docs/uninstall");
+    expect(redirect("un.instl.sh", "/installer/demo")).toBe("https://installer.dev/docs/uninstall");
   });
 
   it("lets only the platform through on the update and remove subdomains", () => {
@@ -48,10 +48,10 @@ describe("host routes", () => {
     expect(redirect("remove.installer.dev", "/")).toBe("https://installer.dev/docs/uninstall");
   });
 
-  it("keeps un.instl.sh for repository scripts", () => {
-    expect(redirect("un.instl.sh", "/installer/demo/linux")).toBeUndefined();
-    expect(redirect("un.instl.sh", "/linux")).toBe("https://installer.dev/docs/uninstall");
-    expect(hostRoutes().some((r) => r.has[0]?.value === "un.installer.dev")).toBe(false);
+  it("keeps the retired uninstall subdomain serving both script forms", () => {
+    expect(redirect("uninstall.installer.dev", "/installer/demo/linux")).toBeUndefined();
+    expect(redirect("uninstall.instl.sh", "/linux")).toBeUndefined();
+    expect(redirect("uninstall.installer.dev", "/")).toBe("https://installer.dev/docs/uninstall");
   });
 
   it("moves short domain pages to the primary domain and answers scripts itself", () => {

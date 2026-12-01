@@ -43,7 +43,7 @@ Every URL also works on the short domain `instl.sh`. Open the URL in a browser t
 - Picks the file that fits the OS, the CPU and the C library, with Rosetta 2 and x64 emulation as fallbacks.
 - Verifies the download against GitHub's SHA-256 digest or the release's checksum file.
 - Installs into `~/.local` or `%LOCALAPPDATA%`, and asks before it edits a shell file or the user PATH.
-- Upgrades in place on the next run, and `update.installer.dev` upgrades every install at once. The same command on `uninstall.installer.dev` removes it again.
+- Upgrades in place on the next run, and `update.installer.dev` upgrades every install at once. The same command on `un.installer.dev` removes it again.
 
 [How it works](https://installer.dev/docs/how-it-works) walks through every step.
 

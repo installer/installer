@@ -1,7 +1,7 @@
 #
 # installer.dev uninstaller for github.com/installer/demo
 #
-#   irm https://uninstall.installer.dev/installer/demo/windows | iex
+#   irm https://un.installer.dev/installer/demo/windows | iex
 #
 # Removes what the matching installer put on this machine.
 # This script was generated for this repository; read it before you run it.

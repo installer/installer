@@ -41,7 +41,7 @@ const steps: { title: string; text: string; lines: OutputLine[] }[] = [
   },
   {
     title: "Upgrades and uninstalls",
-    text: "Run the same command again to upgrade. The same command on uninstall.installer.dev deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
+    text: "Run the same command again to upgrade. The same command on un.installer.dev deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
     lines: [{ glyph: "└", text: "Done in 373ms. Run instl-demo to get started" }],
   },
 ];
@@ -51,8 +51,8 @@ const steps: { title: string; text: string; lines: OutputLine[] }[] = [
 const hosts = [
   { prefix: "", repo: "OWNER/REPO", text: "Installs a project. Run it again to upgrade.", href: "/docs" },
   { prefix: "update.", repo: "", text: "Updates every project to its latest release. Pinned versions stay.", href: "/docs/update" },
-  { prefix: "uninstall.", repo: "OWNER/REPO", text: "Removes that project.", href: "/docs/uninstall" },
-  { prefix: "uninstall.", repo: "", text: "Removes every project and the PATH lines they added, after asking.", href: "/docs/uninstall#remove-everything" },
+  { prefix: "un.", repo: "OWNER/REPO", text: "Removes that project.", href: "/docs/uninstall" },
+  { prefix: "un.", repo: "", text: "Removes every project and the PATH lines they added, after asking.", href: "/docs/uninstall#remove-everything" },
 ];
 
 // A typical release, split into the parts the script matches on.
