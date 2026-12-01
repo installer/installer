@@ -25,4 +25,15 @@ describe("commandParts", () => {
     const parts = commandParts({ ...base, platform: "macos", version: "v2", env: [["INSTL_FORCE", "1"]] });
     expect(parts.filter((part) => part.kind === "option").map((part) => part.source)).toEqual(["version", "INSTL_FORCE"]);
   });
+
+  it("serves uninstall commands from un.instl.sh and flashes the subdomain", () => {
+    const parts = commandParts({ ...base, platform: "linux", action: "uninstall" });
+    expect(joinParts(parts)).toBe("curl -fsSL https://un.instl.sh/installer/demo/linux | sh");
+    expect(parts.find((part) => part.source === "action")?.text).toBe("un.");
+  });
+
+  it("falls back to the /uninstall path where the origin has no subdomains", () => {
+    const parts = commandParts({ ...base, origin: "http://localhost:4321", platform: "windows", action: "uninstall" });
+    expect(joinParts(parts)).toBe("irm http://localhost:4321/installer/demo/windows/uninstall | iex");
+  });
 });

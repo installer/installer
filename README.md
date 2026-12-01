@@ -43,7 +43,7 @@ Open the URL in a browser to read the script first. [Getting started](https://in
 - Picks the file that fits the OS, the CPU and the C library, with Rosetta 2 and x64 emulation as fallbacks.
 - Verifies the download against GitHub's SHA-256 digest or the release's checksum file.
 - Installs into `~/.local` or `%LOCALAPPDATA%`, and asks before it edits a shell file or the user PATH.
-- Upgrades in place on the next run, and `/uninstall` removes everything again.
+- Upgrades in place on the next run. The same command on `un.instl.sh` removes it again.
 
 [How it works](https://instl.sh/docs/how-it-works) walks through every step.
 

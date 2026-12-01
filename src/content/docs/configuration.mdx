@@ -13,7 +13,7 @@ section: Reference
 | `/OWNER/REPO/macos` | Installs the latest release. Same script as `/linux`. |
 | `/OWNER/REPO/windows` | Installs the latest release, for PowerShell. |
 | `/OWNER/REPO/PLATFORM/verbose` | Installs and prints every decision. |
-| `/OWNER/REPO/PLATFORM/uninstall` | Removes the install. |
+| `/OWNER/REPO/PLATFORM/uninstall` | Removes the install. Same script as `un.instl.sh/OWNER/REPO/PLATFORM`. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
 
 Unknown platforms and invalid names return `404` with a body that prints an error and exits with status 1 when piped into `sh`.

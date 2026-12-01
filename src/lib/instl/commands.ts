@@ -1,3 +1,4 @@
+import { scriptHostOrigin } from "./hosts";
 import { scriptCommand, scriptUrl } from "./urls";
 import type { Action, Platform } from "./request";
 
@@ -60,14 +61,17 @@ export interface ConfiguredCommand {
  * runs the script, or into the PowerShell session before it.
  */
 export function commandParts({ owner, repo, platform, action = "install", verbose = false, version, env = [], origin = "https://instl.sh" }: ConfiguredCommand): CommandPart[] {
-  const url: CommandPart[] = [
-    { text: `${origin}/`, kind: "origin" },
-    { text: `${owner}/${repo}`, kind: "repo" },
-    { text: "/", kind: "origin" },
-    { text: platform, kind: "platform" },
-  ];
-  if (action === "uninstall") url.push({ text: "/uninstall", kind: "option", source: "action" });
-  else if (verbose) url.push({ text: "/verbose", kind: "option", source: "verbose" });
+  const uninstallHost = action === "uninstall" ? scriptHostOrigin(origin, "uninstall") : undefined;
+  const url: CommandPart[] = uninstallHost
+    ? [
+        { text: "https://", kind: "origin" },
+        { text: "un.", kind: "option", source: "action" },
+        { text: `${uninstallHost.slice("https://un.".length)}/`, kind: "origin" },
+      ]
+    : [{ text: `${origin}/`, kind: "origin" }];
+  url.push({ text: `${owner}/${repo}`, kind: "repo" }, { text: "/", kind: "origin" }, { text: platform, kind: "platform" });
+  if (action === "uninstall" && !uninstallHost) url.push({ text: "/uninstall", kind: "option", source: "action" });
+  else if (action === "install" && verbose) url.push({ text: "/verbose", kind: "option", source: "verbose" });
   if (version) url.push({ text: `?version=${encodeURIComponent(version)}`, kind: "option", source: "version" });
 
   if (platform === "windows") {

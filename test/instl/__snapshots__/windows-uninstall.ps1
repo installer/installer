@@ -1,7 +1,7 @@
 #
 # instl.sh uninstaller for github.com/installer/demo
 #
-#   irm https://instl.sh/installer/demo/windows/uninstall | iex
+#   irm https://un.instl.sh/installer/demo/windows | iex
 #
 # Removes what the matching installer put on this machine.
 # This script was generated for this repository; read it before you run it.

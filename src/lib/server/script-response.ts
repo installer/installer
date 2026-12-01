@@ -1,6 +1,6 @@
 import { waitUntil } from "@vercel/functions";
 import type { APIContext } from "astro";
-import { errorScript, generateScript, parseScriptRequest, type Action, type ScriptRequest } from "../instl";
+import { errorScript, generateScript, parseScriptRequest, scriptOfHost, siteOrigin, type Action, type ScriptRequest } from "../instl";
 import { countInstall, shouldCount } from "../stats";
 import { getStatsDatabase } from "./stats";
 
@@ -15,23 +15,27 @@ interface ScriptRoute {
   verbose: boolean;
 }
 
-/** Serves a generated install or uninstall script for a script route. */
+/**
+ * Serves a generated install or uninstall script for a script route. On
+ * un.instl.sh every script route serves the uninstall script.
+ */
 export function scriptResponse(context: APIContext, route: ScriptRoute): Response {
   const { owner, repo, platform } = context.params;
+  const action = scriptOfHost(context.url.hostname) === "uninstall" ? "uninstall" : route.action;
   const parsed = parseScriptRequest({
     owner,
     repo,
     platform: platform?.toLowerCase(),
-    action: route.action,
+    action,
     verbose: route.verbose,
     version: context.url.searchParams.get("version"),
-    origin: context.url.origin,
+    origin: siteOrigin(context.url),
   });
   if (!parsed.ok) {
     return new Response(errorScript(parsed.error), { status: 404, headers: scriptHeaders });
   }
   const response = new Response(generateScript(parsed.value), { status: 200, headers: scriptHeaders });
-  if (route.action === "install" && import.meta.env.PROD && shouldCount(parsed.value.owner, context.request.headers.get("user-agent"))) {
+  if (action === "install" && import.meta.env.PROD && shouldCount(parsed.value.owner, context.request.headers.get("user-agent"))) {
     waitUntil(recordInstall(parsed.value));
   }
   return response;

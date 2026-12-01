@@ -14,3 +14,4 @@ export {
   type ScriptRequest,
 } from "./request";
 export { commandParts, commandsFor, joinParts, platformNames, type CommandPart, type CommandPartKind, type ConfiguredCommand, type PlatformCommand, type ScriptEnv } from "./commands";
+export { scriptHostOrigin, scriptHostRoutes, scriptHosts, scriptOfHost, siteHost, siteOrigin, type HostScript, type VercelRoute } from "./hosts";

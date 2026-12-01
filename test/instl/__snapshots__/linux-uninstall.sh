@@ -2,7 +2,7 @@
 #
 # instl.sh uninstaller for github.com/installer/demo
 #
-#   curl -fsSL https://instl.sh/installer/demo/linux/uninstall | sh
+#   curl -fsSL https://un.instl.sh/installer/demo/linux | sh
 #
 # Removes what the matching installer put on this machine.
 # This script was generated for this repository; read it before you run it.

@@ -3,13 +3,19 @@ import react from "@astrojs/react";
 import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
+import scriptHosts from "./src/integrations/script-hosts";
 import { powershellCommands } from "./src/lib/docs/shiki-powershell";
 
 export default defineConfig({
   site: "https://instl.sh",
   trailingSlash: "never",
+  security: {
+    // Lets the request URL carry the real host, which picks the script on
+    // the script subdomains (src/lib/instl/hosts.ts).
+    allowedDomains: [{ hostname: "instl.sh" }, { hostname: "*.instl.sh" }],
+  },
   adapter: vercel({ webAnalytics: { enabled: true } }),
-  integrations: [react(), mdx()],
+  integrations: [react(), mdx(), scriptHosts()],
   markdown: {
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },
@@ -30,5 +36,7 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // Script subdomains in development: curl -H "Host: un.instl.sh" localhost:4321/OWNER/REPO/linux
+    server: { allowedHosts: [".instl.sh"] },
   },
 });

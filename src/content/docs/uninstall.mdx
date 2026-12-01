@@ -5,18 +5,24 @@ order: 4
 section: Using installer
 ---
 
-Every script URL has an uninstall counterpart: add `/uninstall` after the platform.
+Every install command has an uninstall counterpart on `un.instl.sh`: put `un.` in front of the host.
 
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://instl.sh/OWNER/REPO/linux/uninstall | sh
+curl -fsSL https://un.instl.sh/OWNER/REPO/linux | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://instl.sh/OWNER/REPO/windows/uninstall | iex
+irm https://un.instl.sh/OWNER/REPO/windows | iex
+```
+
+The path form serves the same script from the main host, with `/uninstall` after the platform:
+
+```sh
+curl -fsSL https://instl.sh/OWNER/REPO/linux/uninstall | sh
 ```
 
 ## What gets removed
