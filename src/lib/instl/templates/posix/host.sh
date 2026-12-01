@@ -123,9 +123,16 @@ resolve_paths() {
 	case "$bin_dir" in /*) ;; *) die "INSTL_BIN_DIR must be an absolute path: $bin_dir" ;; esac
 
 	app_dir="$instl_home/$INSTL_SLUG"
+	# shellcheck disable=SC2034 # The scripts for all installs read other receipts.
 	receipt="$app_dir/.instl-receipt"
 
 	ui_debug "paths: home=$instl_home bin=$bin_dir app=$app_dir"
+}
+
+# A failed redirection on a builtin ends a non-interactive shell, so the tty
+# probe runs in a subshell.
+can_prompt() {
+	[ -z "${CI:-}" ] && (: </dev/tty) 2>/dev/null
 }
 
 make_temp_dir() {

@@ -19,7 +19,7 @@ export interface ScriptRequest {
 }
 
 /** Scripts that act on every install on a machine instead of one repository. */
-export type MachineAction = "update";
+export type MachineAction = "update" | "remove";
 
 /** A validated request for a machine-wide script. */
 export interface MachineScriptRequest {

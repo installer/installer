@@ -8,5 +8,5 @@ export const prerender = false;
 // On every other host a single path segment is no page.
 export const GET: APIRoute = (context) => {
   const script = scriptOfHost(context.url.hostname);
-  return script === "update" ? machineScriptResponse(context, script) : context.rewrite("/404");
+  return script === "update" || script === "remove" ? machineScriptResponse(context, script) : context.rewrite("/404");
 };

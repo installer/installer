@@ -4,6 +4,7 @@ import hostSh from "./templates/posix/host.sh?raw";
 import installMainSh from "./templates/posix/install-main.sh?raw";
 import installSh from "./templates/posix/install.sh?raw";
 import pathSh from "./templates/posix/path.sh?raw";
+import removeSh from "./templates/posix/remove.sh?raw";
 import releaseAwk from "./templates/posix/release.awk?raw";
 import uiSh from "./templates/posix/ui.sh?raw";
 import uninstallSh from "./templates/posix/uninstall.sh?raw";
@@ -11,6 +12,7 @@ import updateSh from "./templates/posix/update.sh?raw";
 import installMainPs1 from "./templates/powershell/install-main.ps1?raw";
 import installPs1 from "./templates/powershell/install.ps1?raw";
 import libPs1 from "./templates/powershell/lib.ps1?raw";
+import removePs1 from "./templates/powershell/remove.ps1?raw";
 import uninstallPs1 from "./templates/powershell/uninstall.ps1?raw";
 import updatePs1 from "./templates/powershell/update.ps1?raw";
 import type { MachineScriptRequest, ScriptRequest } from "./request";
@@ -37,20 +39,36 @@ export function generateScript(request: ScriptRequest): string {
   return posix(head, repoConfigSh(request, windowsCommand), templates);
 }
 
+const machineScripts = {
+  update: {
+    title: "instl.sh updater",
+    purpose: "Updates every instl.sh install of the current user to its latest release. Pinned installs keep their version.",
+    posix: [githubSh, pathSh, ...awkFunctions(), installSh, updateSh],
+    powerShell: [installPs1, updatePs1],
+  },
+  remove: {
+    title: "instl.sh remover",
+    purpose: "Removes every instl.sh install of the current user with its command links and PATH lines. Asks first.",
+    posix: [removeSh],
+    powerShell: [removePs1],
+  },
+};
+
 /** Generates a script that acts on every install on the machine. */
 export function generateMachineScript(request: MachineScriptRequest): string {
+  const script = machineScripts[request.action];
   const head = header({
-    title: "instl.sh updater",
+    title: script.title,
     command: machineScriptCommand(request),
-    purpose: "Updates every instl.sh install of the current user to its latest release. Pinned installs keep their version.",
+    purpose: script.purpose,
     generatedFor: "this platform",
     origin: request.origin,
   });
   if (request.platform === "windows") {
-    return powerShell(head, machineConfigPs(request), [installPs1, updatePs1]);
+    return powerShell(head, machineConfigPs(request), script.powerShell);
   }
   const windowsCommand = machineScriptCommand({ ...request, platform: "windows" });
-  return posix(head, machineConfigSh(request, windowsCommand), [githubSh, pathSh, ...awkFunctions(), installSh, updateSh]);
+  return posix(head, machineConfigSh(request, windowsCommand), script.posix);
 }
 
 /** Wraps a value in single quotes for POSIX sh. */
@@ -119,14 +137,12 @@ function repoConfigSh(request: ScriptRequest, windowsCommand: string): string[] 
   ];
 }
 
-// The repository values start empty; the script sets them for each install.
-function machineConfigSh({ origin }: MachineScriptRequest, windowsCommand: string): string[] {
+// The repository values start empty; the update sets them for each install.
+function machineConfigSh({ origin, action }: MachineScriptRequest, windowsCommand: string): string[] {
   return [
-    `INSTL_ORIGIN=${shQuote(origin)}`,
-    "INSTL_OWNER=''",
-    "INSTL_REPO=''",
+    ...(action === "update" ? [`INSTL_ORIGIN=${shQuote(origin)}`, "INSTL_OWNER=''", "INSTL_REPO=''"] : []),
     "INSTL_SLUG=''",
-    "INSTL_VERSION=''",
+    ...(action === "update" ? ["INSTL_VERSION=''"] : []),
     'INSTL_VERBOSE="${INSTL_VERBOSE:-0}"',
     `instl_windows_command=${shQuote(windowsCommand)}`,
   ];

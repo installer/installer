@@ -21,12 +21,14 @@ const variants: { name: string; script: string }[] = [
   { name: "linux-verbose.sh", script: generateScript({ ...base, verbose: true }) },
   { name: "linux-uninstall.sh", script: generateScript({ ...base, action: "uninstall" }) },
   { name: "linux-update.sh", script: generateMachineScript(machine({ action: "update", platform: "linux" })) },
+  { name: "linux-remove.sh", script: generateMachineScript(machine({ action: "remove", platform: "linux" })) },
   { name: "macos.sh", script: generateScript({ ...base, platform: "macos" }) },
   { name: "macos-pinned.sh", script: generateScript({ ...base, platform: "macos", version: "v1.0.4" }) },
   { name: "windows.ps1", script: generateScript({ ...base, platform: "windows" }) },
   { name: "windows-verbose.ps1", script: generateScript({ ...base, platform: "windows", verbose: true }) },
   { name: "windows-uninstall.ps1", script: generateScript({ ...base, platform: "windows", action: "uninstall" }) },
   { name: "windows-update.ps1", script: generateMachineScript(machine({ action: "update", platform: "windows" })) },
+  { name: "windows-remove.ps1", script: generateMachineScript(machine({ action: "remove", platform: "windows" })) },
 ];
 
 const posixVariants = variants.filter((variant) => variant.name.endsWith(".sh"));

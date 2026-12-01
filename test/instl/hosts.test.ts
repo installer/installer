@@ -6,6 +6,7 @@ describe("script hosts", () => {
     expect(scriptOfHost("un.instl.sh")).toBe("uninstall");
     expect(scriptOfHost("UN.INSTL.SH")).toBe("uninstall");
     expect(scriptOfHost("update.instl.sh")).toBe("update");
+    expect(scriptOfHost("remove.instl.sh")).toBe("remove");
     expect(scriptOfHost("instl.sh")).toBeUndefined();
     expect(scriptOfHost("localhost")).toBeUndefined();
   });

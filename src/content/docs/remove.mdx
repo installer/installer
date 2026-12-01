@@ -1,0 +1,76 @@
+---
+title: Remove everything
+description: Remove every project that instl.sh installed, with its command links and PATH changes.
+order: 6
+section: Using installer
+---
+
+`remove.instl.sh` removes everything that instl.sh installed for your user. It lists what it found and asks before it deletes anything.
+
+On Linux and macOS:
+
+```sh
+curl -fsSL https://remove.instl.sh/linux | sh
+```
+
+On Windows, in PowerShell:
+
+```powershell
+irm https://remove.instl.sh/windows | iex
+```
+
+To remove a single project, use its [uninstall](/docs/uninstall) command instead.
+
+## What gets removed
+
+On Linux and macOS:
+
+- Every install directory, and the `instl` directory that holds them, for example `~/.local/share/instl`.
+- The command links in `~/.local/bin`, and in any other bin directory a receipt names, that point into that directory. Links that point elsewhere stay.
+- The lines marked `# added by instl.sh` in your shell files, together with the PATH line under each marker. The fish and nushell files that hold only that line are deleted.
+
+On Windows:
+
+- The folder `%LOCALAPPDATA%\Programs\instl` with every install in it.
+- The user PATH entries that point into that folder.
+
+Other programs may also put commands in `~/.local/bin`. Once the PATH line is gone, they are no longer on your PATH unless another shell file adds the directory.
+
+## What the remove prints
+
+```text
+◆  instl.sh · remove everything
+│
+◇  Installs    2 installs in ~/.local/share/instl
+│  installer/demo · v2.0.0
+│  sharkdp/bat · v0.25.0
+◇  Commands    2 links in ~/.local/bin
+◇  PATH lines  ~/.bashrc, ~/.zshrc
+│  Other commands in ~/.local/bin drop off PATH too
+│
+◆  Remove all of this?
+│  [y/N]: y
+◇  Unlinked    2 links
+◇  Removed     ~/.local/share/instl
+◇  PATH        removed from ~/.bashrc, ~/.zshrc
+│
+└  Done. Open a new terminal for the PATH change
+```
+
+Any answer other than `y` or `yes` leaves everything in place.
+
+## Without a terminal
+
+In CI and other runs without a terminal, the script cannot ask. It stops with an error unless `INSTL_YES=1` is set:
+
+```sh
+curl -fsSL https://remove.instl.sh/linux | INSTL_YES=1 sh
+```
+
+In PowerShell:
+
+```powershell
+$env:INSTL_YES = '1'; irm https://remove.instl.sh/windows | iex
+```
+
+`INSTL_HOME` and `INSTL_BIN_DIR` point the script at installs in other locations, like they do for the install script.

@@ -16,6 +16,7 @@ section: Reference
 | `/OWNER/REPO/PLATFORM/uninstall` | Removes the install. Same script as `un.instl.sh/OWNER/REPO/PLATFORM`. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
 | `update.instl.sh/PLATFORM` | Updates every install to its latest release. See [Update](/docs/update). |
+| `remove.instl.sh/PLATFORM` | Removes every install and its PATH changes. See [Remove everything](/docs/remove). |
 
 Unknown platforms and invalid names return `404` with a body that prints an error and exits with status 1 when piped into `sh`.
 
@@ -32,6 +33,7 @@ The script reads these variables at run time. Environment variables override the
 | `INSTL_MODIFY_PATH` | ask, or `current` without a terminal | `all`, `current` or `no`. On Windows, `all` and `current` both mean yes. |
 | `INSTL_FORCE` | `0` | `1` reinstalls the same version and replaces conflicting commands. |
 | `INSTL_REQUIRE_CHECKSUM` | `0` | `1` refuses releases without a checksum. |
+| `INSTL_YES` | `0` | `1` lets `remove.instl.sh` remove without asking. |
 | `GITHUB_TOKEN`, `GH_TOKEN` | unset | Token for the GitHub API, to raise the rate limit. |
 | `NO_COLOR` | unset | Disables colors. |
 | `FORCE_COLOR` | unset | Enables colors when the output is not a terminal. |

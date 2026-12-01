@@ -113,12 +113,6 @@ ask_path_mode() {
 	done
 }
 
-# A failed redirection on a builtin ends a non-interactive shell, so the tty
-# probe runs in a subshell.
-can_prompt() {
-	[ -z "${CI:-}" ] && (: </dev/tty) 2>/dev/null
-}
-
 setup_path() {
 	path_files=""
 	path_changed=0

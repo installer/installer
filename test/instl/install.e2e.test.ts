@@ -123,6 +123,10 @@ function update(env: Record<string, string> = {}) {
   return runScript(generateMachineScript({ action: "update", platform: "linux", origin: "https://instl.sh" }), env);
 }
 
+function remove(env: Record<string, string> = {}) {
+  return runScript(generateMachineScript({ action: "remove", platform: "linux", origin: "https://instl.sh" }), env);
+}
+
 function runScript(script: string, env: Record<string, string>) {
   writeFileSync(join(fake, "requests.log"), "");
   const result = run("sh", [], {
@@ -366,5 +370,45 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(result.stderr).toContain("Ghost/Gone  Repository Ghost/Gone not found");
     expect(result.stderr).toContain("acme/tool   v1.0.0 · up to date");
     expect(result.stderr).toContain("1 up to date, 1 failed");
+  });
+});
+
+describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generated remove script", () => {
+  it("says so when nothing is installed", () => {
+    const result = remove({ CI: "true" });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Nothing to remove");
+  });
+
+  it("removes nothing without a confirmation", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    const result = remove({ CI: "true" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Nothing removed without a confirmation");
+    expect(existsSync(link())).toBe(true);
+    expect(existsSync(appDir())).toBe(true);
+  });
+
+  it("removes every install, its links and the marked PATH lines", () => {
+    write(join(home, ".bashrc"), "alias ll='ls -l'\n");
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(install().status).toBe(0);
+    const fish = join(home, ".config/fish/conf.d/instl.fish");
+    write(fish, '\n# added by instl.sh\ncontains -- "/x" $PATH; or set -gx PATH "/x" $PATH\n');
+    const foreign = join(home, ".local/bin/other");
+    run("ln", ["-s", "/usr/bin/env", foreign]);
+
+    const result = remove({ INSTL_YES: "1", CI: "true" });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Installs    1 install in ~/.local/share/instl");
+    expect(result.stderr).toContain("acme/tool · v1.0.0");
+    expect(result.stderr).toContain("Removed     ~/.local/share/instl");
+    expect(existsSync(link())).toBe(false);
+    expect(existsSync(join(home, ".local/share/instl"))).toBe(false);
+    expect(lstatSync(foreign).isSymbolicLink()).toBe(true);
+    expect(readFileSync(join(home, ".bashrc"), "utf8")).toBe("alias ll='ls -l'\n");
+    expect(readFileSync(join(home, ".profile"), "utf8")).toBe("");
+    expect(existsSync(fish)).toBe(false);
   });
 });
