@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import {
   badgeSearch,
   badgeStyles,
@@ -16,15 +16,25 @@ import { platformNames } from "../lib/instl/commands";
 import { primaryOrigin } from "../lib/instl/hosts";
 import { platforms, type Platform } from "../lib/instl/request";
 import type { BadgeCounts } from "../lib/stats/queries";
+import { parseRepoInput } from "./CommandBuilder";
 import { Checkbox, Corners, CopyButton, Field, Segmented } from "./ui";
 
 type Format = "markdown" | "html" | "url";
 
-interface Props {
+interface Repository {
   owner: string;
   repo: string;
   /** Every count a badge can show. Undefined while the database is down. */
   counts: BadgeCounts | undefined;
+}
+
+interface Props {
+  /**
+   * The repository the badge is for, as on its own page. Without it the
+   * builder asks for one and previews the badge the server renders, since a
+   * static page has no counts to draw it with.
+   */
+  repository?: Repository;
 }
 
 const styleNames: Record<BadgeStyle, string> = { flat: "Flat", "flat-square": "Square", "for-the-badge": "Large" };
@@ -70,14 +80,33 @@ function Swatches({ label, value, names, onChange }: SwatchesProps) {
   );
 }
 
-export default function BadgeBuilder({ owner, repo, counts }: Props) {
+/** Follows value once it has stopped changing for delay milliseconds. */
+function useDebounced<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebounced(value), delay);
+    return () => window.clearTimeout(timer);
+  }, [value, delay]);
+  return debounced;
+}
+
+const exampleRepo = { owner: "OWNER", repo: "REPO" };
+
+export default function BadgeBuilder({ repository }: Props) {
   const labelId = useId();
+  const repoId = useId();
   const [params, setParams] = useState<BadgeParams>(defaultBadgeParams);
   const [format, setFormat] = useState<Format>("markdown");
+  const [repoInput, setRepoInput] = useState("");
 
   const set = <K extends keyof BadgeParams>(key: K) => (value: BadgeParams[K]) => setParams((current) => ({ ...current, [key]: value }));
 
-  const count = counts?.[params.platform ?? "all"][params.period];
+  const parsed = parseRepoInput(repoInput);
+  const invalid = repoInput.trim() !== "" && !parsed;
+  const { owner, repo } = repository ?? parsed ?? exampleRepo;
+
+  // Without a repository the style thumbnails show a made up count.
+  const count = repository ? repository.counts?.[params.platform ?? "all"][params.period] : 1234;
   const value = count === undefined ? "n/a" : badgeValue(count, params.period);
   const render = (style: BadgeStyle) => renderBadge({ ...params, style, value, color: count === undefined ? "gray" : params.color });
 
@@ -86,14 +115,17 @@ export default function BadgeBuilder({ owner, repo, counts }: Props) {
   const alt = params.label || "installs";
   const snippet =
     format === "markdown" ? `[![${alt}](${url})](${page})` : format === "html" ? `<a href="${page}"><img src="${url}" alt="${alt}"></a>` : url;
-  const preview = dataUrl(render(params.style));
+  // The server's badge for the entered repository, from the same origin so it
+  // works in development too. Debounced so typing doesn't fetch every prefix.
+  const served = useDebounced(parsed ? `/${parsed.owner}/${parsed.repo}/badge.svg${badgeSearch(params)}` : undefined, 300);
+  const preview = repository || !served ? dataUrl(render(params.style)) : served;
   const scale = params.style === "for-the-badge" ? 1.5 : 2;
 
   return (
-    <div className="relative border border-border bg-bg">
+    <div className="@container relative border border-border bg-bg">
       <Corners />
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-        <div className="grid grid-rows-2 border-b border-border lg:border-r lg:border-b-0" aria-label="Preview" role="group">
+      <div className="grid @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <div className="grid grid-rows-2 border-b border-border @3xl:border-r @3xl:border-b-0" aria-label="Preview" role="group">
           {(["light", "dark"] as const).map((theme) => (
             <div key={theme} className={`badge-stage badge-stage-${theme} relative flex min-h-36 items-center justify-center p-6`}>
               <img src={preview} alt={`${alt}: ${value}`} style={{ zoom: scale }} />
@@ -103,6 +135,24 @@ export default function BadgeBuilder({ owner, repo, counts }: Props) {
         </div>
 
         <div className="divide-y divide-border px-4 sm:px-5">
+          {!repository && (
+            <Field label="Repository" htmlFor={repoId}>
+              <input
+                id={repoId}
+                type="text"
+                value={repoInput}
+                onChange={(event) => setRepoInput(event.target.value)}
+                placeholder="owner/repo"
+                aria-invalid={invalid}
+                autoComplete="off"
+                spellCheck={false}
+                className="h-9 w-full max-w-64 rounded-md border border-border bg-bg px-3 font-mono text-sm outline-none focus-visible:border-fg aria-invalid:border-red-600"
+              />
+              <p aria-live="polite" className={`mt-1.5 text-[13px] ${invalid ? "text-red-600" : "text-muted"}`}>
+                {invalid ? "GitHub would not accept that name." : "Paste owner/repo or a GitHub URL. The preview shows its real count."}
+              </p>
+            </Field>
+          )}
           <Field label="Style">
             <div role="radiogroup" aria-label="Style" className="flex flex-wrap gap-2">
               {badgeStyles.map((style) => (

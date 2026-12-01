@@ -147,7 +147,7 @@ const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 
       <h3 class="mt-10 text-lg font-medium">Badge</h3>
       <p class="mt-1 max-w-2xl text-muted">Shows the install count and links to this page. The count updates within a minute.</p>
       <div class="mt-5">
-        <BadgeBuilder owner={owner} repo={repo} counts={badgeCounts} client:visible />
+        <BadgeBuilder repository={{ owner, repo, counts: badgeCounts }} client:visible />
       </div>
 
       <h3 class="mt-14 text-lg font-medium">Install section</h3>

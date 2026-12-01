@@ -5,6 +5,8 @@ order: 11
 section: For maintainers
 ---
 
+import BadgeBuilder from "../../components/BadgeBuilder";
+
 Counts update in real time and responses are cached for up to a minute. Every endpoint allows cross-origin requests.
 
 An install is one script request from a terminal. Browsers and crawlers are not counted.
@@ -16,7 +18,11 @@ An install is one script request from a terminal. Browsers and crawlers are not 
 | `https://installer.dev/OWNER/REPO/badge.svg` | Installs of one repository |
 | `https://installer.dev/badge.svg` | Installs through installer.dev and instl.sh |
 
-Each repository page has a badge builder with a live preview. It writes the URL for you.
+### Badge builder
+
+Enter a repository, pick a style and copy the code. The same builder sits on each repository page.
+
+<BadgeBuilder client:visible />
 
 ### Query parameters
 
