@@ -1,4 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "docs.instl.sh" }],
+      "destination": "https://instl.sh/docs",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "www.instl.sh" }],
+      "destination": "https://instl.sh/:path*",
+      "permanent": true
+    }
+  ]
 }
