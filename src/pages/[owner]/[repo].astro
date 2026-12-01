@@ -36,10 +36,16 @@ const badgeMarkdown = `[![installs](${site}/${slug}/badge.svg)](${page})`;
 const readmeMarkdown = [
   "## Install",
   "",
-  "**Linux and macOS**",
+  "**Linux**",
   "",
   "```sh",
   `curl -fsSL ${site}/${slug}/linux | sh`,
+  "```",
+  "",
+  "**macOS**",
+  "",
+  "```sh",
+  `curl -fsSL ${site}/${slug}/macos | sh`,
   "```",
   "",
   "**Windows** (PowerShell)",
@@ -47,8 +53,6 @@ const readmeMarkdown = [
   "```powershell",
   `irm ${site}/${slug}/windows | iex`,
   "```",
-  "",
-  `Installed with [instl.sh](${page}).`,
 ].join("\n");
 const indexable = (stats?.total ?? 0) >= listingThreshold;
 ---
