@@ -1,0 +1,134 @@
+---
+import { imprintLabels, type LegalDocument, type LegalLocale } from "../../content/legal/texts";
+import Base from "../../layouts/Base.astro";
+import { addressLines, getImprint, type Imprint } from "../../lib/server/imprint";
+
+interface Props {
+  document: LegalDocument;
+  locale: LegalLocale;
+  /** The same page in the other language. */
+  alternate: { href: string; label: string };
+  /** Shows the operator details required by § 5 DDG above the sections. */
+  withImprintHeader?: boolean;
+}
+
+const { document, locale, alternate, withImprintHeader = false } = Astro.props;
+const needsOperator = withImprintHeader || document.sections.some((s) => s.blocks.some((b) => typeof b === "object" && "operator" in b));
+
+let operator: Imprint | undefined;
+if (needsOperator) {
+  try {
+    operator = await getImprint();
+    Astro.response.headers.set("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400");
+  } catch (error) {
+    console.error("instl: imprint API failed", error);
+    Astro.response.status = 503;
+    Astro.response.headers.set("Cache-Control", "no-store");
+  }
+}
+const labels = imprintLabels[locale];
+const unavailable =
+  locale === "de"
+    ? "Die Angaben zum Anbieter konnten gerade nicht geladen werden. Bitte laden Sie die Seite in einigen Minuten neu."
+    : "The operator details could not be loaded right now. Please reload the page in a few minutes.";
+---
+
+<Base title={document.title} description={document.intro ?? document.title} noindex lang={locale}>
+  <main class="legal mx-auto max-w-3xl px-4 pt-16 text-lg leading-relaxed sm:px-6 sm:pt-20">
+    <div class="flex flex-wrap items-baseline justify-between gap-4">
+      <h1 class="text-3xl font-semibold tracking-tight">{document.title}</h1>
+      <a href={alternate.href} hreflang={locale === "de" ? "en" : "de"} class="text-base underline underline-offset-4">{alternate.label}</a>
+    </div>
+    {document.intro && <p class="mt-6">{document.intro}</p>}
+
+    {
+      withImprintHeader &&
+        (operator ? (
+          <section class="mt-10 space-y-6">
+            <div>
+              <h2 class="text-base font-semibold">{labels.basis}</h2>
+              <p class="mt-2">
+                {operator.name}
+                {addressLines(operator, locale).map((line) => (
+                  <>
+                    <br />
+                    {line}
+                  </>
+                ))}
+              </p>
+            </div>
+            <div>
+              <h2 class="text-base font-semibold">{labels.contact}</h2>
+              <p class="mt-2">
+                {labels.email}: <a href={`mailto:${operator.email}`} class="underline underline-offset-4">{operator.email}</a>
+              </p>
+            </div>
+            <div>
+              <h2 class="text-base font-semibold">{labels.businessId}</h2>
+              <p class="mt-2">{operator.businessIdentificationNumber}</p>
+            </div>
+            <div>
+              <h2 class="text-base font-semibold">{labels.responsible}</h2>
+              <p class="mt-2">
+                {operator.name}
+                <br />
+                {labels.responsibleNote}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <p class="mt-10 rounded-lg border border-border p-4">{unavailable}</p>
+        ))
+    }
+
+    {
+      document.sections.map((section) => (
+        <section id={section.id} class="mt-12 scroll-mt-8">
+          <h2 class="text-xl font-semibold tracking-tight">{section.heading}</h2>
+          {section.blocks.map((block) => {
+            if (typeof block === "string") return <p class="mt-4">{block}</p>;
+            if ("list" in block)
+              return (
+                <ul class="mt-4 list-disc space-y-1.5 pl-6">
+                  {block.list.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              );
+            if ("lines" in block)
+              return (
+                <p class="mt-4">
+                  {block.lines.map((line, i) => (
+                    <>
+                      {i > 0 && <br />}
+                      {line}
+                    </>
+                  ))}
+                </p>
+              );
+            return operator ? (
+              <p class="mt-4">
+                {operator.name}
+                {addressLines(operator, locale).map((line) => (
+                  <>
+                    <br />
+                    {line}
+                  </>
+                ))}
+                <br />
+                {labels.email}: <a href={`mailto:${operator.email}`} class="underline underline-offset-4">{operator.email}</a>
+              </p>
+            ) : (
+              <p class="mt-4 rounded-lg border border-border p-4">{unavailable}</p>
+            );
+          })}
+        </section>
+      ))
+    }
+
+    <div class="mt-14 space-y-2 border-t border-border pt-6 text-base">
+      {document.updated && <p>{document.updated}</p>}
+      <p>{document.precedence}</p>
+    </div>
+  </main>
+</Base>

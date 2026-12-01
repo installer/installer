@@ -9,6 +9,16 @@ export default defineConfig({
   trailingSlash: "never",
   adapter: vercel({ webAnalytics: { enabled: true } }),
   integrations: [react(), mdx()],
+  markdown: {
+    shikiConfig: {
+      themes: { light: "github-light", dark: "github-dark" },
+      defaultColor: false,
+    },
+  },
+  redirects: {
+    "/documentation": "/docs",
+    "/tos": "/terms",
+  },
   env: {
     schema: {
       // Pooled Postgres URL (PgBouncer, transaction mode). Without it the

@@ -1,0 +1,8 @@
+---
+import LegalPage from "../components/legal/LegalPage.astro";
+import { privacy } from "../content/legal/texts";
+
+export const prerender = false;
+---
+
+<LegalPage document={privacy.de} locale="de" alternate={{ href: "/privacy", label: "English version" }} />

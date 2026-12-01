@@ -1,0 +1,8 @@
+---
+import LegalPage from "../components/legal/LegalPage.astro";
+import { imprint } from "../content/legal/texts";
+
+export const prerender = false;
+---
+
+<LegalPage document={imprint.de} locale="de" alternate={{ href: "/imprint", label: "English version" }} withImprintHeader />

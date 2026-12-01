@@ -124,8 +124,6 @@ resolve_paths() {
 
 	app_dir="$instl_home/$INSTL_SLUG"
 	receipt="$app_dir/.instl-receipt"
-	# Where the previous generation of instl.sh installed this repo.
-	legacy_dir="${HOME:-/nonexistent}/.local/bin/.instl/$INSTL_REPO"
 
 	ui_debug "paths: home=$instl_home bin=$bin_dir app=$app_dir"
 }

@@ -1,4 +1,5 @@
-export { errorScript, generateScript, scriptCommand, scriptUrl } from "./generate";
+export { errorScript, generateScript } from "./generate";
+export { scriptCommand, scriptUrl } from "./urls";
 export {
   isPlatform,
   isValidOwner,

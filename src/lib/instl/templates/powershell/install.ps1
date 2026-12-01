@@ -365,17 +365,6 @@ function Add-InstlToPath([string[]]$Dirs) {
     Write-InstlStep 'PATH' "added $(Format-Tilde $missing[0]) $(Format-Dim "$($Instl.G.Dot) user PATH and this terminal")"
 }
 
-function Remove-InstlLegacy {
-    if (-not (Test-Path -LiteralPath $Instl.LegacyDir)) { return }
-    Remove-Item -LiteralPath $Instl.LegacyDir -Recurse -Force
-    $userPath = Get-InstlUserPath
-    if (Test-InstlPathContains $userPath $Instl.LegacyDir) {
-        Set-InstlUserPath (Remove-InstlPathEntries $userPath @($Instl.LegacyDir))
-    }
-    Remove-InstlFromSessionPath @($Instl.LegacyDir)
-    Write-InstlNote "Removed the old install in $($Instl.LegacyDir)"
-}
-
 function Invoke-Instl {
     $ProgressPreference = 'SilentlyContinue'
     # Windows PowerShell 5.1 still defaults to TLS 1.0 on some systems.
@@ -486,7 +475,6 @@ function Invoke-Instl {
             Write-InstlStep $label "$(Format-Code $command.Name) $(Format-Dim "$($Instl.G.Arrow) $(Format-Tilde (Join-Path $Instl.AppDir $command.File))")"
             $label = ''
         }
-        Remove-InstlLegacy
 
         $Instl.FirstCommand = $commands[0].Name
         Add-InstlToPath $dirs

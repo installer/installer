@@ -312,8 +312,6 @@ resolve_paths() {
 
 	app_dir="$instl_home/$INSTL_SLUG"
 	receipt="$app_dir/.instl-receipt"
-	# Where the previous generation of instl.sh installed this repo.
-	legacy_dir="${HOME:-/nonexistent}/.local/bin/.instl/$INSTL_REPO"
 
 	ui_debug "paths: home=$instl_home bin=$bin_dir app=$app_dir"
 }
@@ -332,9 +330,8 @@ receipt_get() {
 	sed -n "s/^$2=//p" "$1" | head -n 1
 }
 
-# Uninstall flow: removes the command links, the app directory and anything
-# the previous generation of instl.sh left behind. PATH lines stay, since
-# other installs share the same bin directory.
+# Uninstall flow: removes the command links and the app directory. PATH lines
+# stay, since other installs share the same bin directory.
 
 main() {
 	ui_init
@@ -365,22 +362,6 @@ main() {
 		instl_changed=1
 		rmdir "$(dirname "$app_dir")" 2>/dev/null || true
 		ui_step "Removed" "$(tilde "$app_dir")${version:+ $(dim "$g_dot $version")}"
-		removed=1
-	fi
-
-	if [ -d "$legacy_dir" ]; then
-		for link in "$HOME/.local/bin"/*; do
-			[ -L "$link" ] || continue
-			case "$(readlink "$link")" in
-				"$legacy_dir"/*)
-					rm -f "$link"
-					ui_step "Removed" "$(tilde "$link")"
-					;;
-			esac
-		done
-		rm -rf "$legacy_dir"
-		rmdir "$HOME/.local/bin/.instl" 2>/dev/null || true
-		ui_step "Removed" "$(tilde "$legacy_dir")"
 		removed=1
 	fi
 

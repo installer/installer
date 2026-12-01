@@ -8,7 +8,6 @@ import {
   readFileSync,
   readlinkSync,
   rmSync,
-  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -255,19 +254,6 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     publish("v1.0.0", [{ name: "tool-linux-amd64", binary: fakeBinary("bare") }]);
     const result = install();
     expect(result.status).toBe(0);
-    expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
-  });
-
-  it("replaces an install made by the previous instl.sh", () => {
-    publish("v1.0.0", [archive("v1.0.0")]);
-    const legacy = join(home, ".local/bin/.instl/tool");
-    write(join(legacy, "tool"), "old");
-    symlinkSync(join(legacy, "tool"), link());
-
-    const result = install();
-    expect(result.status).toBe(0);
-    expect(result.stderr).toContain("Removed the old install");
-    expect(existsSync(legacy)).toBe(false);
     expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
   });
 

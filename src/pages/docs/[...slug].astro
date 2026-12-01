@@ -1,0 +1,90 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+
+export async function getStaticPaths() {
+  const docs = await getCollection("docs");
+  return docs.map((doc) => ({ params: { slug: doc.id === "index" ? undefined : doc.id }, props: { doc } }));
+}
+
+const { doc } = Astro.props;
+const { Content, headings } = await render(doc);
+const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+const sections = ["Using installer", "For maintainers", "Reference"] as const;
+const href = (id: string) => (id === "index" ? "/docs" : `/docs/${id}`);
+const position = docs.findIndex((d) => d.id === doc.id);
+const previous = docs[position - 1];
+const next = docs[position + 1];
+const outline = headings.filter((h) => h.depth === 2);
+---
+
+<Base title={doc.data.title} description={doc.data.description}>
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 pt-12 sm:px-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:pt-16">
+    <nav aria-label="Documentation" class="text-sm lg:sticky lg:top-8 lg:self-start">
+      <div class="hidden space-y-7 lg:block">
+        {
+          sections.map((section) => (
+            <div>
+              <p class="mb-2 font-medium">{section}</p>
+              <ul class="space-y-1 border-l border-border">
+                {docs
+                  .filter((d) => d.data.section === section)
+                  .map((d) => (
+                    <li>
+                      <a
+                        href={href(d.id)}
+                        aria-current={d.id === doc.id ? "page" : undefined}
+                        class="-ml-px block border-l border-transparent py-1 pl-3 text-muted hover:border-fg hover:text-fg aria-[current=page]:border-accent aria-[current=page]:text-fg"
+                      >
+                        {d.data.title}
+                      </a>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      <details class="lg:hidden">
+        <summary class="cursor-pointer rounded-lg border border-border px-3 py-2 text-muted select-none">Documentation: {doc.data.title}</summary>
+        <ul class="mt-3 space-y-1 px-3">
+          {
+            docs.map((d) => (
+              <li>
+                <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined} class="block py-1 text-muted aria-[current=page]:text-fg">
+                  {d.data.title}
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </details>
+    </nav>
+
+    <article class="min-w-0">
+      <p class="text-sm text-muted">{doc.data.section}</p>
+      <h1 class="mt-1 text-3xl font-semibold tracking-tight">{doc.data.title}</h1>
+      <p class="mt-3 text-lg text-muted">{doc.data.description}</p>
+      {
+        outline.length > 2 && (
+          <ul class="mt-6 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {outline.map((h) => (
+              <li>
+                <a href={`#${h.slug}`} class="text-muted hover:text-fg">
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+      <div class="docs-prose mt-10">
+        <Content />
+      </div>
+      <nav class="mt-16 flex justify-between gap-4 border-t border-border pt-6 text-sm" aria-label="Previous and next page">
+        {previous ? <a href={href(previous.id)} class="text-muted hover:text-fg">Previous: {previous.data.title}</a> : <span />}
+        {next && <a href={href(next.id)} class="text-right text-muted hover:text-fg">Next: {next.data.title}</a>}
+      </nav>
+    </article>
+  </div>
+</Base>

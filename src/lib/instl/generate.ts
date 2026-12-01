@@ -10,18 +10,7 @@ import installPs1 from "./templates/powershell/install.ps1?raw";
 import libPs1 from "./templates/powershell/lib.ps1?raw";
 import uninstallPs1 from "./templates/powershell/uninstall.ps1?raw";
 import type { ScriptRequest } from "./request";
-
-/** The command a reader runs for this script, shown in its header. */
-export function scriptCommand(request: ScriptRequest): string {
-  const url = scriptUrl(request);
-  return request.platform === "windows" ? `irm ${url} | iex` : `curl -fsSL ${url} | sh`;
-}
-
-export function scriptUrl({ origin, owner, repo, platform, action, verbose, version }: ScriptRequest): string {
-  const suffix = action === "uninstall" ? "/uninstall" : verbose ? "/verbose" : "";
-  const query = version ? `?version=${encodeURIComponent(version)}` : "";
-  return `${origin}/${owner}/${repo}/${platform}${suffix}${query}`;
-}
+import { scriptCommand } from "./urls";
 
 /** Generates the install or uninstall script for a validated request. */
 export function generateScript(request: ScriptRequest): string {

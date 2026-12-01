@@ -90,3 +90,124 @@
     border-radius: 4px;
   }
 }
+
+/* Long-form documentation and legal text. */
+@layer components {
+  .docs-prose {
+    line-height: 1.7;
+  }
+  .docs-prose > * + * {
+    margin-top: 1.1em;
+  }
+  .docs-prose h2 {
+    margin-top: 2.6em;
+    font-size: 1.375rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    scroll-margin-top: 1.5rem;
+  }
+  .docs-prose h3 {
+    margin-top: 2em;
+    font-size: 1.0625rem;
+    font-weight: 600;
+    scroll-margin-top: 1.5rem;
+  }
+  .docs-prose h2 + *,
+  .docs-prose h3 + * {
+    margin-top: 0.6em;
+  }
+  .docs-prose p,
+  .docs-prose li {
+    color: var(--fg);
+  }
+  .docs-prose a {
+    text-decoration: underline;
+    text-decoration-color: var(--border);
+    text-underline-offset: 4px;
+  }
+  .docs-prose a:hover {
+    text-decoration-color: var(--fg);
+  }
+  .docs-prose ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .docs-prose ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .docs-prose li + li {
+    margin-top: 0.35em;
+  }
+  .docs-prose li::marker {
+    color: var(--subtle);
+  }
+  .docs-prose :not(pre) > code {
+    font-family: var(--font-mono);
+    font-size: 0.875em;
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .docs-prose pre {
+    font-family: var(--font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    padding: 1rem 1.25rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .docs-prose table {
+    width: 100%;
+    font-size: 0.875rem;
+    border-collapse: collapse;
+  }
+  .docs-prose th {
+    text-align: left;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .docs-prose th,
+  .docs-prose td {
+    padding: 0.55rem 0.75rem 0.55rem 0;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .docs-prose blockquote {
+    border-left: 2px solid var(--accent);
+    padding-left: 1rem;
+    color: var(--muted);
+  }
+  .docs-prose strong {
+    font-weight: 600;
+  }
+}
+
+/* Shiki dual themes: light by default, dark with the dark color scheme. */
+.astro-code,
+.astro-code span {
+  color: var(--shiki-light);
+  background-color: var(--shiki-light-bg);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .astro-code,
+  :root:not([data-theme="light"]) .astro-code span {
+    color: var(--shiki-dark);
+    background-color: var(--shiki-dark-bg);
+  }
+}
+.astro-code {
+  background-color: var(--surface) !important;
+}
+.astro-code span {
+  background-color: transparent !important;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

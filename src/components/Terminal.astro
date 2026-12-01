@@ -1,0 +1,77 @@
+---
+// A replay of a real install, styled like the script's own output. The lines
+// reveal once on load; with reduced motion they are simply there.
+type Line =
+  | { kind: "command"; text: string }
+  | { kind: "header"; title: string; detail: string }
+  | { kind: "bar" }
+  | { kind: "step"; label: string; value: string; detail?: string; accent?: boolean }
+  | { kind: "end"; text: string };
+
+const lines: Line[] = [
+  { kind: "command", text: "curl -fsSL https://instl.sh/installer/demo/linux | sh" },
+  { kind: "header", title: "instl.sh", detail: "· installer/demo" },
+  { kind: "bar" },
+  { kind: "step", label: "Release", value: "v2.0.0", detail: "· linux/x86_64", accent: true },
+  { kind: "step", label: "Downloaded", value: "instl-demo_Linux_x86_64.tar.gz", detail: "· 1.4 MB" },
+  { kind: "step", label: "Verified", value: "sha256", detail: "· GitHub digest" },
+  { kind: "step", label: "Installed", value: "~/.local/share/instl/installer/demo" },
+  { kind: "step", label: "Linked", value: "instl-demo", detail: "→ ~/.local/bin/instl-demo" },
+  { kind: "bar" },
+  { kind: "end", text: "Done. Run instl-demo to get started" },
+];
+
+const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const span = (className: string, text: string) => `<span class="${className}">${escape(text)}</span>`;
+
+function render(line: Line): string {
+  switch (line.kind) {
+    case "command":
+      return span("text-term-accent", "$ ") + escape(line.text);
+    case "header":
+      return `${span("text-term-accent", "◆")}  ${span("font-bold", line.title)} ${span("text-term-muted", line.detail)}`;
+    case "bar":
+      return span("text-term-muted", "│");
+    case "step":
+      return (
+        `${span("text-term-accent", "◇")}  ${escape(line.label.padEnd(11, " "))} ` +
+        (line.accent ? span("text-term-accent", line.value) : escape(line.value)) +
+        (line.detail ? " " + span("text-term-muted", line.detail) : "")
+      );
+    case "end":
+      return `${span("text-term-muted", "└")}  ${escape(line.text)}`;
+  }
+}
+
+const html = lines.map((line, i) => `<span class="line" style="--i: ${i}">${render(line)}</span>`).join("\n");
+---
+
+<div class="overflow-hidden rounded-xl border border-border bg-term-bg text-term-fg">
+  <div class="flex items-center gap-1.5 border-b border-white/10 px-4 py-3" aria-hidden="true">
+    <span class="size-2.5 rounded-full bg-white/15"></span>
+    <span class="size-2.5 rounded-full bg-white/15"></span>
+    <span class="size-2.5 rounded-full bg-white/15"></span>
+  </div>
+  <pre class="terminal overflow-x-auto p-5 font-mono text-[13px] leading-6" aria-label="Terminal output of installing installer/demo with instl.sh"><code set:html={html} /></pre>
+</div>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .terminal :global(.line) {
+      animation: reveal 0.01s both;
+      animation-delay: calc(var(--i) * 140ms + 300ms);
+    }
+    .terminal :global(.line:first-child) {
+      animation-delay: 0ms;
+    }
+  }
+
+  @keyframes reveal {
+    from {
+      visibility: hidden;
+    }
+    to {
+      visibility: visible;
+    }
+  }
+</style>
