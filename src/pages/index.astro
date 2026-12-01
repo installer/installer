@@ -9,38 +9,38 @@ const steps = [
   {
     mark: "start",
     label: "instl.sh",
-    title: "Runs on the user's machine",
-    text: "The script asks GitHub for the release itself. instl.sh never sees tokens, files or anything else on the machine.",
+    title: "Talks to GitHub directly",
+    text: "The script looks up the release from the user's machine. instl.sh only hands out the script, so a GITHUB_TOKEN goes to api.github.com and nowhere else.",
   },
   {
     mark: "step",
     label: "Release",
     title: "Picks the right file",
-    text: "It matches the release files against the OS, the CPU and the C library, and falls back to Rosetta 2 or x64 emulation when there is no native build.",
+    text: "It reads the OS, CPU and C library out of each file name and takes the closest match. Without an Apple silicon or Windows ARM64 build, it installs the x86_64 one and lets Rosetta 2 or emulation run it.",
   },
   {
     mark: "step",
     label: "Verified",
-    title: "Verifies every download",
-    text: "The file's SHA-256 has to match GitHub's digest or the release's checksum file. A mismatch stops the install before anything changes.",
+    title: "Checks the SHA-256",
+    text: "The download has to match the digest GitHub stores for it, or its line in the release's checksum file. A mismatch stops the install before anything changes. A release without checksums installs with a warning, or fails with INSTL_REQUIRE_CHECKSUM=1.",
   },
   {
     mark: "step",
     label: "Installed",
     title: "Needs no admin rights",
-    text: "Everything lands in the user's own directories: ~/.local on Linux and macOS, %LOCALAPPDATA% on Windows.",
+    text: "No sudo, no UAC prompt. Files go to ~/.local on Linux and macOS and to %LOCALAPPDATA% on Windows.",
   },
   {
     mark: "step",
     label: "Linked",
     title: "Asks before it touches PATH",
-    text: "It names the shell files it would edit and waits for an answer. In CI it changes only the current shell, or nothing.",
+    text: "It lists the shell config files it wants to edit and waits for a yes. In CI it edits only the current shell's file, and on GitHub Actions it also writes to $GITHUB_PATH so later steps find the command.",
   },
   {
     mark: "end",
     label: "Done",
     title: "Upgrades and uninstalls",
-    text: "Running the command again upgrades in place. The uninstall command removes the files, the links and the PATH entry on Windows.",
+    text: "Run the same command again to upgrade. The uninstall command deletes the files and links. On Windows it also removes the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
   },
 ] as const;
 
@@ -53,13 +53,13 @@ const releaseFiles = [
 ];
 ---
 
-<Base title="installer" description="One command installs the latest release of any GitHub project on Linux, macOS and Windows. No setup for maintainers, no admin rights for users.">
+<Base title="installer" description="One command installs the latest release of a public GitHub repository on Linux, macOS or Windows. The repository needs no setup, and the install needs no admin rights.">
   <main>
     <section class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
       <div>
         <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-[3.25rem] sm:leading-[1.08]">Install any GitHub release with one command.</h1>
         <p class="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-muted">
-          instl.sh writes an install script for every public GitHub repository. Maintainers set up nothing, and users don't need admin rights.
+          Put a public GitHub repository in the URL and instl.sh returns a script that installs its latest release. The repository needs no config file, and the script never asks for admin rights.
         </p>
         <div class="mt-10">
           <CommandBuilder client:load />
@@ -73,7 +73,7 @@ const releaseFiles = [
         <div class="max-w-xl lg:sticky lg:top-12 lg:self-start">
           <h2 id="what" class="text-3xl font-semibold tracking-tight">What the script does</h2>
           <p class="mt-4 text-lg leading-relaxed text-muted">
-            Each line of the output above is a step the test suite runs against real release layouts.{" "}
+            Every step below prints one line in the terminal above. The test suite runs each of them against real release layouts.{" "}
             <a href="/docs/how-it-works" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
           </p>
         </div>
@@ -99,11 +99,11 @@ const releaseFiles = [
       <div>
         <h2 id="maintainers" class="text-3xl font-semibold tracking-tight">For maintainers</h2>
         <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
-          Publish a GitHub release with one file per platform and the commands work. Names like the ones GoReleaser, cargo-dist and most CI templates produce are
-          recognized as they are.
+          If your release has one archive or binary per platform, the commands already work. File names from GoReleaser, cargo-dist and most CI templates need no
+          changes.
         </p>
         <p class="mt-4 max-w-lg leading-relaxed text-muted">
-          Every repository gets a page with its install count, a badge and a README section to copy, for example{" "}
+          Each repository also gets a page with its install count, a badge and a README snippet to copy. See{" "}
           <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">instl.sh/installer/demo</a>.
         </p>
         <p class="mt-8">
