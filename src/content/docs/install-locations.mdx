@@ -48,11 +48,11 @@ Each install directory holds `.instl-receipt`, a plain text file:
 
 ```text
 source=https://installer.dev/installer/demo
-version=v2.0.0
-asset=instl-demo_Linux_x86_64.tar.gz
+version=v3.0.0
+asset=installer-demo_Linux_x86_64.tar.gz
 installed=2026-12-01T09:12:44Z
 bin_dir=/home/you/.local/bin
-command=instl-demo
+command=installer-demo
 ```
 
 A pinned install adds `pinned=true`. The install script reads the receipt to skip reinstalls, to report upgrades and to remove the links of commands a new release dropped, the uninstall script to find the command links, and the [update](/docs/update) to find every install and to skip pinned ones. On Windows, `path=` lines replace `bin_dir=`.

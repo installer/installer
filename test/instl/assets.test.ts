@@ -107,7 +107,7 @@ const syntheticCases: { names: string[]; repo: string; host: Host; asset: string
 const commandNames: [string, string][] = [
   ["yq_linux_amd64", "yq"],
   ["jq-linux64", "jq"],
-  ["instl-demo", "instl-demo"],
+  ["installer-demo", "installer-demo"],
   ["tool_v1.2.3_linux_amd64", "tool"],
   ["foo-v2", "foo-v2"],
   ["nvim-linux-x86_64.appimage", "nvim"],

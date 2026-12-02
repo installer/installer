@@ -14,13 +14,13 @@ const lines: Line[] = [
   { kind: "blank" },
   { kind: "header", title: "installer.dev", detail: "· installer/demo" },
   { kind: "bar" },
-  { kind: "step", label: "Release", value: "v2.0.0", detail: "· linux/x86_64", accent: true },
-  { kind: "step", label: "Downloaded", value: "instl-demo_Linux_x86_64.tar.gz", detail: "· 762.7 KB" },
+  { kind: "step", label: "Release", value: "v3.0.0", detail: "· linux/x86_64", accent: true },
+  { kind: "step", label: "Downloaded", value: "installer-demo_Linux_x86_64.tar.gz", detail: "· 762.7 KB" },
   { kind: "step", label: "Verified", value: "sha256", detail: "· GitHub digest" },
   { kind: "step", label: "Installed", value: "~/.local/share/instl/installer/demo" },
-  { kind: "step", label: "Linked", value: "instl-demo", detail: "→ ~/.local/bin/instl-demo" },
+  { kind: "step", label: "Linked", value: "installer-demo", detail: "→ ~/.local/bin/installer-demo" },
   { kind: "bar" },
-  { kind: "end", text: "Done in 373ms. Run instl-demo to get started" },
+  { kind: "end", text: "Done in 373ms. Run installer-demo to get started" },
 ];
 
 const escape = (text: string) => text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

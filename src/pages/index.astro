@@ -21,8 +21,8 @@ const steps: { title: string; text: string; lines: OutputLine[] }[] = [
     title: "Picks the right file",
     text: "It reads the OS, CPU and C library out of each file name and takes the closest match. Without an Apple silicon or Windows ARM64 build, it installs the x86_64 one and lets Rosetta 2 or emulation run it.",
     lines: [
-      { glyph: "◇", label: "Release", value: "v2.0.0", detail: "· linux/x86_64", accent: true },
-      { glyph: "◇", label: "Downloaded", value: "instl-demo_Linux_x86_64.tar.gz", detail: "· 762.7 KB" },
+      { glyph: "◇", label: "Release", value: "v3.0.0", detail: "· linux/x86_64", accent: true },
+      { glyph: "◇", label: "Downloaded", value: "installer-demo_Linux_x86_64.tar.gz", detail: "· 762.7 KB" },
     ],
   },
   {
@@ -38,12 +38,12 @@ const steps: { title: string; text: string; lines: OutputLine[] }[] = [
   {
     title: "Asks before it touches PATH",
     text: "It lists the shell config files it wants to edit and waits for a yes. In CI it edits only the current shell's file, and on GitHub Actions it also writes to $GITHUB_PATH so later steps find the command.",
-    lines: [{ glyph: "◇", label: "Linked", value: "instl-demo", detail: "→ ~/.local/bin/instl-demo" }],
+    lines: [{ glyph: "◇", label: "Linked", value: "installer-demo", detail: "→ ~/.local/bin/installer-demo" }],
   },
   {
     title: "Upgrades and uninstalls",
     text: "Run the same command again to upgrade. The same command on un.installer.dev deletes the files and links, and on Windows the PATH entry. On Linux and macOS the marked line in the shell config stays, because other installs use the same directory.",
-    lines: [{ glyph: "└", text: "Done in 373ms. Run instl-demo to get started" }],
+    lines: [{ glyph: "└", text: "Done in 373ms. Run installer-demo to get started" }],
   },
 ];
 

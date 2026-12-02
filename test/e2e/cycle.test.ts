@@ -10,7 +10,7 @@ import { hosts, startScriptServer, type HostName, type ScriptServer } from "./se
 // installer.dev itself with E2E_TARGET=production.
 
 const repo = "installer/demo";
-const command = "instl-demo";
+const command = "installer-demo";
 const production = process.env.E2E_TARGET === "production";
 const target = machinePlatform();
 
@@ -111,7 +111,7 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   it("puts the command on PATH for a new terminal", async () => {
     const output = await succeeds(machine.fresh(`${findCommand}\n${command}`));
     const [path] = output.trim().split(/\r?\n/);
-    expect(path).toMatch(posix ? /\/\.local\/bin\/instl-demo$/ : /\\Programs\\instl\\installer\\demo\\.*instl-demo\.exe$/i);
+    expect(path).toMatch(posix ? /\/\.local\/bin\/installer-demo$/ : /\\Programs\\instl\\installer\\demo\\.*installer-demo\.exe$/i);
     expectDemoRan(output);
   });
 
