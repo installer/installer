@@ -44,6 +44,7 @@ The commands install the latest release, also from the notes of an older one. To
 | [Release Drafter](/docs/release-tools/release-drafter) | `footer` in `.github/release-drafter.yml` |
 | [semantic-release](/docs/release-tools/semantic-release) | `releaseBodyTemplate` of `@semantic-release/github` |
 | [action-gh-release](/docs/release-tools/action-gh-release) | `body` of the `softprops/action-gh-release` step |
+| [cargo-dist](/docs/release-tools/cargo-dist) | a job in `post-announce-jobs` that edits the published notes |
 
 ## Other tools
 
@@ -52,5 +53,3 @@ Any tool that takes a release body works. Paste the section where the tool reads
 ```sh
 gh release create v1.2.3 --generate-notes --notes-file install.md
 ```
-
-[cargo-dist](https://github.com/axodotdev/cargo-dist) writes its own install commands into the release notes, so it needs no extra section. Its releases still install through installer.dev.
