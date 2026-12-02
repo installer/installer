@@ -351,6 +351,13 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(result.stderr).toContain("Release     v1.0.0");
   });
 
+  it("links scripts, but no setup script, when the release has no binary", () => {
+    const script = (name: string) => Buffer.from(`#!/bin/sh\necho ${name}\n`);
+    publish("v1.0.0", [{ name: "tool_1.0.0_linux_amd64.tar.gz", files: { "installer-tool": script("tool"), "install.sh": script("setup"), setup: script("setup") } }]);
+    expect(install().status).toBe(0);
+    expect(readdirSync(join(home, ".local/bin"))).toEqual(["installer-tool"]);
+  });
+
   it("links the binaries marked executable, or every binary when none is marked", () => {
     const unmarked = fakeBinary("helper").toString("latin1");
     publish("v1.0.0", [{ name: "tool_1.0.0_linux_amd64.tar.gz", files: { tool: fakeBinary("v1.0.0"), helper: unmarked } }]);

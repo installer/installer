@@ -1559,8 +1559,9 @@ find_commands() {
 		elif is_native_binary "$payload_root/$rel"; then
 			printf '%s\n' "$rel" >>"$tmp_dir/binaries.txt"
 		elif is_script "$payload_root/$rel"; then
+			# Setup scripts go by their whole name, so "installer-tool" stays.
 			case "${rel##*/}" in
-				install* | uninstall* | setup* | *.bash | *.zsh | *.fish) ;;
+				install | install.* | installer | installer.* | uninstall | uninstall.* | uninstaller | uninstaller.* | setup | setup.* | *.bash | *.zsh | *.fish) ;;
 				*) printf '%s\n' "$rel" >>"$tmp_dir/scripts.txt" ;;
 			esac
 		fi
