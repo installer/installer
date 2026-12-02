@@ -1,5 +1,6 @@
 ---
 import CommandBuilder from "../components/CommandBuilder";
+import HostList, { type HostRow } from "../components/HostList";
 import Terminal from "../components/Terminal.astro";
 import Base from "../layouts/Base.astro";
 
@@ -51,11 +52,11 @@ const segments = (text: string) => text.split(/(?<=\/)/);
 
 // The scripts beyond the install. Only the host prefix changes, so the rows
 // align on "installer.dev" to show it.
-const hosts = [
-  { prefix: "", repo: "OWNER/REPO", text: "Installs a project. Run it again to upgrade.", href: "/docs" },
-  { prefix: "update.", repo: "", text: "Updates every project to its latest release. Pinned versions stay.", href: "/docs/update" },
-  { prefix: "un.", repo: "OWNER/REPO", text: "Removes that project.", href: "/docs/uninstall" },
-  { prefix: "un.", repo: "", text: "Removes every project and the PATH lines they added, after asking.", href: "/docs/uninstall#remove-everything" },
+const hosts: HostRow[] = [
+  { scope: "repo", action: "install", text: "Installs a project. Run it again to upgrade.", href: "/docs" },
+  { scope: "machine", action: "update", text: "Updates every project to its latest release. Pinned versions stay.", href: "/docs/update" },
+  { scope: "repo", action: "uninstall", text: "Removes that project.", href: "/docs/uninstall" },
+  { scope: "machine", action: "remove", text: "Removes every project and the PATH lines they added, after asking.", href: "/docs/uninstall#remove-everything" },
 ];
 
 // A typical release, split into the parts the script matches on.
@@ -208,25 +209,10 @@ const faqSchema = {
       </div>
 
       <figure class="mt-12 lg:mt-16">
-        <ul class="divide-y divide-border border-y border-border">
-          {
-            hosts.map(({ prefix, repo, text, href }) => (
-              <li>
-                <a
-                  href={href}
-                  class="group grid grid-cols-[7ch_minmax(0,1fr)] gap-y-1 py-4 font-mono text-xs focus-visible:outline-offset-4 sm:text-sm lg:grid-cols-[7ch_31ch_minmax(0,1fr)] lg:items-baseline lg:py-5 lg:text-base"
-                >
-                  <span class="text-right text-violet">{prefix}</span>
-                  <span class="whitespace-nowrap">installer.dev/{repo && <><span class="text-accent">{repo}</span>/</>}<span class="text-blue">linux</span></span>
-                  <span class="col-start-2 font-sans text-sm leading-relaxed text-muted group-hover:text-fg lg:col-start-3 lg:pl-12 lg:text-base">{text}</span>
-                </a>
-              </li>
-            ))
-          }
-        </ul>
+        <HostList hosts={hosts} client:visible />
         <figcaption class="mt-4 text-sm leading-relaxed text-muted">
-          Pipe each URL into <code class="font-mono text-fg">sh</code> on Linux and macOS. On Windows, use the <code class="font-mono text-fg">windows</code> platform and
-          pipe it into <code class="font-mono text-fg">iex</code>.
+          The copy button copies the full command for the platform you picked: the URL piped into <code class="font-mono text-fg">sh</code> on Linux and macOS, and
+          into <code class="font-mono text-fg">iex</code> in PowerShell on Windows.
         </figcaption>
       </figure>
     </section>

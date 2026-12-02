@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { commandsFor, type PlatformCommand } from "../lib/instl/commands";
 import { isValidOwner, isValidRepo, type Platform } from "../lib/instl/request";
-import { Corners, detectPlatform, Segmented } from "./ui";
+import { Corners, CopyIcon, detectPlatform, Segmented, useCopy } from "./ui";
 
 const fallbackRepo = { owner: "installer", repo: "demo" };
 
@@ -41,7 +41,7 @@ function CommandText({ command }: { command: string }) {
  * Turns a pasted GitHub URL into "owner/repo" as soon as it parses, so the
  * field keeps reading as the path after "installer.dev/".
  */
-function normalizeInput(value: string): string {
+export function normalizeInput(value: string): string {
   if (!/github\.com/.test(value)) return value;
   const parsed = parseRepoInput(value);
   return parsed ? `${parsed.owner}/${parsed.repo}` : value;
@@ -51,7 +51,7 @@ export default function CommandBuilder() {
   const inputId = useId();
   const [input, setInput] = useState("");
   const [platform, setPlatform] = useState<Platform>("linux");
-  const [copied, setCopied] = useState(false);
+  const [copied, copy] = useCopy();
 
   useEffect(() => setPlatform(detectPlatform()), []);
 
@@ -62,12 +62,6 @@ export default function CommandBuilder() {
   const invalid = !empty && !parsed;
   const commands = commandsFor(target.owner, target.repo);
   const current = commands.find((c) => c.platform === platform) as PlatformCommand;
-
-  async function copy() {
-    await navigator.clipboard.writeText(current.command);
-    setCopied(true);
-    window.setTimeout(() => setCopied(false), 1500);
-  }
 
   function openPage(event: FormEvent) {
     event.preventDefault();
@@ -146,21 +140,12 @@ export default function CommandBuilder() {
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center rounded-r-md bg-linear-to-r from-transparent to-surface to-35% pr-1 pl-5">
               <button
                 type="button"
-                onClick={copy}
+                onClick={() => copy(current.command)}
                 aria-label={copied ? "Copied" : "Copy the command"}
                 title="Copy"
                 className="pointer-events-auto inline-flex size-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-bg hover:text-fg"
               >
-                {copied ? (
-                  <svg className="size-4 text-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                    <path d="M3 8.5l3 3 7-7" />
-                  </svg>
-                ) : (
-                  <svg className="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                    <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-                    <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" />
-                  </svg>
-                )}
+                <CopyIcon copied={copied} className="size-4" />
               </button>
             </div>
           </div>

@@ -101,30 +101,41 @@ export function Field({ label, htmlFor, children }: { label: string; htmlFor?: s
   );
 }
 
-export function CopyButton({ text, label }: { text: string; label: string }) {
+/** Copies text and reports `copied` as true for a moment after. */
+export function useCopy(): [copied: boolean, copy: (text: string) => Promise<void>] {
   const [copied, setCopied] = useState(false);
-  async function copy() {
+  async function copy(text: string) {
     await navigator.clipboard.writeText(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   }
+  return [copied, copy];
+}
+
+/** The copy icon, or a check mark once the copy went through. */
+export function CopyIcon({ copied, className }: { copied: boolean; className: string }) {
+  return copied ? (
+    <svg className={`${className} text-accent`} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M3 8.5l3 3 7-7" />
+    </svg>
+  ) : (
+    <svg className={className} viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
+      <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" />
+    </svg>
+  );
+}
+
+export function CopyButton({ text, label }: { text: string; label: string }) {
+  const [copied, copy] = useCopy();
   return (
     <button
       type="button"
-      onClick={copy}
+      onClick={() => copy(text)}
       className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border bg-bg px-2.5 text-[13px] text-muted transition-colors hover:border-fg/30 hover:text-fg"
       aria-label={copied ? "Copied" : label}
     >
-      {copied ? (
-        <svg className="size-3.5 text-accent" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <path d="M3 8.5l3 3 7-7" />
-        </svg>
-      ) : (
-        <svg className="size-3.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-          <rect x="5.5" y="5.5" width="8" height="8" rx="1.5" />
-          <path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" />
-        </svg>
-      )}
+      <CopyIcon copied={copied} className="size-3.5" />
       <span aria-hidden="true">{copied ? "Copied" : "Copy"}</span>
     </button>
   );
