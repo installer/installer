@@ -65,6 +65,11 @@ function actionsLines(name: string, platform: Platform, run: CommandPart[], env:
   return lines;
 }
 
+/** Width of the indent and key of a line, in characters. */
+function hang(line: { indent: string; key: string }): number {
+  return line.indent.length + line.key.length + 2;
+}
+
 /** Whether the scripts accept path as an absolute directory on platform. */
 function isAbsolutePath(path: string, platform: Platform): boolean {
   if (/[\r\n]/.test(path)) return false;
@@ -181,7 +186,7 @@ export default function InstallConfigurator({ repository }: Props) {
   const url = scriptUrl(options);
 
   return (
-    <div className="relative border border-border bg-bg">
+    <div className="@container relative border border-border bg-bg">
       <Corners />
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
         <Segmented
@@ -203,11 +208,12 @@ export default function InstallConfigurator({ repository }: Props) {
       </div>
 
       <div className="flex items-start gap-3 px-4 py-5 sm:px-5 sm:py-7">
-        <pre className="min-w-0 flex-1 pt-1 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] sm:text-[15px]" aria-live="polite">
+        <pre className="min-w-0 flex-1 pt-1 font-mono text-[13px] leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere] @2xl:text-[15px]" aria-live="polite">
           {actions ? (
             <code>
               {lines.map((line) => (
-                <span key={line.key} className="block">
+                // A wrapped value lines up under its first line, not under the key.
+                <span key={line.key} className="block" style={{ paddingLeft: `${hang(line)}ch`, textIndent: `-${hang(line)}ch` }}>
                   <span className="text-subtle">{line.indent}</span>
                   <span className="text-muted">{line.key}:</span>
                   {line.parts.length > 0 && " "}
@@ -392,41 +398,40 @@ export default function InstallConfigurator({ repository }: Props) {
           </Field>
         )}
 
-        {(installing || allSettings) && (
+        {installing && (
           <Field label="Output">
-            {installing && (
-              <div className="pt-1">
-                <Checkbox checked={verbose} onChange={track("verbose", setVerbose)} hint="For bug reports and for reading what the script does.">
-                  Print every decision
-                </Checkbox>
-              </div>
-            )}
-            {allSettings && (
-              <div className={installing ? "mt-4" : ""}>
-                <Segmented
-                  label="Colors"
-                  value={colors}
-                  size="sm"
-                  options={[
-                    { value: "auto", label: "Auto" },
-                    { value: "always", label: "Always" },
-                    { value: "never", label: "Never" },
-                  ]}
-                  onChange={(value) => {
-                    setColors(value);
-                    serial.current += 1;
-                    setChanged({ source: value === "never" ? "NO_COLOR" : "FORCE_COLOR", serial: serial.current });
-                  }}
-                />
-                <p className="mt-1.5 text-[13px] text-muted">
-                  {colors === "auto"
-                    ? "Plain text when the output goes to a file or a log."
-                    : colors === "always"
-                      ? "Keeps the colors in logs that show them, such as GitHub Actions."
-                      : "Plain text everywhere."}
-                </p>
-              </div>
-            )}
+            <div className="pt-1">
+              <Checkbox checked={verbose} onChange={track("verbose", setVerbose)} hint="For bug reports and for reading what the script does.">
+                Print every decision
+              </Checkbox>
+            </div>
+          </Field>
+        )}
+
+        {allSettings && (
+          <Field label="Colors">
+            <Segmented
+              label="Colors"
+              value={colors}
+              size="sm"
+              options={[
+                { value: "auto", label: "Auto" },
+                { value: "always", label: "Always" },
+                { value: "never", label: "Never" },
+              ]}
+              onChange={(value) => {
+                setColors(value);
+                serial.current += 1;
+                setChanged({ source: value === "never" ? "NO_COLOR" : "FORCE_COLOR", serial: serial.current });
+              }}
+            />
+            <p className="mt-1.5 text-[13px] text-muted">
+              {colors === "auto"
+                ? "Colors in a terminal, plain text in files and logs."
+                : colors === "always"
+                  ? "Keeps the colors in logs that show them, such as GitHub Actions."
+                  : "Plain text everywhere."}
+            </p>
           </Field>
         )}
 
@@ -452,12 +457,12 @@ export default function InstallConfigurator({ repository }: Props) {
         {(parsed || !allSettings) && (
           <span className="flex gap-5">
             {parsed && (
-              <a href={url} target="_blank" rel="noopener" className="hover:text-fg">
+              <a href={url} target="_blank" rel="noopener" className="no-underline hover:text-fg">
                 Read the script
               </a>
             )}
             {!allSettings && (
-              <a href="/docs/configuration" className="hover:text-fg">
+              <a href="/docs/configuration" className="no-underline hover:text-fg">
                 All settings
               </a>
             )}
