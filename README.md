@@ -11,11 +11,14 @@
 
 <br>
 
-installer.dev serves an install script for every public GitHub repository that publishes release files. The script picks the file for the machine, checks its SHA-256 and puts the commands on PATH, without admin rights. Maintainers set up nothing.
+installer.dev gives every GitHub release a one-line install for macOS, Linux and Windows. It reads the release you already publish, so you write no install script and add no config file. Your users paste one line, and the script picks the file for their machine, checks its SHA-256 and puts the commands on PATH, without admin rights.
 
-## Install a project
+## Add it to your README
 
-Replace `YOUR/REPO` with any repository, for example `installer/demo`.
+Replace `YOUR/REPO` with your repository and paste the section into your README:
+
+````markdown
+## Install
 
 **macOS & Linux**
 
@@ -28,22 +31,28 @@ curl -fsSL https://installer.dev/YOUR/REPO/install.sh | sh
 ```powershell
 irm https://installer.dev/YOUR/REPO/install.ps1 | iex
 ```
+````
 
-Every URL also works on the short domain `instl.sh`. Open the URL in a browser to read the script first. [Getting started](https://installer.dev/docs) covers pinned versions, verbose output and uninstalling.
+A release with one archive or binary per platform is enough, and GoReleaser and cargo-dist layouts work as they are. Your repository's page, `https://installer.dev/YOUR/REPO`, has this section with your name filled in, an install count and a badge. [Make your releases installable](https://installer.dev/docs/maintainers) lists the file names the script recognizes.
 
-## What the script does
+## Why maintainers use it
 
-- Asks GitHub for the release from your machine. The installer.dev server never calls GitHub and never sees your token.
-- Picks the file that fits the OS, the CPU and the C library, with Rosetta 2 and x64 emulation as fallbacks.
-- Verifies the download against GitHub's SHA-256 digest or the release's checksum file.
-- Installs into `~/.local` or `%LOCALAPPDATA%`, and asks before it edits a shell file or the user PATH.
-- Upgrades in place on the next run, and `update.installer.dev` upgrades every install at once. The same command on `un.installer.dev` removes it again.
+- **No install script to maintain.** musl, Rosetta 2, ARM, busybox `ash` and Windows PowerShell 5.1 are already handled, and a fix reaches every repository at once.
+- **Anyone can paste one line.** Your users need a terminal, not a package manager, which counts for projects that reach people without Homebrew.
+- **Before and beside package managers.** The commands work from your first release, before Homebrew, winget or apt pick the project up, and next to them afterwards. In CI they need no package manager setup, and most installs finish in under a second.
+- **Update and uninstall included.** `update.installer.dev` upgrades every install at once, and the same command on `un.installer.dev` removes it.
+- **No lock-in.** Installed programs never call installer.dev, and [Self-hosting](https://installer.dev/docs/self-hosting) shows how to serve the script next to your releases.
+- **Release notes.** [Release tools](https://installer.dev/docs/release-tools) adds the commands to every release from GoReleaser, Release Drafter, semantic-release, action-gh-release or cargo-dist.
 
-[How it works](https://installer.dev/docs/how-it-works) walks through every step.
+## What your users get
 
-## For maintainers
+- The script asks GitHub for the release from the user's machine. The installer.dev server never calls GitHub and never sees a token.
+- It picks the file that fits the OS, the CPU and the C library, with Rosetta 2 and x64 emulation as fallbacks.
+- It verifies the download against GitHub's SHA-256 digest or the release's checksum file.
+- It installs into `~/.local` or `%LOCALAPPDATA%`, and asks before it edits a shell file or the user PATH.
+- It upgrades in place on the next run.
 
-A release with one file per platform is enough, and GoReleaser and cargo-dist layouts work as they are. Your repository's page, `https://installer.dev/YOUR/REPO`, has a README section and a badge to copy. [Make your releases installable](https://installer.dev/docs/maintainers) lists the file names the script recognizes.
+Every URL also works on the short domain `instl.sh`. Open the URL in a browser to read the script first. [How it works](https://installer.dev/docs/how-it-works) walks through every step.
 
 ## Development
 
