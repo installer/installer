@@ -1,0 +1,68 @@
+---
+title: Options
+description: The script URLs, query parameters and environment variables of the install scripts, as JSON.
+order: 18
+section: API
+---
+
+import ApiPlayground from "../../../components/ApiPlayground";
+
+Use this endpoint to build install commands for any repository in a tool, or to offer the script settings in your own interface. It returns the same options as [Configuration](/docs/configuration), in a form a program can read.
+
+<ApiPlayground client:visible path="/api/options" />
+
+## Response
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `domains` | array | The domains that serve the scripts, `installer.dev` first. |
+| `platforms` | array | `linux`, `macos` and `windows`. |
+| `scripts` | object | URL templates of the scripts, with `{owner}`, `{repo}` and `{platform}` to fill in. |
+| `parameters` | array | The query parameters of the repository script URLs. |
+| `environment` | array | The environment variables the scripts read at run time. |
+
+`scripts` has one URL template for each script:
+
+| Field | Script |
+| --- | --- |
+| `install` | Installs the latest release of a repository. |
+| `installVerbose` | The same, and prints every decision. |
+| `uninstall` | Removes the install of a repository. |
+| `update` | Updates every install on the machine. |
+| `remove` | Removes every install on the machine. |
+
+Each entry of `environment` has these fields:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | The variable, such as `INSTL_VERSION`. |
+| `default` | string or null | The value the scripts use when the variable is unset. `null` when there is none, or when it depends on the machine. |
+| `values` | array or null | The values the scripts accept. `null` for free text, such as a path or a token. |
+| `platforms` | array | The platforms whose script reads the variable. |
+| `description` | string | What the variable does. |
+
+```json
+{
+  "domains": ["installer.dev", "instl.sh"],
+  "platforms": ["linux", "macos", "windows"],
+  "scripts": {
+    "install": "https://installer.dev/{owner}/{repo}/{platform}",
+    "installVerbose": "https://installer.dev/{owner}/{repo}/{platform}/verbose",
+    "uninstall": "https://un.installer.dev/{owner}/{repo}/{platform}",
+    "update": "https://update.installer.dev/{platform}",
+    "remove": "https://un.installer.dev/{platform}"
+  },
+  "parameters": [{ "name": "version", "default": null, "description": "…" }],
+  "environment": [
+    {
+      "name": "INSTL_MODIFY_PATH",
+      "default": null,
+      "values": ["all", "current", "no"],
+      "platforms": ["linux", "macos", "windows"],
+      "description": "…"
+    }
+  ]
+}
+```
+
+On Linux and macOS, a variable goes in front of `sh`, not in front of `curl`. [Set a variable for one run](/docs/configuration#set-a-variable-for-one-run) shows both shells.

@@ -17,6 +17,7 @@ The API is public and read only. It needs no key and no account.
 | [`GET /api/stats`](/docs/api/stats#all-installs) | Install counts across every repository |
 | [`GET /api/trending`](/docs/api/stats#trending) | Repositories whose installs grew the most in the last 7 days |
 | [`GET /api/commands/{owner}/{repo}`](/docs/api/commands) | Install and uninstall commands of one repository, for every platform |
+| [`GET /api/options`](/docs/api/options) | Script URLs, query parameters and environment variables of the install scripts |
 
 Each endpoint page has a playground that sends a real request from your browser.
 
@@ -38,7 +39,7 @@ irm https://installer.dev/api/stats/installer/demo
 
 Every response is JSON with `Content-Type: application/json`. Every endpoint allows cross-origin requests, so a web page can call it from the browser.
 
-Stats are cached for up to a minute. Commands only change with installer itself, so they are cached for a day.
+Stats are cached for up to a minute. Commands and options only change with installer itself, so they are cached for a day.
 
 ## Errors
 
