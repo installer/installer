@@ -22,6 +22,10 @@ describe("openApiSpec", () => {
     expect(Object.keys(openApiSpec.paths).sort()).toEqual(routePaths());
   });
 
+  it("documents the 429 of the firewall rate limit on every operation", () => {
+    for (const path of Object.values(openApiSpec.paths)) expect(path.get.responses).toHaveProperty("429");
+  });
+
   it("requires exactly the fields of the commands and options responses", () => {
     expect(Object.keys(repoCommands("installer", "demo")).sort()).toEqual([...schemas.RepositoryCommands.required].sort());
     expect(Object.keys(scriptOptions("https://installer.dev")).sort()).toEqual([...schemas.ScriptOptions.required].sort());

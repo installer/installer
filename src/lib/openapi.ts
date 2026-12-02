@@ -89,7 +89,7 @@ export const openApiSpec = {
         operationId: "getTrending",
         tags: ["stats"],
         summary: `Repositories whose installs grew the most in the last ${trendingDays} days`,
-        responses: { "200": { description: "The trending repositories.", content: jsonContent(ref("Trending")) }, ...unavailable },
+        responses: { "200": { description: "The trending repositories.", content: jsonContent(ref("Trending")) }, ...rateLimited, ...unavailable },
       },
     },
     "/api/commands/{owner}/{repo}": {
@@ -115,7 +115,7 @@ export const openApiSpec = {
         operationId: "getOptions",
         tags: ["commands"],
         summary: "Script URLs, query parameters and environment variables of the install scripts",
-        responses: { "200": { description: "The options.", content: jsonContent(ref("ScriptOptions")) } },
+        responses: { "200": { description: "The options.", content: jsonContent(ref("ScriptOptions")) }, ...rateLimited },
       },
     },
   },
