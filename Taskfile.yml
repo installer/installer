@@ -9,6 +9,16 @@ tasks:
     desc: Run the test suite (set PWSH to a pwsh binary to include the PowerShell tests)
     cmd: pnpm test
 
+  test:e2e:
+    desc: Install, update, uninstall and remove installer/demo on a clean machine (Docker on Linux) with the scripts of the working tree
+    cmd: pnpm test:e2e
+
+  test:e2e:prod:
+    desc: Run the test:e2e cycle against the scripts that installer.dev serves
+    cmd: pnpm test:e2e
+    env:
+      E2E_TARGET: production
+
   test:update:
     desc: Refresh the script snapshots after an intended template change
     cmd: pnpm vitest run --update

@@ -57,8 +57,9 @@ The site is an Astro app on Vercel. The scripts are generated in `src/lib/instl/
 
 ```sh
 pnpm install
-task dev     # http://localhost:4321
-task check   # typecheck, tests, build
+task dev       # http://localhost:4321
+task check     # typecheck, tests, build
+task test:e2e  # install cycle on a clean container, needs Docker
 ```
 
 The tests run every script through `shellcheck`, `dash`, `bash` and `zsh` when they are installed, and the Windows tests need `pwsh` on PATH or in `PWSH`.

@@ -1,6 +1,6 @@
-import { errorScript, generateScript } from "./generate";
+import { errorScript, generateMachineScript, generateScript } from "./generate";
 import { siteOrigin, subdomainOfHost, subdomains } from "./hosts";
-import { parseScriptRequest, type Action, type ScriptRequest } from "./request";
+import { parseMachineScriptRequest, parseScriptRequest, type Action, type ScriptRequest } from "./request";
 
 export const scriptHeaders = {
   "Content-Type": "text/plain; charset=utf-8",
@@ -50,4 +50,20 @@ export function repoScriptResponse(url: URL, params: RepoScriptParams, route: Sc
   }
   const response = new Response(generateScript(parsed.value), { status: 200, headers: scriptHeaders });
   return action === "install" ? { response, install: parsed.value } : { response };
+}
+
+/**
+ * Builds the response of a machine-wide script route, such as the update
+ * script on update.installer.dev/linux. Returns undefined on a host without
+ * machine-wide scripts.
+ */
+export function machineScriptResponse(url: URL, platform: string | undefined): Response | undefined {
+  const subdomain = subdomainOfHost(url.hostname);
+  const action = subdomain && subdomains[subdomain].machine;
+  if (!action) return undefined;
+  const parsed = parseMachineScriptRequest({ action, platform: platform?.toLowerCase(), origin: siteOrigin(url) });
+  if (!parsed.ok) {
+    return new Response(errorScript(parsed.error), { status: 404, headers: scriptHeaders });
+  }
+  return new Response(generateMachineScript(parsed.value), { status: 200, headers: scriptHeaders });
 }

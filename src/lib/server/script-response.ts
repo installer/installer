@@ -1,8 +1,7 @@
 import { waitUntil } from "@vercel/functions";
 import type { APIContext } from "astro";
 import { DATABASE_URL } from "astro:env/server";
-import { errorScript, generateMachineScript, parseMachineScriptRequest, siteOrigin, type MachineAction } from "../instl";
-import { repoScriptResponse, scriptHeaders, type ScriptRoute } from "../instl/response";
+import { repoScriptResponse, type ScriptRoute } from "../instl/response";
 import { shouldCount } from "../stats";
 import { recordInstall } from "../stats/record";
 
@@ -20,13 +19,4 @@ export function scriptResponse(context: APIContext, route: ScriptRoute): Respons
     waitUntil(recordInstall(DATABASE_URL, result.install));
   }
   return result.response;
-}
-
-/** Serves a machine-wide script, such as the update script on update.installer.dev. */
-export function machineScriptResponse(context: APIContext, action: MachineAction): Response {
-  const parsed = parseMachineScriptRequest({ action, platform: context.params.platform?.toLowerCase(), origin: siteOrigin(context.url) });
-  if (!parsed.ok) {
-    return new Response(errorScript(parsed.error), { status: 404, headers: scriptHeaders });
-  }
-  return new Response(generateMachineScript(parsed.value), { status: 200, headers: scriptHeaders });
 }

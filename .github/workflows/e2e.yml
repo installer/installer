@@ -1,0 +1,39 @@
+name: E2E
+
+# The install cycle through the one-liners on each platform: install, update,
+# uninstall, remove. Linux runs it in a clean Alpine container, macOS and
+# Windows on the runner itself.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cycle:
+    name: Install cycle (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e
+        env:
+          # The scripts call the GitHub API, which allows 60 anonymous requests an hour per IP.
+          GITHUB_TOKEN: ${{ github.token }}
