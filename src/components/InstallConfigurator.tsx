@@ -274,7 +274,7 @@ export default function InstallConfigurator({ owner, repo }: Props) {
               : "Run it in a terminal. No sudo needed."}
         </span>
         <span className="flex gap-5">
-          <a href={url} className="hover:text-fg">
+          <a href={url} target="_blank" rel="noopener" className="hover:text-fg">
             Read the script
           </a>
           <a href="/docs/configuration" className="hover:text-fg">

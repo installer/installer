@@ -166,7 +166,7 @@ export default function CommandBuilder() {
           </div>
           <p className="mt-2.5 text-[13px] text-muted">
             {platform === "windows" ? "Run it in PowerShell." : "Run it in a terminal."}{" "}
-            <a href={current.url} className="underline decoration-border underline-offset-4 hover:text-fg hover:decoration-fg">
+            <a href={current.url} target="_blank" rel="noopener" className="underline decoration-border underline-offset-4 hover:text-fg hover:decoration-fg">
               Read the script first
             </a>
             .
