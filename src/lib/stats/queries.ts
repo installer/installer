@@ -18,9 +18,22 @@ export interface RepoTotal {
   count: number;
 }
 
+/** Installs of one period, in total and per platform. */
+export interface PeriodCounts {
+  installs: number;
+  platforms: PlatformCounts;
+}
+
+/** Installs of the last 7 and the last 30 days, both including today. */
+export interface RecentCounts {
+  week: PeriodCounts;
+  month: PeriodCounts;
+}
+
 export interface SiteStats {
   total: number;
   platforms: PlatformCounts;
+  recent: RecentCounts;
   repositories: number;
   top: RepoTotal[];
   daily: DailyCount[];
@@ -30,6 +43,7 @@ export interface RepoStats {
   repo: string;
   total: number;
   platforms: PlatformCounts;
+  recent: RecentCounts;
   daily: DailyCount[];
 }
 
@@ -74,6 +88,20 @@ export function fillDays(rows: { day: string; platform: string; count: string | 
   });
 }
 
+/** Sums the last `days` entries of a daily series. */
+function sumDays(daily: DailyCount[], days: number): PeriodCounts {
+  const counts = emptyPlatforms();
+  for (const day of daily.slice(-days)) {
+    for (const platform of platforms) counts[platform] += day.platforms[platform];
+  }
+  return { installs: Object.values(counts).reduce((a, b) => a + b, 0), platforms: counts };
+}
+
+/** The week and month counts of a daily series that ends today, as fillDays returns it. */
+export function recentCounts(daily: DailyCount[]): RecentCounts {
+  return { week: sumDays(daily, 7), month: sumDays(daily, 30) };
+}
+
 export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = new Date() } = {}): Promise<SiteStats> {
   const since = windowStart(historyDays, today);
   const repoTotal = sum(installs.count).mapWith(Number);
@@ -94,12 +122,14 @@ export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = n
       .groupBy(installs.day, installs.platform),
   ]);
   const platformCounts = toPlatformCounts(platformRows);
+  const daily = fillDays(dailyRows, historyDays, today);
   return {
     total: Object.values(platformCounts).reduce((a, b) => a + b, 0),
     platforms: platformCounts,
+    recent: recentCounts(daily),
     repositories: repoCount[0]?.value ?? 0,
     top: topRows.map((row) => ({ repo: row.repo, count: row.count })),
-    daily: fillDays(dailyRows, historyDays, today),
+    daily,
   };
 }
 
@@ -124,11 +154,13 @@ export async function getRepoStats(db: StatsDatabase, owner: string, repo: strin
       .groupBy(installs.day, installs.platform),
   ]);
   const platformCounts = toPlatformCounts(platformRows);
+  const daily = fillDays(dailyRows, historyDays, today);
   return {
     repo: slug,
     total: Object.values(platformCounts).reduce((a, b) => a + b, 0),
     platforms: platformCounts,
-    daily: fillDays(dailyRows, historyDays, today),
+    recent: recentCounts(daily),
+    daily,
   };
 }
 

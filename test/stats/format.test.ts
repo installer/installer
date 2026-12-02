@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCount, fillDays, fullCount, windowStart } from "../../src/lib/stats";
+import { compactCount, fillDays, fullCount, recentCounts, windowStart } from "../../src/lib/stats";
 
 describe("compactCount", () => {
   it.each([
@@ -37,5 +37,18 @@ describe("daily windows", () => {
       { day: "2026-03-01", count: 5, platforms: { linux: 4, macos: 0, windows: 1 } },
       { day: "2026-03-02", count: 0, platforms: { linux: 0, macos: 0, windows: 0 } },
     ]);
+  });
+
+  it("sums the last 7 and 30 days of a series into the recent counts", () => {
+    const rows = [
+      { day: "2026-03-02", platform: "linux", count: 2 },
+      { day: "2026-02-24", platform: "macos", count: 3 },
+      { day: "2026-02-23", platform: "windows", count: 5 },
+      { day: "2026-01-31", platform: "linux", count: 7 },
+    ];
+    expect(recentCounts(fillDays(rows, 90, today))).toEqual({
+      week: { installs: 5, platforms: { linux: 2, macos: 3, windows: 0 } },
+      month: { installs: 10, platforms: { linux: 2, macos: 3, windows: 5 } },
+    });
   });
 });

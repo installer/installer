@@ -64,7 +64,7 @@ const shares = stats
       opacity: platformShade[platform],
     }))
   : [];
-const last30 = stats ? stats.daily.slice(-30).reduce((sum, d) => sum + d.count, 0) : 0;
+const last30 = stats?.recent.month.installs ?? 0;
 ---
 
 <Base title={slug} description={`Install ${slug} on Linux, macOS and Windows with one command.`} noindex={!indexable}>

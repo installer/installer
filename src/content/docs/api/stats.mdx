@@ -20,6 +20,7 @@ Returns the install counts of one repository.
 | `repository` | string | `{owner}/{repo}`, in lowercase. |
 | `total` | number | Installs since the first one. |
 | `platforms` | object | `total` split into `linux`, `macos` and `windows`. |
+| `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), both including today. Each is an object with `installs` and `platforms`. |
 | `daily` | array | One `{ date, installs }` entry for each of the last 90 days, oldest first. Days without installs count `0`. |
 
 ```json
@@ -27,6 +28,10 @@ Returns the install counts of one repository.
   "repository": "installer/demo",
   "total": 1520,
   "platforms": { "linux": 980, "macos": 410, "windows": 130 },
+  "recent": {
+    "week": { "installs": 61, "platforms": { "linux": 40, "macos": 15, "windows": 6 } },
+    "month": { "installs": 244, "platforms": { "linux": 160, "macos": 62, "windows": 22 } }
+  },
   "daily": [{ "date": "2026-12-01", "installs": 14 }]
 }
 ```
@@ -41,6 +46,7 @@ Returns the install counts across every repository.
 | --- | --- | --- |
 | `total` | number | Installs through installer.dev and instl.sh. |
 | `platforms` | object | `total` split into `linux`, `macos` and `windows`. |
+| `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), both including today. Each is an object with `installs` and `platforms`. |
 | `repositories` | number | Repositories with at least one install. |
 | `top` | array | Up to 50 `{ repository, installs }` entries with at least 10 installs, most installed first. |
 | `daily` | array | One `{ date, installs }` entry for each of the last 90 days, oldest first. |
@@ -49,6 +55,10 @@ Returns the install counts across every repository.
 {
   "total": 482113,
   "platforms": { "linux": 301245, "macos": 120112, "windows": 60756 },
+  "recent": {
+    "week": { "installs": 6120, "platforms": { "linux": 3900, "macos": 1480, "windows": 740 } },
+    "month": { "installs": 25840, "platforms": { "linux": 16310, "macos": 6290, "windows": 3240 } }
+  },
   "repositories": 1830,
   "top": [{ "repository": "installer/demo", "installs": 1520 }],
   "daily": [{ "date": "2026-12-01", "installs": 912 }]

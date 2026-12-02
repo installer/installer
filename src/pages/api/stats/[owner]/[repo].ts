@@ -16,6 +16,7 @@ export const GET: APIRoute = async ({ params }) => {
       repository: stats.repo,
       total: stats.total,
       platforms: stats.platforms,
+      recent: stats.recent,
       daily: stats.daily.map(({ day, count }) => ({ date: day, installs: count })),
     });
   } catch (error) {
