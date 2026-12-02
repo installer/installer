@@ -114,6 +114,10 @@
   .docs-prose > * + * {
     margin-top: 1.25rem;
   }
+  /* Islands render as display: contents, so their spacing goes on what they render. */
+  .docs-prose > * + astro-island > * {
+    margin-top: 1.5rem;
+  }
 
   .docs-prose h2 {
     margin-top: 3.5rem;
@@ -379,6 +383,39 @@
   .swatch-custom:focus-within {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+
+  /*
+   * A parameter inside an API request line: the text stays part of the URL,
+   * in the accent the commands give a repository, over a dashed underline
+   * that says it can be typed over.
+   */
+  .path-field {
+    box-sizing: content-box;
+    margin: 0 1px;
+    padding: 0 3px;
+    border-radius: 3px;
+    border-bottom: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    outline: none;
+    vertical-align: baseline;
+  }
+  .path-field::placeholder {
+    color: var(--subtle);
+    font-weight: 400;
+  }
+  .path-field:focus-visible {
+    border-bottom-style: solid;
+    border-bottom-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+
+  /* Numbers and literals in an API response. The terminal has no blue of its own. */
+  .json-literal {
+    color: #79c0ff;
   }
 
   /* README backgrounds of GitHub's light and dark themes, for the badge preview. */

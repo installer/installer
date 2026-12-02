@@ -12,6 +12,12 @@ interface Props {
 const { title, description, noindex = false, lang = "en" } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle = title === "installer" ? "installer: install any GitHub release with one command" : `${title} · installer`;
+
+// The dev server swaps the dark background of public/favicon.svg for red, so its tab stands out from installer.dev.
+const devFavicon = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><rect width="1024" height="1024" rx="224" fill="#dc2626"/><rect x="464" y="208" width="96" height="300" fill="#ededed"/><path d="M296 468H728L512 684Z" fill="#ededed"/><rect x="296" y="744" width="432" height="88" fill="#3fb950"/></svg>',
+)}`;
+const favicon = import.meta.env.DEV ? devFavicon : "/favicon.svg";
 ---
 
 <!doctype html>
@@ -22,7 +28,7 @@ const fullTitle = title === "installer" ? "installer: install any GitHub release
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={favicon} type="image/svg+xml" />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
     <meta property="og:title" content={fullTitle} />

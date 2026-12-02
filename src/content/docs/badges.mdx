@@ -1,0 +1,47 @@
+---
+title: Badge generator
+description: Show the install count of your project in its README.
+order: 11
+section: For maintainers
+---
+
+import BadgeBuilder from "../../components/BadgeBuilder";
+
+Enter a repository, pick a style and copy the code into your README. The same generator sits on each repository page.
+
+<BadgeBuilder client:visible />
+
+## Badge URL
+
+The badge is an SVG image that installer.dev renders on every request. The count updates in real time, and the image is cached for up to a minute.
+
+| URL | Shows |
+| --- | --- |
+| `https://installer.dev/{owner}/{repo}/badge.svg` | Installs of one repository |
+| `https://installer.dev/badge.svg` | Installs through installer.dev and instl.sh |
+
+An install is one script request from a terminal. Browsers and crawlers are not counted. When the count is not available, the badge shows `n/a` instead of breaking.
+
+## Options
+
+The generator sets these query parameters. You can also add them to the URL by hand.
+
+| Parameter | Default | Effect |
+| --- | --- | --- |
+| `label` | `installs` | Text of the left half, up to 40 characters. Empty shows the count alone. |
+| `style` | `flat` | `flat`, `flat-square` or `for-the-badge`. |
+| `platform` | all | `linux`, `macos` or `windows` counts one platform. |
+| `period` | all time | `month` counts the last 30 days, `week` the last 7. The value reads `1.2k/month`. |
+| `color` | `green` | Color of the count. |
+| `labelColor` | `slate` | Color of the label. |
+| `logo` | `true` | `false` hides the installer mark. |
+
+Colors take a name or hex digits without `#`, such as `0969da`. The names are `green`, `blue`, `violet`, `orange`, `red`, `gray`, `slate`, `black` and `white`. Text turns dark on light colors.
+
+An invalid value falls back to its default, so a typo never breaks the image in a README.
+
+```md
+[![installs](https://installer.dev/{owner}/{repo}/badge.svg?style=flat-square&period=month)](https://installer.dev/{owner}/{repo})
+```
+
+To read the counts as data, use the [Stats API](/docs/api/stats).

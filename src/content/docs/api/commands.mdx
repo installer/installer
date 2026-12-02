@@ -1,0 +1,62 @@
+---
+title: Commands
+description: The install and uninstall commands of a repository for Linux, macOS and Windows, as JSON.
+order: 17
+section: API
+---
+
+import ApiPlayground from "../../../components/ApiPlayground";
+
+Use this endpoint to show install instructions for a project on your own site or in a tool, without building the URLs yourself.
+
+<ApiPlayground client:visible path="/api/commands/{owner}/{repo}" defaults={{ owner: "installer", repo: "demo" }} query={[{ name: "version", placeholder: "latest" }]} />
+
+## Query parameters
+
+| Parameter | Default | Effect |
+| --- | --- | --- |
+| `version` | latest release | Pins the install commands to a release tag, such as `v1.2.0`. An invalid tag returns `400`. |
+
+## Response
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `repository` | string | `{owner}/{repo}`, as requested. |
+| `version` | string or null | The pinned release tag, or `null` for the latest release. |
+| `install` | object | The install command for `linux`, `macos` and `windows`. |
+| `uninstall` | object | The uninstall command for each platform. It removes any installed version, so it never pins one. |
+
+Each command is an object with two fields:
+
+| Field | Meaning |
+| --- | --- |
+| `command` | The one-liner to run: `curl … \| sh` on Linux and macOS, `irm … \| iex` on Windows. |
+| `url` | The script URL the command fetches. |
+
+```json
+{
+  "repository": "installer/demo",
+  "version": null,
+  "install": {
+    "linux": {
+      "command": "curl -fsSL https://installer.dev/installer/demo/linux | sh",
+      "url": "https://installer.dev/installer/demo/linux"
+    },
+    "macos": { "command": "…", "url": "…" },
+    "windows": {
+      "command": "irm https://installer.dev/installer/demo/windows | iex",
+      "url": "https://installer.dev/installer/demo/windows"
+    }
+  },
+  "uninstall": {
+    "linux": {
+      "command": "curl -fsSL https://un.installer.dev/installer/demo/linux | sh",
+      "url": "https://un.installer.dev/installer/demo/linux"
+    },
+    "macos": { "command": "…", "url": "…" },
+    "windows": { "command": "…", "url": "…" }
+  }
+}
+```
+
+To update a project, run its install command again. [Update](/docs/update) covers the command that updates every project at once.

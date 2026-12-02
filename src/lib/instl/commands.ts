@@ -75,13 +75,49 @@ export function commandParts({ owner, repo, platform, action = "install", verbos
   if (version) url.push({ text: `?version=${encodeURIComponent(version)}`, kind: "option", source: "version" });
 
   if (platform === "windows") {
-    const assignments = env.map(([name, value]): CommandPart => ({ text: `$env:${name} = '${value}'; `, kind: "option", source: name }));
+    const assignments = env.map(([name, value]): CommandPart => ({ text: `$env:${name} = '${value.replaceAll("'", "''")}'; `, kind: "option", source: name }));
     return [...assignments, { text: "irm ", kind: "shell" }, ...url, { text: " | iex", kind: "shell" }];
   }
-  const assignments = env.map(([name, value]): CommandPart => ({ text: `${name}=${value} `, kind: "option", source: name }));
+  const assignments = env.map(([name, value]): CommandPart => ({ text: `${name}=${shellQuote(value)} `, kind: "option", source: name }));
   return [{ text: "curl -fsSL ", kind: "shell" }, ...url, { text: " | ", kind: "shell" }, ...assignments, { text: "sh", kind: "shell" }];
+}
+
+/** A value as one sh word, quoted only when it needs it, such as a path with a space. */
+function shellQuote(value: string): string {
+  return /^[A-Za-z0-9._/:+@%=-]+$/.test(value) ? value : `'${value.replaceAll("'", "'\\''")}'`;
 }
 
 export function joinParts(parts: CommandPart[]): string {
   return parts.map((part) => part.text).join("");
+}
+
+/** The command to run a script and the URL it fetches. */
+export interface ScriptCommand {
+  command: string;
+  url: string;
+}
+
+/** The body of GET /api/commands/{owner}/{repo}: every script command of a repository, by action and platform. */
+export interface RepoCommands {
+  repository: string;
+  /** The pinned release tag, or null for the latest release. */
+  version: string | null;
+  install: Record<Platform, ScriptCommand>;
+  uninstall: Record<Platform, ScriptCommand>;
+}
+
+/**
+ * The install and uninstall commands of a repository for every platform.
+ * Only the install commands pin a version: uninstalling removes whatever
+ * version is installed.
+ */
+export function repoCommands(owner: string, repo: string, { origin = primaryOrigin, version }: { origin?: string; version?: string } = {}): RepoCommands {
+  const byPlatform = (commands: PlatformCommand[]) =>
+    Object.fromEntries(commands.map(({ platform, command, url }) => [platform, { command, url }])) as Record<Platform, ScriptCommand>;
+  return {
+    repository: `${owner}/${repo}`,
+    version: version ?? null,
+    install: byPlatform(commandsFor(owner, repo, { origin, version })),
+    uninstall: byPlatform(commandsFor(owner, repo, { origin, action: "uninstall" })),
+  };
 }

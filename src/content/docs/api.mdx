@@ -1,90 +1,59 @@
 ---
-title: Stats API and badges
-description: Install counts as JSON and as README badges.
-order: 11
-section: For maintainers
+title: API
+sidebarTitle: Overview
+description: Read install counts and install commands as JSON.
+order: 15
+section: API
 ---
 
-import BadgeBuilder from "../../components/BadgeBuilder";
+The API is public and read only. It needs no key and no account.
 
-Counts update in real time and responses are cached for up to a minute. Every endpoint allows cross-origin requests.
+## Endpoints
 
-An install is one script request from a terminal. Browsers and crawlers are not counted.
+| Endpoint | Returns |
+| --- | --- |
+| [`GET /api/stats/{owner}/{repo}`](/docs/api/stats#repository-stats) | Install counts of one repository |
+| [`GET /api/stats`](/docs/api/stats#all-installs) | Install counts across every repository |
+| [`GET /api/commands/{owner}/{repo}`](/docs/api/commands) | Install and uninstall commands of one repository, for every platform |
+
+Each endpoint page has a playground that sends a real request from your browser.
+
+## Requests
+
+The base URL is `https://installer.dev`. `https://instl.sh` serves the same API.
+
+`{owner}` and `{repo}` are the two parts of a GitHub repository name, as in `github.com/{owner}/{repo}`. For `github.com/installer/demo`, request `/api/stats/installer/demo`.
+
+```sh
+curl https://installer.dev/api/stats/installer/demo
+```
+
+```powershell
+irm https://installer.dev/api/stats/installer/demo
+```
+
+## Responses
+
+Every response is JSON with `Content-Type: application/json`. Every endpoint allows cross-origin requests, so a web page can call it from the browser.
+
+Stats are cached for up to a minute. Commands only change with installer itself, so they are cached for a day.
+
+## Errors
+
+An error response has a status code and a message:
+
+```json
+{ "error": "Not a valid GitHub repository name." }
+```
+
+| Status | When |
+| --- | --- |
+| `400` | A query parameter has a value the endpoint does not accept. |
+| `404` | `{owner}` or `{repo}` is a name GitHub would not accept. |
+| `503` | The stats database is unreachable. Send the request again later. |
+
+The API does not check whether a repository exists on GitHub. A repository nobody installed yet returns zero counts, not `404`.
 
 ## Badges
 
-| URL | Shows |
-| --- | --- |
-| `https://installer.dev/OWNER/REPO/badge.svg` | Installs of one repository |
-| `https://installer.dev/badge.svg` | Installs through installer.dev and instl.sh |
-
-### Badge builder
-
-Enter a repository, pick a style and copy the code. The same builder sits on each repository page.
-
-<BadgeBuilder client:visible />
-
-### Query parameters
-
-| Parameter | Default | Effect |
-| --- | --- | --- |
-| `label` | `installs` | Text of the left half, up to 40 characters. Empty shows the count alone. |
-| `style` | `flat` | `flat`, `flat-square` or `for-the-badge`. |
-| `platform` | all | `linux`, `macos` or `windows` counts one platform. |
-| `period` | all time | `month` counts the last 30 days, `week` the last 7. The value reads `1.2k/month`. |
-| `color` | `green` | Color of the count. |
-| `labelColor` | `slate` | Color of the label. |
-| `logo` | `true` | `false` hides the installer mark. |
-
-Colors take a name or hex digits without `#`, such as `0969da`. The names are `green`, `blue`, `violet`, `orange`, `red`, `gray`, `slate`, `black` and `white`. Text turns dark on light colors.
-
-An invalid value falls back to its default, so a typo never breaks the image in a README.
-
-```md
-[![installs](https://installer.dev/OWNER/REPO/badge.svg?style=flat-square&period=month)](https://installer.dev/OWNER/REPO)
-```
-
-## JSON
-
-### `GET /api/stats/OWNER/REPO`
-
-```json
-{
-  "repository": "installer/demo",
-  "total": 1520,
-  "platforms": { "linux": 980, "macos": 410, "windows": 130 },
-  "daily": [{ "date": "2026-12-01", "installs": 14 }]
-}
-```
-
-`daily` holds the last 90 days, oldest first, including days without installs. The repository name is lowercase.
-
-### `GET /api/stats`
-
-```json
-{
-  "total": 482113,
-  "platforms": { "linux": 301245, "macos": 120112, "windows": 60756 },
-  "repositories": 1830,
-  "top": [{ "repository": "installer/demo", "installs": 1520 }],
-  "daily": [{ "date": "2026-12-01", "installs": 912 }]
-}
-```
-
-`top` lists up to 50 repositories with at least 10 installs.
-
-### Errors
-
-A name GitHub would not accept returns `404`. When the database is unreachable, the JSON endpoints return `503` with `{ "error": "..." }`, and badges show `n/a`.
-
-## Earlier endpoints
-
-These endpoints from the first version of instl.sh keep working:
-
-| URL | Returns |
-| --- | --- |
-| `/api/v1/stats` | Totals keyed by `owner/repo/platform` |
-| `/api/v1/stats/total` | The total as plain text |
-| `/api/v1/stats/OWNER/REPO` | `linux`, `macos`, `windows` and `total` |
-| `/api/v1/badge/shields.io/stats/OWNER/REPO` | A [shields.io endpoint](https://shields.io/badges/endpoint-badge) badge |
-| `/api/v1/badge/shields.io/stats/total` | The same for all installs |
+Badges are images, not JSON. The [badge generator](/docs/badges) builds the badge URL for your README.

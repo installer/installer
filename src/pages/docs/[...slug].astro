@@ -14,7 +14,7 @@ export async function getStaticPaths() {
 const { doc } = Astro.props;
 const { Content, headings } = await render(doc);
 const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
-const sections = ["Using installer", "For maintainers", "Reference"] as const;
+const sections = ["Using installer", "For maintainers", "API", "Reference"] as const;
 const href = (id: string) => (id === "index" ? "/docs" : `/docs/${id}`);
 const position = docs.findIndex((d) => d.id === doc.id);
 const previous = docs[position - 1];
@@ -37,7 +37,7 @@ const editUrl = `https://github.com/installer/installer/edit/main/src/content/do
                   .map((d) => (
                     <li>
                       <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined}>
-                        {d.data.title}
+                        {d.data.sidebarTitle ?? d.data.title}
                       </a>
                     </li>
                   ))}
@@ -64,7 +64,7 @@ const editUrl = `https://github.com/installer/installer/edit/main/src/content/do
                     .map((d) => (
                       <li>
                         <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined}>
-                          {d.data.title}
+                          {d.data.sidebarTitle ?? d.data.title}
                         </a>
                       </li>
                     ))}
