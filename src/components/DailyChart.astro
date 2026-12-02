@@ -102,27 +102,30 @@ function breakdown(d: DailyCount): string {
     aria-hidden="true"
   >
   </div>
-  <table class="sr-only">
-    <caption>{label}</caption>
-    <thead>
-      <tr>
-        <th scope="col">Date</th>
-        <th scope="col">Installs</th>
-        {platforms.map((platform) => <th scope="col">{platformNames[platform]}</th>)}
-      </tr>
-    </thead>
-    <tbody>
-      {
-        daily.map((d) => (
-          <tr>
-            <td>{d.day}</td>
-            <td>{d.count}</td>
-            {platforms.map((platform) => <td>{d.platforms[platform]}</td>)}
-          </tr>
-        ))
-      }
-    </tbody>
-  </table>
+  {/* sr-only sits on a wrapper: a table grows to fit its rows whatever its height, and the hidden rows would stretch the page. */}
+  <div class="sr-only">
+    <table>
+      <caption>{label}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Installs</th>
+          {platforms.map((platform) => <th scope="col">{platformNames[platform]}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          daily.map((d) => (
+            <tr>
+              <td>{d.day}</td>
+              <td>{d.count}</td>
+              {platforms.map((platform) => <td>{d.platforms[platform]}</td>)}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
 </figure>
 
 <style>
