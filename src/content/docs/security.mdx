@@ -28,13 +28,13 @@ curl and PowerShell do not use the preload list. Every command in these docs spe
 A checksum proves that you received the file the maintainers uploaded. It does not prove that the file is harmless. If a maintainer's account is compromised and a malicious release gets published, its checksum matches. Pin a version you have reviewed when that matters:
 
 ```sh
-curl -fsSL "https://installer.dev/OWNER/REPO/linux?version=v1.2.3" | sh
+curl -fsSL "https://installer.dev/YOUR/REPO/linux?version=v1.2.3" | sh
 ```
 
 For audits, save the script, review it, and run the saved copy:
 
 ```sh
-curl -fsSL https://installer.dev/OWNER/REPO/linux -o install.sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux -o install.sh
 less install.sh
 sh install.sh
 ```

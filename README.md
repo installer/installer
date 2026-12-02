@@ -15,24 +15,24 @@ installer.dev serves an install script for every public GitHub repository that p
 
 ## Install a project
 
-Replace `OWNER/REPO` with any repository, for example `installer/demo`.
+Replace `YOUR/REPO` with any repository, for example `installer/demo`.
 
 **Linux**
 
 ```sh
-curl -fsSL https://installer.dev/OWNER/REPO/linux | sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
 ```
 
 **macOS**
 
 ```sh
-curl -fsSL https://installer.dev/OWNER/REPO/macos | sh
+curl -fsSL https://installer.dev/YOUR/REPO/macos | sh
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://installer.dev/OWNER/REPO/windows | iex
+irm https://installer.dev/YOUR/REPO/windows | iex
 ```
 
 Every URL also works on the short domain `instl.sh`. Open the URL in a browser to read the script first. [Getting started](https://installer.dev/docs) covers pinned versions, verbose output and uninstalling.
@@ -49,7 +49,7 @@ Every URL also works on the short domain `instl.sh`. Open the URL in a browser t
 
 ## For maintainers
 
-A release with one file per platform is enough, and GoReleaser and cargo-dist layouts work as they are. Your repository's page, `https://installer.dev/OWNER/REPO`, has a README section and a badge to copy. [Make your releases installable](https://installer.dev/docs/maintainers) lists the file names the script recognizes.
+A release with one file per platform is enough, and GoReleaser and cargo-dist layouts work as they are. Your repository's page, `https://installer.dev/YOUR/REPO`, has a README section and a badge to copy. [Make your releases installable](https://installer.dev/docs/maintainers) lists the file names the script recognizes.
 
 ## Development
 

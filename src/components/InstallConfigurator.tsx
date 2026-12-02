@@ -143,7 +143,7 @@ export default function InstallConfigurator({ repository }: Props) {
 
   const parsed = repository ?? parseRepoInput(repoInput);
   const repoInvalid = repoInput.trim() !== "" && !parsed;
-  const { owner, repo } = parsed ?? { owner: "OWNER", repo: "REPO" };
+  const { owner, repo } = parsed ?? { owner: "YOUR", repo: "REPO" };
 
   const trimmedVersion = version.trim();
   const versionInvalid = trimmedVersion !== "" && trimmedVersion !== "latest" && !isValidVersion(trimmedVersion);
@@ -239,7 +239,7 @@ export default function InstallConfigurator({ repository }: Props) {
               type="text"
               value={repoInput}
               onChange={(event) => track("repo", setRepoInput)(event.target.value)}
-              placeholder="owner/repo"
+              placeholder="your/repo"
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
@@ -248,7 +248,7 @@ export default function InstallConfigurator({ repository }: Props) {
               className={inputClass}
             />
             <p id={`${repoId}-hint`} aria-live="polite" className={`mt-1.5 text-[13px] ${repoInvalid ? "text-red-600" : "text-muted"}`}>
-              {repoInvalid ? "GitHub would not accept that name." : "Paste owner/repo or a GitHub URL."}
+              {repoInvalid ? "GitHub would not accept that name." : "Paste your/repo or a GitHub URL."}
             </p>
           </Field>
         )}

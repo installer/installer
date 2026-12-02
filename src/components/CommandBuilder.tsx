@@ -91,7 +91,7 @@ export default function CommandBuilder() {
             autoComplete="off"
             autoCapitalize="off"
             spellCheck={false}
-            placeholder="owner/repo"
+            placeholder="your/repo"
             value={input}
             onChange={(event) => setInput(normalizeInput(event.target.value))}
             aria-invalid={invalid}
@@ -129,7 +129,7 @@ export default function CommandBuilder() {
               onChange={setPlatform}
             />
             <p id={`${inputId}-hint`} aria-live="polite" className={`text-[13px] ${invalid ? "text-red-600" : "text-muted"}`}>
-              {invalid ? "GitHub would not accept that name." : parsed ? "" : "Paste owner/repo or a GitHub URL."}
+              {invalid ? "GitHub would not accept that name." : parsed ? "" : "Paste your/repo or a GitHub URL."}
             </p>
           </div>
 

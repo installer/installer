@@ -17,12 +17,12 @@ Every URL works on `installer.dev` and on the short domain `instl.sh`. Both serv
 
 | URL | Script |
 | --- | --- |
-| `installer.dev/OWNER/REPO/linux` | Installs the latest release. Same script as `/macos`. |
-| `installer.dev/OWNER/REPO/macos` | Installs the latest release. Same script as `/linux`. |
-| `installer.dev/OWNER/REPO/windows` | Installs the latest release, for PowerShell. |
-| `installer.dev/OWNER/REPO/PLATFORM/verbose` | Installs and prints every decision. |
+| `installer.dev/YOUR/REPO/linux` | Installs the latest release. Same script as `/macos`. |
+| `installer.dev/YOUR/REPO/macos` | Installs the latest release. Same script as `/linux`. |
+| `installer.dev/YOUR/REPO/windows` | Installs the latest release, for PowerShell. |
+| `installer.dev/YOUR/REPO/PLATFORM/verbose` | Installs and prints every decision. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
-| `un.installer.dev/OWNER/REPO/PLATFORM` | Removes the install. `installer.dev/OWNER/REPO/PLATFORM/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
+| `un.installer.dev/YOUR/REPO/PLATFORM` | Removes the install. `installer.dev/YOUR/REPO/PLATFORM/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
 | `un.installer.dev/PLATFORM` | Removes every install and its PATH changes. See [Remove everything](/docs/uninstall#remove-everything). |
 | `update.installer.dev/PLATFORM` | Updates every install to its latest release. See [Update](/docs/update). |
 
@@ -53,13 +53,13 @@ The script reads these variables at run time. Environment variables override the
 In `sh`, put the variable in front of the shell that runs the script, not in front of `curl`:
 
 ```sh
-curl -fsSL https://installer.dev/OWNER/REPO/linux | INSTL_VERSION=v1.2.3 sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux | INSTL_VERSION=v1.2.3 sh
 ```
 
 In PowerShell, set it in the session first:
 
 ```powershell
-$env:INSTL_VERSION = 'v1.2.3'; irm https://installer.dev/OWNER/REPO/windows | iex
+$env:INSTL_VERSION = 'v1.2.3'; irm https://installer.dev/YOUR/REPO/windows | iex
 ```
 
 ## Exit status

@@ -8,7 +8,7 @@ section: Using installer
 Every error names what went wrong and leaves the machine unchanged unless it says otherwise. Run the verbose script to see each decision:
 
 ```sh
-curl -fsSL https://installer.dev/OWNER/REPO/linux/verbose | sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux/verbose | sh
 ```
 
 ## GitHub API rate limit reached
@@ -17,7 +17,7 @@ GitHub allows 60 anonymous API requests per hour per IP address. Offices and CI 
 
 ```sh
 export GITHUB_TOKEN=github_pat_...
-curl -fsSL https://installer.dev/OWNER/REPO/linux | sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
 ```
 
 In PowerShell, set `$env:GITHUB_TOKEN` first.
@@ -43,7 +43,7 @@ If the command still resolves to another program, an older copy comes first on P
 The script refuses to replace a file in `~/.local/bin` that it did not install for this repository. Remove the file, or run the install again with `INSTL_FORCE=1` to replace it:
 
 ```sh
-curl -fsSL https://installer.dev/OWNER/REPO/linux | INSTL_FORCE=1 sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux | INSTL_FORCE=1 sh
 ```
 
 ## Checksum mismatch

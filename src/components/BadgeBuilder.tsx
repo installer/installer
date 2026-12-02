@@ -90,7 +90,7 @@ function useDebounced<T>(value: T, delay: number): T {
   return debounced;
 }
 
-const exampleRepo = { owner: "OWNER", repo: "REPO" };
+const exampleRepo = { owner: "YOUR", repo: "REPO" };
 
 export default function BadgeBuilder({ repository }: Props) {
   const labelId = useId();
@@ -142,14 +142,14 @@ export default function BadgeBuilder({ repository }: Props) {
                 type="text"
                 value={repoInput}
                 onChange={(event) => setRepoInput(event.target.value)}
-                placeholder="owner/repo"
+                placeholder="your/repo"
                 aria-invalid={invalid}
                 autoComplete="off"
                 spellCheck={false}
                 className="h-9 w-full max-w-64 rounded-md border border-border bg-bg px-3 font-mono text-sm outline-none focus-visible:border-fg aria-invalid:border-red-600"
               />
               <p aria-live="polite" className={`mt-1.5 text-[13px] ${invalid ? "text-red-600" : "text-muted"}`}>
-                {invalid ? "GitHub would not accept that name." : "Paste owner/repo or a GitHub URL. The preview shows its real count."}
+                {invalid ? "GitHub would not accept that name." : "Paste your/repo or a GitHub URL. The preview shows its real count."}
               </p>
             </Field>
           )}

@@ -14,7 +14,7 @@ The split is on purpose. A server that resolved releases would call the GitHub A
 The script installs nothing until every check has passed. A failure before step 8 leaves the machine as it was, and the script says so.
 
 1. **Detect the machine.** The OS from `uname`, the CPU from `uname -m`, and on Linux whether the C library is glibc or musl. An x86_64 shell under Rosetta 2 counts as Apple silicon. On Windows the script reads the machine's native architecture, so it also gets this right in an x64 PowerShell on ARM64.
-2. **Look up the release.** The script calls `api.github.com/repos/OWNER/REPO/releases/latest`, or the tag you pinned with `?version=`. Drafts and pre-releases are never picked as the latest release.
+2. **Look up the release.** The script calls `api.github.com/repos/YOUR/REPO/releases/latest`, or the tag you pinned with `?version=`. Drafts and pre-releases are never picked as the latest release.
 3. **Pick a file.** The script scores every release file against the machine. [How a file is picked](#how-a-file-is-picked) covers the rules.
 4. **Download and unpack it** over HTTPS. curl runs with `--proto '=https'`, so a redirect to plain HTTP fails. The files unpack into a staging directory, and on Linux and macOS a tar archive unpacks while it downloads. An archive that wraps everything in one folder gets unwrapped.
 5. **Verify it.** The file's SHA-256 must match the digest GitHub computed when the file was uploaded, or the release's checksum file. A mismatch stops the install and discards the unpacked files.

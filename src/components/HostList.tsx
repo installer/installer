@@ -42,7 +42,7 @@ function CopyButton({ command }: { command: string | undefined }) {
 
 /**
  * The script hosts as a list of URLs, aligned on the domain, with a field that
- * puts the visitor's repository in place of OWNER/REPO and a copy button for
+ * puts the visitor's repository in place of YOUR/REPO and a copy button for
  * each full command.
  */
 export default function HostList({ hosts }: { hosts: HostRow[] }) {
@@ -54,7 +54,7 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
 
   const parsed = parseRepoInput(input);
   const invalid = input.trim() !== "" && !parsed;
-  const slug = parsed ? `${parsed.owner}/${parsed.repo}` : "OWNER/REPO";
+  const slug = parsed ? `${parsed.owner}/${parsed.repo}` : "YOUR/REPO";
 
   return (
     <>
@@ -74,7 +74,7 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
-              placeholder="owner/repo"
+              placeholder="your/repo"
               value={input}
               onChange={(event) => setInput(normalizeInput(event.target.value))}
               aria-invalid={invalid}
@@ -83,7 +83,7 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
             />
           </div>
           <p id={`${inputId}-hint`} aria-live="polite" className={`mt-1.5 text-[13px] ${invalid ? "text-red-600" : "text-muted"}`}>
-            {invalid ? "GitHub would not accept that repository name." : "Fills in OWNER/REPO in the commands below."}
+            {invalid ? "GitHub would not accept that repository name." : "Fills in YOUR/REPO in the commands below."}
           </p>
         </div>
         <Segmented
