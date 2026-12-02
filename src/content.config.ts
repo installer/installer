@@ -12,7 +12,7 @@ const docs = defineCollection({
     /** Position in the sidebar. */
     order: z.number(),
     /** Sidebar group. */
-    section: z.enum(["Using installer", "For maintainers", "API", "Reference"]),
+    section: z.enum(["Using installer", "For maintainers", "Release tools", "API", "Reference"]),
   }),
 });
 

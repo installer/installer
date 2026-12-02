@@ -1,0 +1,49 @@
+---
+title: semantic-release
+description: Add the install commands to every release that semantic-release publishes on GitHub.
+order: 16
+section: Release tools
+---
+
+The `@semantic-release/github` plugin builds the release body from `releaseBodyTemplate`, a [Lodash template](https://lodash.com/docs#template) that defaults to the generated notes. It needs version 9.1.0 or later of the plugin. Keep the notes and add the install section after them, with your repository in place of `YOUR/REPO`. In `.releaserc.yaml`:
+
+````yaml
+plugins:
+  - "@semantic-release/commit-analyzer"
+  - "@semantic-release/release-notes-generator"
+  - - "@semantic-release/github"
+    - releaseBodyTemplate: |
+        <%= nextRelease.notes %>
+
+        ## Install
+
+        **Linux**
+
+        ```sh
+        curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
+        ```
+
+        **macOS**
+
+        ```sh
+        curl -fsSL https://installer.dev/YOUR/REPO/macos | sh
+        ```
+
+        **Windows** (PowerShell)
+
+        ```powershell
+        irm https://installer.dev/YOUR/REPO/windows | iex
+        ```
+````
+
+`plugins` replaces the default plugin list. Keep every plugin your configuration already has, and add the options only to the `@semantic-release/github` entry. To install exactly this release, add `?version=<%= nextRelease.gitTag %>` to each URL.
+
+## Check the result
+
+A dry run checks the configuration and prints the notes without publishing anything:
+
+```sh
+npx semantic-release --dry-run
+```
+
+The dry run skips the publish step of `@semantic-release/github`, so the full release body shows first on the next published release.

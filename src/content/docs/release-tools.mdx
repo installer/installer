@@ -1,0 +1,56 @@
+---
+title: Add install commands to your release notes
+sidebarTitle: Overview
+description: Put the install commands into every GitHub release your release tool publishes.
+order: 13
+section: Release tools
+---
+
+Many users find a project through its release page, not its README. Your release tool can add the install commands to the notes of every release, so they sit right next to the files they install.
+
+## The section to add
+
+Each guide adds this section, with your repository in place of `YOUR/REPO`:
+
+````markdown
+## Install
+
+**Linux**
+
+```sh
+curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
+```
+
+**macOS**
+
+```sh
+curl -fsSL https://installer.dev/YOUR/REPO/macos | sh
+```
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://installer.dev/YOUR/REPO/windows | iex
+```
+````
+
+The commands install the latest release, also from the notes of an older one. To install exactly the release the notes belong to, add `?version=TAG` to each URL. Such an install is pinned, and [Update](/docs/update#pinned-versions) skips it.
+
+## Guides
+
+| Tool | Where the section goes |
+| --- | --- |
+| [GoReleaser](/docs/release-tools/goreleaser) | `release.footer` in `.goreleaser.yaml` |
+| [Release Drafter](/docs/release-tools/release-drafter) | `footer` in `.github/release-drafter.yml` |
+| [semantic-release](/docs/release-tools/semantic-release) | `releaseBodyTemplate` of `@semantic-release/github` |
+| [action-gh-release](/docs/release-tools/action-gh-release) | `body` of the `softprops/action-gh-release` step |
+
+## Other tools
+
+Any tool that takes a release body works. Paste the section where the tool reads the body text. With the GitHub CLI, save the section as `install.md`. The CLI puts it above the generated notes:
+
+```sh
+gh release create v1.2.3 --generate-notes --notes-file install.md
+```
+
+cargo-dist writes its own install commands into the release notes, so it needs no extra section. Its releases still install through installer.dev.
