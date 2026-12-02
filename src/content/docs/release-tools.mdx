@@ -47,10 +47,10 @@ The commands install the latest release, also from the notes of an older one. To
 
 ## Other tools
 
-Any tool that takes a release body works. Paste the section where the tool reads the body text. With the GitHub CLI, save the section as `install.md`. The CLI puts it above the generated notes:
+Any tool that takes a release body works. Paste the section where the tool reads the body text. With the [GitHub CLI](https://cli.github.com), save the section as `install.md`. The CLI puts it above the generated notes:
 
 ```sh
 gh release create v1.2.3 --generate-notes --notes-file install.md
 ```
 
-cargo-dist writes its own install commands into the release notes, so it needs no extra section. Its releases still install through installer.dev.
+[cargo-dist](https://github.com/axodotdev/cargo-dist) writes its own install commands into the release notes, so it needs no extra section. Its releases still install through installer.dev.
