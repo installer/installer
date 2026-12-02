@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createMachine, machinePlatform, serverBind, type Machine, type Output } from "./machines";
 import { hosts, startScriptServer, type HostName, type ScriptServer } from "./server";
+import { writeJobSummary } from "./summary";
 
 // The whole life of an install on a clean machine, through the one-liners a
 // user copies: install installer/demo, update every install, uninstall the
@@ -24,8 +25,20 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   let urls: Record<HostName, string>;
   let tag: string;
 
+  // The scripts each step runs, with their output, for the job summary.
+  const transcripts = new Map<string, string[]>();
+  let transcript: string[] = [];
+  const logged =
+    (run: Machine["run"]): Machine["run"] =>
+    async (script) => {
+      const result = await run(script);
+      transcript.push(`$ ${script}`, result.output.trimEnd(), `(exit code ${result.status})`, "");
+      return result;
+    };
+
   beforeAll(async () => {
-    machine = await createMachine(platform);
+    const created = await createMachine(platform);
+    machine = { ...created, run: logged(created.run), fresh: logged(created.fresh) };
     if (production) {
       urls = { site: `https://${hosts.site}`, update: `https://${hosts.update}`, un: `https://${hosts.un}` };
     } else {
@@ -35,14 +48,26 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
     }
   });
 
-  afterAll(async () => {
+  // Vitest reads the first argument as fixtures, which must be destructured.
+  afterAll(async ({}, suite) => {
     await machine?.dispose();
     await server?.close();
+    writeJobSummary(
+      title,
+      suite.tasks.map((task) => ({
+        name: task.name,
+        state: task.result?.state === "pass" ? "pass" : task.result?.state === "fail" ? "fail" : "skip",
+        durationMs: task.result?.state === "pass" || task.result?.state === "fail" ? task.result.duration : undefined,
+        transcript: transcripts.get(task.name) ?? [],
+      })),
+    );
   });
 
   // The steps build on each other: after a failed step, the rest would only repeat it.
   let failed = false;
   beforeEach((context) => {
+    transcript = [];
+    transcripts.set(context.task.name, transcript);
     if (failed) context.skip();
   });
   afterEach((context) => {
