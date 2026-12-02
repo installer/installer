@@ -34,8 +34,8 @@ describe("script function", () => {
 
   it.each([
     ["https://installer.dev/cli/cli/windows/verbose", "$InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $true }"],
-    ["https://installer.dev/cli/cli/linux/uninstall", "installer.dev uninstaller for github.com/cli/cli"],
-    ["https://un.instl.sh/cli/cli/linux", "installer.dev uninstaller for github.com/cli/cli"],
+    ["https://installer.dev/cli/cli/linux/uninstall", "Uninstaller for github.com/cli/cli"],
+    ["https://un.instl.sh/cli/cli/linux", "Uninstaller for github.com/cli/cli"],
   ])("serves %s", async (url, text) => {
     const response = serve(url);
     expect(response.status).toBe(200);

@@ -1,12 +1,22 @@
+# ------------------------------------------------------------------
+#    _ _  _ ____ ___ ____ _    _    ____ ____  ___  ____ _  _
+#    | |\ | [__   |  |__| |    |    |___ |__/  |  \ |___ |  |
+#    | | \| ___]  |  |  | |___ |___ |___ |  \ .|__/ |___  \/
 #
-# installer.dev installer for github.com/installer/demo
+#    Install scripts for GitHub releases      https://installer.dev
+# ------------------------------------------------------------------
+#
+# Installer for github.com/installer/demo
 #
 #   irm https://installer.dev/installer/demo/windows | iex
 #
-# Installs the latest release for the current user, without admin rights.
-# This script was generated for this repository; read it before you run it.
-# Docs: https://installer.dev/docs
+# This script installs the latest release of installer/demo into your home directory.
+# It needs no admin rights and touches nothing outside your user account.
+#
+# Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
+#
+# Version: 0000000 - 2000-01-01-000000
 
 & {
     Set-StrictMode -Version 3.0

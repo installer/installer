@@ -1,13 +1,24 @@
 #!/bin/sh
+# ------------------------------------------------------------------
+#    _ _  _ ____ ___ ____ _    _    ____ ____  ___  ____ _  _
+#    | |\ | [__   |  |__| |    |    |___ |__/  |  \ |___ |  |
+#    | | \| ___]  |  |  | |___ |___ |___ |  \ .|__/ |___  \/
 #
-# installer.dev updater
+#    Install scripts for GitHub releases      https://installer.dev
+# ------------------------------------------------------------------
+#
+# Updater for every installer.dev install
 #
 #   curl -fsSL https://update.installer.dev/linux | sh
 #
-# Updates every installer.dev install of the current user to its latest release. Pinned installs keep their version.
-# This script was generated for this platform; read it before you run it.
-# Docs: https://installer.dev/docs
+# This script updates every installer.dev install in your home directory to its latest release.
+# Pinned installs keep their version.
+# It needs no sudo and touches nothing outside your user account.
+#
+# Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
+#
+# Version: 0000000 - 2000-01-01-000000
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
 set -eu

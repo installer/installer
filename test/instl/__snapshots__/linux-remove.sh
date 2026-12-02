@@ -1,13 +1,24 @@
 #!/bin/sh
+# ------------------------------------------------------------------
+#    _ _  _ ____ ___ ____ _    _    ____ ____  ___  ____ _  _
+#    | |\ | [__   |  |__| |    |    |___ |__/  |  \ |___ |  |
+#    | | \| ___]  |  |  | |___ |___ |___ |  \ .|__/ |___  \/
 #
-# installer.dev remover
+#    Install scripts for GitHub releases      https://installer.dev
+# ------------------------------------------------------------------
+#
+# Remover for every installer.dev install
 #
 #   curl -fsSL https://un.installer.dev/linux | sh
 #
-# Removes every installer.dev install of the current user with its command links and PATH lines. Asks first.
-# This script was generated for this platform; read it before you run it.
-# Docs: https://installer.dev/docs
+# This script removes every installer.dev install from your home directory,
+# with its command links and PATH lines. It asks first.
+# It needs no sudo and touches nothing outside your user account.
+#
+# Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
+#
+# Version: 0000000 - 2000-01-01-000000
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
 set -eu

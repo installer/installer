@@ -15,20 +15,24 @@ import libPs1 from "./templates/powershell/lib.ps1?raw";
 import removePs1 from "./templates/powershell/remove.ps1?raw";
 import uninstallPs1 from "./templates/powershell/uninstall.ps1?raw";
 import updatePs1 from "./templates/powershell/update.ps1?raw";
-import type { MachineScriptRequest, ScriptRequest } from "./request";
+import type { MachineScriptRequest, Platform, ScriptRequest } from "./request";
 import { machineScriptCommand, scriptCommand } from "./urls";
+
+/** Short commit hash and commit date of this build, set by the Vite config. */
+declare const __INSTL_VERSION__: string;
 
 /** Generates the install or uninstall script for a validated request. */
 export function generateScript(request: ScriptRequest): string {
   const { owner, repo, origin, action, platform, version } = request;
   const head = header({
-    title: `installer.dev ${action === "uninstall" ? "uninstaller" : "installer"} for github.com/${owner}/${repo}`,
+    title: `${action === "uninstall" ? "Uninstaller" : "Installer"} for github.com/${owner}/${repo}`,
     command: scriptCommand(request),
-    purpose:
+    purpose: [
       action === "uninstall"
-        ? "Removes what the matching installer put on this machine."
-        : `Installs ${version ? `release ${version}` : "the latest release"} for the current user, without admin rights.`,
-    generatedFor: "this repository",
+        ? `This script removes ${owner}/${repo} from your home directory.`
+        : `This script installs ${version ? `release ${version}` : "the latest release"} of ${owner}/${repo} into your home directory.`,
+    ],
+    platform,
     origin,
   });
   if (platform === "windows") {
@@ -41,14 +45,20 @@ export function generateScript(request: ScriptRequest): string {
 
 const machineScripts = {
   update: {
-    title: "installer.dev updater",
-    purpose: "Updates every installer.dev install of the current user to its latest release. Pinned installs keep their version.",
+    title: "Updater for every installer.dev install",
+    purpose: [
+      "This script updates every installer.dev install in your home directory to its latest release.",
+      "Pinned installs keep their version.",
+    ],
     posix: [githubSh, pathSh, ...awkFunctions(), installSh, updateSh],
     powerShell: [installPs1, updatePs1],
   },
   remove: {
-    title: "installer.dev remover",
-    purpose: "Removes every installer.dev install of the current user with its command links and PATH lines. Asks first.",
+    title: "Remover for every installer.dev install",
+    purpose: [
+      "This script removes every installer.dev install from your home directory,",
+      "with its command links and PATH lines. It asks first.",
+    ],
     posix: [removeSh],
     powerShell: [removePs1],
   },
@@ -61,7 +71,7 @@ export function generateMachineScript(request: MachineScriptRequest): string {
     title: script.title,
     command: machineScriptCommand(request),
     purpose: script.purpose,
-    generatedFor: "this platform",
+    platform: request.platform,
     origin: request.origin,
   });
   if (request.platform === "windows") {
@@ -100,22 +110,40 @@ function awkFunctions(): string[] {
 interface Header {
   title: string;
   command: string;
-  purpose: string;
-  generatedFor: string;
+  purpose: string[];
+  platform: Platform;
   origin: string;
 }
 
+// ASCII only: the header is read in terminals without UTF-8 and parsed by
+// Windows PowerShell 5.1.
+const banner = [
+  "-".repeat(66),
+  String.raw`   _ _  _ ____ ___ ____ _    _    ____ ____  ___  ____ _  _`,
+  String.raw`   | |\ | [__   |  |__| |    |    |___ |__/  |  \ |___ |  |`,
+  String.raw`   | | \| ___]  |  |  | |___ |___ |___ |  \ .|__/ |___  \/`,
+];
+
 /** The comment lines at the top of a script, without comment markers. */
-function header({ title, command, purpose, generatedFor, origin }: Header): string[] {
+function header({ title, command, purpose, platform, origin }: Header): string[] {
+  const rights = platform === "windows" ? "admin rights" : "sudo";
   return [
+    ...banner,
+    "",
+    `   Install scripts for GitHub releases      ${origin}`,
+    "-".repeat(66),
+    "",
     title,
     "",
     `  ${command}`,
     "",
-    purpose,
-    `This script was generated for ${generatedFor}; read it before you run it.`,
-    `Docs: ${origin}/docs`,
+    ...purpose,
+    `It needs no ${rights} and touches nothing outside your user account.`,
+    "",
+    `Docs:   ${origin}/docs`,
     "Source: https://github.com/installer/installer",
+    "",
+    `Version: ${__INSTL_VERSION__}`,
   ];
 }
 
@@ -150,7 +178,7 @@ function machineConfigSh({ origin, action }: MachineScriptRequest, windowsComman
 
 function posix(head: string[], config: string[], templates: string[]): string {
   return [
-    "#!/bin/sh\n#\n" + comment(head, "#"),
+    "#!/bin/sh\n" + comment(head, "#"),
     // zsh runs the script with POSIX semantics (word splitting, EXIT traps).
     '[ -n "${ZSH_VERSION:-}" ] && emulate sh\nset -eu\n',
     config.join("\n") + "\n",
@@ -198,7 +226,7 @@ function powerShell(head: string[], config: string[], templates: string[]): stri
   // caller's session, so the block keeps variables out of it, and the script
   // never calls `exit`, which would close the caller's window.
   return [
-    "#\n" + comment(head, "#").trimEnd(),
+    comment(head, "#").trimEnd(),
     "",
     "& {",
     "    Set-StrictMode -Version 3.0",

@@ -1,13 +1,23 @@
 #!/bin/sh
+# ------------------------------------------------------------------
+#    _ _  _ ____ ___ ____ _    _    ____ ____  ___  ____ _  _
+#    | |\ | [__   |  |__| |    |    |___ |__/  |  \ |___ |  |
+#    | | \| ___]  |  |  | |___ |___ |___ |  \ .|__/ |___  \/
 #
-# installer.dev uninstaller for github.com/installer/demo
+#    Install scripts for GitHub releases      https://installer.dev
+# ------------------------------------------------------------------
+#
+# Uninstaller for github.com/installer/demo
 #
 #   curl -fsSL https://un.installer.dev/installer/demo/linux | sh
 #
-# Removes what the matching installer put on this machine.
-# This script was generated for this repository; read it before you run it.
-# Docs: https://installer.dev/docs
+# This script removes installer/demo from your home directory.
+# It needs no sudo and touches nothing outside your user account.
+#
+# Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
+#
+# Version: 0000000 - 2000-01-01-000000
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
 set -eu

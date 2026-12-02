@@ -27,12 +27,14 @@ const functionName = "_script";
  */
 export default function scriptFunction(): AstroIntegration {
   let root: URL;
+  let define: Record<string, unknown> | undefined;
   const sources = new Set<string>();
   return {
     name: "installer:script-function",
     hooks: {
       "astro:config:done": ({ config }) => {
         root = config.root;
+        define = config.vite.define;
       },
       "astro:routes:resolved": ({ routes }) => {
         sources.clear();
@@ -61,6 +63,7 @@ export default function scriptFunction(): AstroIntegration {
           configFile: false,
           root: fileURLToPath(root),
           logLevel: "warn",
+          define,
           // Vercel deploys the directory as it is and installs no packages.
           ssr: { noExternal: true },
           build: {

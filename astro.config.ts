@@ -5,6 +5,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
 import scriptFunction from "./src/integrations/script-function";
 import scriptHosts from "./src/integrations/script-hosts";
+import { buildVersion } from "./src/integrations/version";
 import { powershellCommands } from "./src/lib/docs/shiki-powershell";
 
 export default defineConfig({
@@ -37,6 +38,8 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // The script function's own build reuses these (src/integrations/script-function.ts).
+    define: { __INSTL_VERSION__: JSON.stringify(await buildVersion()) },
     // Script subdomains in development: curl -H "Host: un.installer.dev" localhost:4321/OWNER/REPO/linux
     server: { allowedHosts: [".installer.dev", ".instl.sh"] },
   },

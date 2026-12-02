@@ -1,13 +1,23 @@
 #!/bin/sh
+# ------------------------------------------------------------------
+#    _ _  _ ____ ___ ____ _    _    ____ ____  ___  ____ _  _
+#    | |\ | [__   |  |__| |    |    |___ |__/  |  \ |___ |  |
+#    | | \| ___]  |  |  | |___ |___ |___ |  \ .|__/ |___  \/
 #
-# installer.dev installer for github.com/installer/demo
+#    Install scripts for GitHub releases      https://installer.dev
+# ------------------------------------------------------------------
+#
+# Installer for github.com/installer/demo
 #
 #   curl -fsSL https://installer.dev/installer/demo/macos?version=v1.0.4 | sh
 #
-# Installs release v1.0.4 for the current user, without admin rights.
-# This script was generated for this repository; read it before you run it.
-# Docs: https://installer.dev/docs
+# This script installs release v1.0.4 of installer/demo into your home directory.
+# It needs no sudo and touches nothing outside your user account.
+#
+# Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
+#
+# Version: 0000000 - 2000-01-01-000000
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh
 set -eu
