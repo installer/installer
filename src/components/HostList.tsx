@@ -40,9 +40,9 @@ function CopyButton({ command }: { command: string | undefined }) {
 }
 
 /**
- * The script hosts as a list of URLs, aligned on the domain, with a field that
- * puts the visitor's repository in place of OWNER/REPO and a copy button for
- * each full command.
+ * The script hosts as a list of URLs, aligned on the domain. The repository in
+ * the first URL is a text field: what the visitor types there fills every URL
+ * that names a repository, and each row copies its full command.
  */
 export default function HostList({ hosts }: { hosts: HostRow[] }) {
   const inputId = useId();
@@ -54,32 +54,14 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
   const parsed = parseRepoInput(input);
   const invalid = input.trim() !== "" && !parsed;
   const slug = parsed ? `${parsed.owner}/${parsed.repo}` : "OWNER/REPO";
+  const editableRow = hosts.find((row) => row.scope === "repo");
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <label htmlFor={inputId} className="text-sm text-muted">
-            Your repository
-          </label>
-          <input
-            id={inputId}
-            type="text"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            placeholder="owner/repo"
-            value={input}
-            onChange={(event) => setInput(normalizeInput(event.target.value))}
-            aria-invalid={invalid}
-            aria-describedby={`${inputId}-hint`}
-            className="h-9 w-full max-w-64 rounded-md border border-border bg-bg px-3 font-mono text-sm outline-none placeholder:text-subtle focus-visible:border-fg aria-invalid:border-red-600"
-          />
-          <p id={`${inputId}-hint`} aria-live="polite" className={`text-[13px] ${invalid ? "text-red-600" : "text-muted"}`}>
-            {invalid ? "GitHub would not accept that name." : parsed ? "" : "Fills in OWNER/REPO below."}
-          </p>
-        </div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <p id={`${inputId}-hint`} aria-live="polite" className={`text-sm ${invalid ? "text-red-600" : "text-muted"}`}>
+          {invalid ? "GitHub would not accept that repository name." : "Type your repository into the first URL."}
+        </p>
         <Segmented
           label="Platform"
           value={platform}
@@ -98,11 +80,33 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
             <span className="text-right text-violet">{prefixes[row.action]}</span>
             <span className="[overflow-wrap:anywhere]">
               <span className="inline-block">{primaryDomain}/</span>
-              {row.scope === "repo" && (
-                <span className="inline-block text-accent">
-                  {slug}
-                  <span className="text-fg">/</span>
+              {row === editableRow ? (
+                <span className="inline-block max-w-full">
+                  <input
+                    id={inputId}
+                    type="text"
+                    inputMode="url"
+                    autoComplete="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    placeholder="OWNER/REPO"
+                    value={input}
+                    onChange={(event) => setInput(normalizeInput(event.target.value))}
+                    aria-label="GitHub repository for these commands"
+                    aria-invalid={invalid}
+                    aria-describedby={`${inputId}-hint`}
+                    style={{ width: `${Math.max(input.length, 10)}ch` }}
+                    className="relative z-10 box-content max-w-full rounded-none border-b border-dashed border-accent bg-transparent text-accent caret-accent outline-none placeholder:text-accent/60 hover:border-solid focus:pr-[1ch] focus-visible:border-solid focus-visible:bg-accent/10 aria-invalid:border-red-600 aria-invalid:text-red-600"
+                  />
+                  /
                 </span>
+              ) : (
+                row.scope === "repo" && (
+                  <span className={`inline-block text-accent ${parsed ? "" : "opacity-60"}`}>
+                    {slug}
+                    <span className="text-fg">/</span>
+                  </span>
+                )
               )}
               <span className="inline-block text-blue">{platform}</span>
             </span>
