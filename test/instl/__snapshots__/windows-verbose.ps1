@@ -618,12 +618,14 @@
     # ---- Install ---------------------------------------------------------------
 
     function Get-InstlCommands([string]$Root) {
-        # -Filter also matches longer extensions such as ".exe_". A name with a
-        # control character would be printed to the terminal as it is. In a
-        # folder, "tool.exe" comes before "tool-windows-amd64.exe", which would
-        # be renamed to the same name.
+        # -Filter also matches longer extensions such as ".exe_". Setup programs
+        # go by their whole name ("setup.exe", Inno Setup's "unins000.exe"), so a
+        # command such as "installer-demo.exe" stays. A name with a control
+        # character would be printed to the terminal as it is. In a folder,
+        # "tool.exe" comes before "tool-windows-amd64.exe", which would be renamed
+        # to the same name.
         $files = @(Get-ChildItem -LiteralPath $Root -Recurse -Depth 2 -File -Filter '*.exe' |
-                Where-Object { $_.Extension -ieq '.exe' -and $_.Name -notmatch '^(unins|uninstall|setup|install)' -and $_.Name -notmatch '\p{C}' } |
+                Where-Object { $_.Extension -ieq '.exe' -and $_.Name -notmatch '^(unins\d*|uninstall(er)?|setup|install(er)?)\.exe$' -and $_.Name -notmatch '\p{C}' } |
                 Sort-Object { ($_.FullName.Substring($Root.Length) -split '\\').Count }, { "$(Get-InstlCommandName $_.Name).exe" -ne $_.Name }, FullName)
         $seen = @{}
         $commands = @()
