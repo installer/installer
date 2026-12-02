@@ -3,6 +3,9 @@ import { isValidOwner, isValidRepo } from "../instl";
 /** Read-only stats responses: one minute at the CDN, then stale while it refreshes. */
 export const statsCacheControl = "public, max-age=0, s-maxage=60, stale-while-revalidate=600";
 
+/** Stats responses rendered without data: briefly cached, never served stale, so an outage clears soon after it ends. */
+export const statsErrorCacheControl = "public, max-age=0, s-maxage=30";
+
 export function json(data: unknown, init: ResponseInit = {}): Response {
   const headers = new Headers(init.headers);
   headers.set("Content-Type", "application/json; charset=utf-8");

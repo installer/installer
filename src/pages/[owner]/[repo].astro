@@ -5,7 +5,7 @@ import DailyChart from "../../components/DailyChart.astro";
 import InstallConfigurator from "../../components/InstallConfigurator";
 import Base from "../../layouts/Base.astro";
 import { platformNames, platforms, primaryOrigin } from "../../lib/instl";
-import { repoParams, statsCacheControl } from "../../lib/server/http";
+import { repoParams, statsCacheControl, statsErrorCacheControl } from "../../lib/server/http";
 import { getStatsDatabase } from "../../lib/server/stats";
 import { fullCount, getBadgeCounts, getRepoStats, historyDays, listingThreshold, platformShade, type BadgeCounts, type RepoStats } from "../../lib/stats";
 
@@ -28,7 +28,7 @@ if (db) {
     console.error(`instl: stats for ${slug} failed`, error);
   }
 }
-Astro.response.headers.set("Cache-Control", statsCacheControl);
+Astro.response.headers.set("Cache-Control", stats ? statsCacheControl : statsErrorCacheControl);
 
 const site = primaryOrigin;
 const readmeMarkdown = [

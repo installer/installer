@@ -1,6 +1,6 @@
 import { badgeValue, parseBadgeParams, renderBadge } from "../badge/badge";
 import { getBadgeCounts } from "../stats";
-import { statsCacheControl } from "./http";
+import { statsCacheControl, statsErrorCacheControl } from "./http";
 import { getStatsDatabase } from "./stats";
 
 function svg(body: string, cacheControl: string): Response {
@@ -29,6 +29,6 @@ export async function badgeResponse(target: { owner: string; repo: string } | un
     return svg(renderBadge({ ...style, value: badgeValue(count, params.period), color: params.color }), statsCacheControl);
   } catch (error) {
     console.error("instl: badge failed", error);
-    return svg(renderBadge({ ...style, value: "n/a", color: "gray" }), "public, max-age=0, s-maxage=30");
+    return svg(renderBadge({ ...style, value: "n/a", color: "gray" }), statsErrorCacheControl);
   }
 }

@@ -1,5 +1,5 @@
 import { compactCount, getRepoStats, getTotal } from "../stats";
-import { json } from "./http";
+import { json, statsErrorCacheControl } from "./http";
 import { getStatsDatabase } from "./stats";
 
 /**
@@ -14,6 +14,6 @@ export async function shieldsResponse(target: { owner: string; repo: string } | 
     return json({ schemaVersion: 1, label, message: compactCount(total), color: "1a7f37" });
   } catch (error) {
     console.error("instl: shields.io badge failed", error);
-    return json({ schemaVersion: 1, label, message: "n/a", color: "lightgrey", isError: true }, { headers: { "Cache-Control": "public, max-age=0, s-maxage=30" } });
+    return json({ schemaVersion: 1, label, message: "n/a", color: "lightgrey", isError: true }, { headers: { "Cache-Control": statsErrorCacheControl } });
   }
 }

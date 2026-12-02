@@ -2,7 +2,7 @@
 import DailyChart from "../components/DailyChart.astro";
 import Base from "../layouts/Base.astro";
 import { platformNames, platforms } from "../lib/instl";
-import { statsCacheControl } from "../lib/server/http";
+import { statsCacheControl, statsErrorCacheControl } from "../lib/server/http";
 import { getStatsDatabase } from "../lib/server/stats";
 import { fullCount, getSiteStats, historyDays, listingThreshold, platformShade, type SiteStats } from "../lib/stats";
 
@@ -17,7 +17,7 @@ if (db) {
     console.error("instl: site stats failed", error);
   }
 }
-Astro.response.headers.set("Cache-Control", statsCacheControl);
+Astro.response.headers.set("Cache-Control", stats ? statsCacheControl : statsErrorCacheControl);
 
 // Rows of the ranking shown before "Show all"; the rest stay one click away.
 const visibleRows = 20;
