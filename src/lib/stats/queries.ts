@@ -1,4 +1,4 @@
-import { and, countDistinct, desc, eq, gte, sql, sum } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gte, like, sql, sum, type SQL } from "drizzle-orm";
 import { platforms, type Platform } from "../instl";
 import type { StatsDatabase } from "./client";
 import { installs } from "./schema";
@@ -37,6 +37,11 @@ export interface SiteStats {
   repositories: number;
   top: RepoTotal[];
   daily: DailyCount[];
+}
+
+export interface OwnerStats extends SiteStats {
+  /** Lowercased owner name. */
+  owner: string;
 }
 
 export interface RepoStats {
@@ -102,15 +107,20 @@ export function recentCounts(daily: DailyCount[]): RecentCounts {
   return { week: sumDays(daily, 7), month: sumDays(daily, 30) };
 }
 
-export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = new Date() } = {}): Promise<SiteStats> {
+/**
+ * Totals, recent counts, ranking and daily series of all installs, or of the
+ * repositories that `where` selects.
+ */
+async function aggregateStats(db: Pick<StatsDatabase, "select">, where: SQL | undefined, { topLimit, today }: { topLimit: number; today: Date }): Promise<SiteStats> {
   const since = windowStart(historyDays, today);
   const repoTotal = sum(installs.count).mapWith(Number);
   const [platformRows, repoCount, topRows, dailyRows] = await Promise.all([
-    db.select({ platform: installs.platform, count: sum(installs.count) }).from(installs).groupBy(installs.platform),
-    db.select({ value: countDistinct(installs.repo) }).from(installs),
+    db.select({ platform: installs.platform, count: sum(installs.count) }).from(installs).where(where).groupBy(installs.platform),
+    db.select({ value: countDistinct(installs.repo) }).from(installs).where(where),
     db
       .select({ repo: installs.repo, count: repoTotal })
       .from(installs)
+      .where(where)
       .groupBy(installs.repo)
       .having(gte(sum(installs.count), listingThreshold))
       .orderBy(desc(repoTotal), installs.repo)
@@ -118,7 +128,7 @@ export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = n
     db
       .select({ day: installs.day, platform: installs.platform, count: sum(installs.count) })
       .from(installs)
-      .where(gte(installs.day, since))
+      .where(and(where, gte(installs.day, since)))
       .groupBy(installs.day, installs.platform),
   ]);
   const platformCounts = toPlatformCounts(platformRows);
@@ -131,6 +141,17 @@ export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = n
     top: topRows.map((row) => ({ repo: row.repo, count: row.count })),
     daily,
   };
+}
+
+export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = new Date() } = {}): Promise<SiteStats> {
+  return aggregateStats(db, undefined, { topLimit, today });
+}
+
+/** The stats of every repository of one owner. Its ranking follows the listing threshold, like the site's. */
+export async function getOwnerStats(db: Pick<StatsDatabase, "select">, owner: string, { topLimit = 50, today = new Date() } = {}): Promise<OwnerStats> {
+  // Owner names hold only letters, digits and hyphens, so the pattern needs no escaping.
+  const stats = await aggregateStats(db, like(installs.repo, `${owner.toLowerCase()}/%`), { topLimit, today });
+  return { owner: owner.toLowerCase(), ...stats };
 }
 
 export async function getTotal(db: StatsDatabase): Promise<number> {

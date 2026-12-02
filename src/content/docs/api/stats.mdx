@@ -1,6 +1,6 @@
 ---
 title: Stats
-description: Install counts of one repository or of every repository, as JSON.
+description: Install counts of one repository, one owner or every repository, as JSON.
 order: 16
 section: API
 ---
@@ -33,6 +33,37 @@ Returns the install counts of one repository.
     "month": { "installs": 244, "platforms": { "linux": 160, "macos": 62, "windows": 22 } }
   },
   "daily": [{ "date": "2026-12-01", "installs": 14 }]
+}
+```
+
+## Owner stats
+
+Returns the install counts across every repository of one GitHub user or organization.
+
+<ApiPlayground client:visible path="/api/stats/{owner}" defaults={{ owner: "installer" }} />
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `owner` | string | `{owner}`, in lowercase. |
+| `total` | number | Installs of all repositories of the owner. |
+| `platforms` | object | `total` split into `linux`, `macos` and `windows`. |
+| `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), like in the repository stats. |
+| `repositories` | number | Repositories of the owner with at least one install. |
+| `top` | array | Up to 50 `{ repository, installs }` entries with at least 10 installs, most installed first. Repositories below 10 installs count in `total` but are not listed. |
+| `daily` | array | One `{ date, installs }` entry for each of the last 90 days, oldest first. |
+
+```json
+{
+  "owner": "installer",
+  "total": 1580,
+  "platforms": { "linux": 1022, "macos": 421, "windows": 137 },
+  "recent": {
+    "week": { "installs": 64, "platforms": { "linux": 42, "macos": 16, "windows": 6 } },
+    "month": { "installs": 251, "platforms": { "linux": 164, "macos": 64, "windows": 23 } }
+  },
+  "repositories": 3,
+  "top": [{ "repository": "installer/demo", "installs": 1520 }],
+  "daily": [{ "date": "2026-12-01", "installs": 15 }]
 }
 ```
 
