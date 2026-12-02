@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { countInstall, getOwnerStats, getTrending, installs, statsDatabase, type StatsDatabase } from "../../src/lib/stats";
+import { countInstall, getBadgeCounts, getOwnerStats, getTrending, installs, statsDatabase, type StatsDatabase } from "../../src/lib/stats";
 
 // Runs against a real database when DATABASE_URL is set, inside a
 // transaction that is rolled back, so it leaves no rows behind.
@@ -51,11 +51,27 @@ describe.skipIf(!url)("stats against Postgres", () => {
     expect(stats).toMatchObject({
       owner: "instl-test",
       total: 17,
-      platforms: { linux: 12, macos: 2, windows: 3 },
+      platforms: { unix: 0, linux: 12, macos: 2, windows: 3 },
       recent: { week: { installs: 14 }, month: { installs: 17 } },
       repositories: 2,
       top: [{ repo: "instl-test/listed", count: 15 }],
     });
+  });
+
+  it("counts every Linux and macOS install for the unix badge", async () => {
+    let counts: Awaited<ReturnType<typeof getBadgeCounts>> | undefined;
+    await inRollback(async (tx) => {
+      await tx.insert(installs).values([
+        { repo: "instl-test/badge", platform: "unix", day: "2199-06-30", count: 5 },
+        { repo: "instl-test/badge", platform: "linux", day: "2199-06-30", count: 4 },
+        { repo: "instl-test/badge", platform: "macos", day: "2199-06-01", count: 3 },
+        { repo: "instl-test/badge", platform: "windows", day: "2199-06-30", count: 2 },
+      ]);
+      counts = await getBadgeCounts(tx, { owner: "instl-test", repo: "badge" }, { today });
+    });
+    expect(counts?.unix).toEqual({ all: 12, month: 12, week: 9 });
+    expect(counts?.linux).toEqual({ all: 4, month: 4, week: 4 });
+    expect(counts?.all.all).toBe(14);
   });
 
   it("ranks repositories by damped growth over the week before", async () => {

@@ -66,7 +66,7 @@ The script recognizes `checksums.txt`, `SHA256SUMS`, `sha256sum.txt` and similar
 Run the verbose script on each platform. It prints every candidate file with its score, the file it picked and why:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux/verbose | sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh/verbose | sh
 ```
 
 ## Add the commands to your README
@@ -76,22 +76,16 @@ Your repository's page, `https://installer.dev/YOUR/REPO`, has a README section 
 ````markdown
 ## Install
 
-**Linux**
+**macOS & Linux**
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
-```
-
-**macOS**
-
-```sh
-curl -fsSL https://installer.dev/YOUR/REPO/macos | sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh | sh
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://installer.dev/YOUR/REPO/windows | iex
+irm https://installer.dev/YOUR/REPO/install.ps1 | iex
 ```
 ````
 

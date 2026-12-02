@@ -57,7 +57,7 @@ export function repoScriptResponse(url: URL, params: RepoScriptParams, route: Sc
 
 /**
  * Builds the response of a machine-wide script route, such as the update
- * script on update.installer.dev/linux. Returns undefined on a host without
+ * script on update.installer.dev/install.sh. Returns undefined on a host without
  * machine-wide scripts.
  */
 export function machineScriptResponse(url: URL, platform: string | undefined): Response | undefined {

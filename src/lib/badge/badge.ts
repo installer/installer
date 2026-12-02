@@ -1,4 +1,4 @@
-import { isPlatform, type Platform } from "../instl/request";
+import { scriptPlatforms, type ScriptPlatform } from "../instl/request";
 import { compactCount } from "../stats/format";
 
 /*
@@ -40,8 +40,11 @@ export interface BadgeParams {
   color: string;
   labelColor: string;
   logo: boolean;
-  /** Count one platform instead of all of them. */
-  platform: Platform | undefined;
+  /**
+   * Count one platform instead of all of them. "unix" counts every Linux and
+   * macOS install; "linux" and "macos" only those of the older URLs that name them.
+   */
+  platform: ScriptPlatform | undefined;
   period: BadgePeriod;
 }
 
@@ -82,7 +85,7 @@ export function parseBadgeParams(search: URLSearchParams): BadgeParams {
   const logo = search.get("logo");
   if (logo === "false" || logo === "0") params.logo = false;
   const platform = search.get("platform");
-  if (platform && isPlatform(platform)) params.platform = platform;
+  if (platform && (scriptPlatforms as readonly string[]).includes(platform)) params.platform = platform as ScriptPlatform;
   const period = search.get("period");
   if (period && (badgePeriods as readonly string[]).includes(period)) params.period = period as BadgePeriod;
   return params;

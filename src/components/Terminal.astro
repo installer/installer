@@ -10,7 +10,7 @@ type Line =
   | { kind: "end"; text: string };
 
 const lines: Line[] = [
-  { kind: "command", text: "curl -fsSL https://installer.dev/installer/demo/linux | sh" },
+  { kind: "command", text: "curl -fsSL https://installer.dev/installer/demo/install.sh | sh" },
   { kind: "blank" },
   { kind: "header", title: "installer.dev", detail: "· installer/demo" },
   { kind: "bar" },

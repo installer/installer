@@ -17,22 +17,16 @@ installer.dev serves an install script for every public GitHub repository that p
 
 Replace `YOUR/REPO` with any repository, for example `installer/demo`.
 
-**Linux**
+**macOS & Linux**
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
-```
-
-**macOS**
-
-```sh
-curl -fsSL https://installer.dev/YOUR/REPO/macos | sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh | sh
 ```
 
 **Windows** (PowerShell)
 
 ```powershell
-irm https://installer.dev/YOUR/REPO/windows | iex
+irm https://installer.dev/YOUR/REPO/install.ps1 | iex
 ```
 
 Every URL also works on the short domain `instl.sh`. Open the URL in a browser to read the script first. [Getting started](https://installer.dev/docs) covers pinned versions, verbose output and uninstalling.

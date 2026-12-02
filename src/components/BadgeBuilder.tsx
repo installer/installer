@@ -14,7 +14,7 @@ import {
 } from "../lib/badge/badge";
 import { platformNames } from "../lib/instl/commands";
 import { primaryOrigin } from "../lib/instl/hosts";
-import { platforms, type Platform } from "../lib/instl/request";
+import { commandPlatforms, type CommandPlatform } from "../lib/instl/request";
 import type { BadgeCounts } from "../lib/stats/queries";
 import { parseRepoInput } from "./CommandBuilder";
 import { Checkbox, Corners, CopyButton, Field, Segmented } from "./ui";
@@ -176,8 +176,8 @@ export default function BadgeBuilder({ repository }: Props) {
                 label="Platforms"
                 size="sm"
                 value={params.platform ?? "all"}
-                options={[{ value: "all" as const, label: "All platforms" }, ...platforms.map((p) => ({ value: p, label: platformNames[p] }))]}
-                onChange={(p) => set("platform")(p === "all" ? undefined : (p as Platform))}
+                options={[{ value: "all" as const, label: "All platforms" }, ...commandPlatforms.map((p) => ({ value: p, label: platformNames[p] }))]}
+                onChange={(p) => set("platform")(p === "all" ? undefined : (p as CommandPlatform))}
               />
               <Segmented
                 label="Period"

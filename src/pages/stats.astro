@@ -2,10 +2,10 @@
 import DailyChart from "../components/DailyChart.astro";
 import TrendSpark from "../components/TrendSpark.astro";
 import Base from "../layouts/Base.astro";
-import { platformNames, platforms } from "../lib/instl";
+import { commandPlatforms, platformNames } from "../lib/instl";
 import { statsCacheControl, statsErrorCacheControl } from "../lib/server/http";
 import { getStatsDatabase } from "../lib/server/stats";
-import { fullCount, getSiteStats, getTrending, historyDays, listingThreshold, platformShade, trendingDays, type SiteStats, type TrendingRepo } from "../lib/stats";
+import { fullCount, getSiteStats, getTrending, groupCounts, historyDays, listingThreshold, platformShade, trendingDays, type SiteStats, type TrendingRepo } from "../lib/stats";
 
 export const prerender = false;
 
@@ -28,11 +28,13 @@ const visibleRows = 20;
 const dateFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 // Shares of the platforms, drawn as one bar like on the repository page.
-const shares = stats
-  ? platforms.map((platform) => ({
+const grouped = stats && groupCounts(stats.platforms);
+const total = stats?.total ?? 0;
+const shares = grouped
+  ? commandPlatforms.map((platform) => ({
       name: platformNames[platform],
-      count: stats.platforms[platform],
-      percent: stats.total ? (stats.platforms[platform] / stats.total) * 100 : 0,
+      count: grouped[platform],
+      percent: total ? (grouped[platform] / total) * 100 : 0,
       opacity: platformShade[platform],
     }))
   : [];

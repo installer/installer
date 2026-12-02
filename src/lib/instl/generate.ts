@@ -15,7 +15,7 @@ import libPs1 from "./templates/powershell/lib.ps1?raw";
 import removePs1 from "./templates/powershell/remove.ps1?raw";
 import uninstallPs1 from "./templates/powershell/uninstall.ps1?raw";
 import updatePs1 from "./templates/powershell/update.ps1?raw";
-import type { MachineScriptRequest, Platform, ScriptRequest } from "./request";
+import type { MachineScriptRequest, ScriptPlatform, ScriptRequest } from "./request";
 import { machineScriptCommand, scriptCommand } from "./urls";
 
 /** Short commit hash and commit date of this build, set by the Vite config. */
@@ -131,7 +131,7 @@ interface Header {
   purpose: string[];
   /** Says that installer.dev is not behind the installed software. */
   disclaimer: string[];
-  platform: Platform;
+  platform: ScriptPlatform;
   origin: string;
 }
 

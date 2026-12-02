@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { platformNames } from "../lib/instl/commands";
 import { primaryDomain, primaryOrigin } from "../lib/instl/hosts";
-import type { Action, MachineAction, Platform } from "../lib/instl/request";
+import { commandPlatforms, scriptFile, type Action, type CommandPlatform, type MachineAction } from "../lib/instl/request";
 import { machineScriptCommand, scriptCommand } from "../lib/instl/urls";
 import { normalizeInput, parseRepoInput } from "./CommandBuilder";
 import { useRepoInput } from "./repoInput";
@@ -14,10 +14,8 @@ export type HostRow = HostScript & { text: string; href: string };
 
 const prefixes: Record<Action | MachineAction, string> = { install: "", uninstall: "un.", update: "update.", remove: "un." };
 
-const platforms = ["linux", "macos", "windows"] as const;
-
 /** The full command for a row, or undefined while it still needs a repository. */
-function commandFor(script: HostScript, platform: Platform, repo: { owner: string; repo: string } | undefined): string | undefined {
+function commandFor(script: HostScript, platform: CommandPlatform, repo: { owner: string; repo: string } | undefined): string | undefined {
   if (script.scope === "machine") return machineScriptCommand({ action: script.action, platform, origin: primaryOrigin });
   if (!repo) return undefined;
   return scriptCommand({ ...repo, platform, action: script.action, verbose: false, origin: primaryOrigin });
@@ -48,7 +46,7 @@ function CopyButton({ command }: { command: string | undefined }) {
 export default function HostList({ hosts }: { hosts: HostRow[] }) {
   const inputId = useId();
   const [input, setInput] = useRepoInput();
-  const [platform, setPlatform] = useState<Platform>("linux");
+  const [platform, setPlatform] = useState<CommandPlatform>("unix");
 
   useEffect(() => setPlatform(detectPlatform()), []);
 
@@ -90,7 +88,7 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
           label="Platform"
           value={platform}
           size="sm"
-          options={platforms.map((value) => ({ value, label: platformNames[value] }))}
+          options={commandPlatforms.map((value) => ({ value, label: platformNames[value] }))}
           onChange={setPlatform}
         />
       </div>
@@ -99,7 +97,7 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
         {hosts.map((row) => (
           <li
             key={`${row.scope}-${row.action}`}
-            className="group relative grid grid-cols-[7ch_minmax(0,1fr)_auto] items-baseline gap-y-1 py-3 font-mono text-xs has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-accent sm:text-sm lg:grid-cols-[7ch_34ch_minmax(0,1fr)_auto] lg:py-4 lg:text-base"
+            className="group relative grid grid-cols-[7ch_minmax(0,1fr)_auto] items-baseline gap-y-1 py-3 font-mono text-xs has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-accent sm:text-sm lg:grid-cols-[7ch_36ch_minmax(0,1fr)_auto] lg:py-4 lg:text-base"
           >
             <span className="text-right text-violet">{prefixes[row.action]}</span>
             <span className="[overflow-wrap:anywhere]">
@@ -110,7 +108,7 @@ export default function HostList({ hosts }: { hosts: HostRow[] }) {
                   <span className="text-fg">/</span>
                 </span>
               )}
-              <span className="inline-block text-blue">{platform}</span>
+              <span className="inline-block text-blue">{scriptFile(platform)}</span>
             </span>
             <a
               href={row.href}

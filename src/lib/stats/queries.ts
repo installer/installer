@@ -1,9 +1,13 @@
 import { and, countDistinct, desc, eq, gte, inArray, like, sql, sum, type SQL } from "drizzle-orm";
-import { platforms, type Platform } from "../instl";
+import { scriptPlatforms, type ScriptPlatform } from "../instl";
 import type { StatsDatabase } from "./client";
 import { installs } from "./schema";
 
-export type PlatformCounts = Record<Platform, number>;
+/**
+ * Counts per script platform: "unix" for install.sh, which serves Linux and
+ * macOS alike, and linux, macos and windows for the routes that name them.
+ */
+export type PlatformCounts = Record<ScriptPlatform, number>;
 
 export interface DailyCount {
   /** UTC date, YYYY-MM-DD. */
@@ -62,15 +66,19 @@ export const listingThreshold = 10;
 /** Days covered by the daily series. */
 export const historyDays = 90;
 
+function isScriptPlatform(value: string): value is ScriptPlatform {
+  return (scriptPlatforms as readonly string[]).includes(value);
+}
+
 function emptyPlatforms(): PlatformCounts {
-  return Object.fromEntries(platforms.map((platform) => [platform, 0])) as PlatformCounts;
+  return Object.fromEntries(scriptPlatforms.map((platform) => [platform, 0])) as PlatformCounts;
 }
 
 function toPlatformCounts(rows: { platform: string; count: string | number | null }[]): PlatformCounts {
   const result = emptyPlatforms();
   for (const row of rows) {
-    if ((platforms as readonly string[]).includes(row.platform)) {
-      result[row.platform as Platform] += Number(row.count ?? 0);
+    if (isScriptPlatform(row.platform)) {
+      result[row.platform] += Number(row.count ?? 0);
     }
   }
   return result;
@@ -97,7 +105,7 @@ export function fillDays(rows: { day: string; platform: string; count: string | 
 function sumDays(daily: DailyCount[], days: number): PeriodCounts {
   const counts = emptyPlatforms();
   for (const day of daily.slice(-days)) {
-    for (const platform of platforms) counts[platform] += day.platforms[platform];
+    for (const platform of scriptPlatforms) counts[platform] += day.platforms[platform];
   }
   return { installs: Object.values(counts).reduce((a, b) => a + b, 0), platforms: counts };
 }
@@ -192,8 +200,12 @@ export interface WindowCounts {
   week: number;
 }
 
-/** Window counts for all platforms together and for each one. */
-export type BadgeCounts = Record<"all" | Platform, WindowCounts>;
+/**
+ * Window counts for all platforms together and for each one. Unlike in
+ * PlatformCounts, "unix" counts every Linux and macOS install, so a badge for
+ * it includes the older /linux and /macos URLs.
+ */
+export type BadgeCounts = Record<"all" | ScriptPlatform, WindowCounts>;
 
 /**
  * Every count a badge can show for a repository, or for all installs when
@@ -206,12 +218,14 @@ export async function getBadgeCounts(db: StatsDatabase, target?: { owner: string
     .from(installs)
     .groupBy(installs.platform);
   const rows = await (target ? query.where(eq(installs.repo, `${target.owner}/${target.repo}`.toLowerCase())) : query);
-  const counts = Object.fromEntries(["all", ...platforms].map((key) => [key, { all: 0, month: 0, week: 0 }])) as BadgeCounts;
+  const counts = Object.fromEntries(["all", ...scriptPlatforms].map((key) => [key, { all: 0, month: 0, week: 0 }])) as BadgeCounts;
   for (const row of rows) {
-    if (!(platforms as readonly string[]).includes(row.platform)) continue;
+    const platform = row.platform;
+    if (!isScriptPlatform(platform)) continue;
     for (const window of ["all", "month", "week"] as const) {
       const value = Number(row[window] ?? 0);
-      counts[row.platform as Platform][window] += value;
+      counts[platform][window] += value;
+      if (platform === "linux" || platform === "macos") counts.unix[window] += value;
       counts.all[window] += value;
     }
   }

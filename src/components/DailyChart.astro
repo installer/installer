@@ -1,6 +1,6 @@
 ---
-import { platformNames, platforms } from "../lib/instl";
-import { platformShade, type DailyCount } from "../lib/stats";
+import { commandPlatforms as platforms, platformNames } from "../lib/instl";
+import { groupCounts, platformShade, type DailyCount } from "../lib/stats";
 
 interface Props {
   daily: DailyCount[];
@@ -8,7 +8,10 @@ interface Props {
   label: string;
 }
 
-const { daily, label } = Astro.props;
+const { label } = Astro.props;
+// The chart shows the platform groups of the stats pages: macOS & Linux, and Windows.
+const daily = Astro.props.daily.map((d) => ({ ...d, platforms: groupCounts(d.platforms) }));
+type Day = (typeof daily)[number];
 
 const width = 900;
 const height = 160;
@@ -47,7 +50,7 @@ function segmentPath(x: number, base: number, h: number, rounded: boolean): stri
 }
 
 // Segments of one day's bar, stacked from the baseline in platform order.
-function segments(d: DailyCount, x: number) {
+function segments(d: Day, x: number) {
   if (d.count === 0) return [];
   const h = Math.max(2, (d.count / scaleMax) * plot);
   const present = platforms.filter((platform) => d.platforms[platform] > 0);
@@ -61,7 +64,7 @@ function segments(d: DailyCount, x: number) {
 }
 
 // Per platform counts of a day for the tooltip, without the platforms it has none of.
-function breakdown(d: DailyCount): string {
+function breakdown(d: Day): string {
   const entries = platforms
     .filter((platform) => d.platforms[platform] > 0)
     .map((platform) => ({ name: platformNames[platform], count: d.platforms[platform].toLocaleString("en-US"), shade: platformShade[platform] }));

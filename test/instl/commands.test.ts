@@ -5,7 +5,7 @@ const base = { owner: "installer", repo: "demo", origin: "https://installer.dev"
 
 describe("commandParts", () => {
   it("reads like scriptCommand without variables", () => {
-    for (const platform of ["linux", "macos", "windows"] as const) {
+    for (const platform of ["unix", "linux", "macos", "windows"] as const) {
       const request = { ...base, platform, action: "install" as const, verbose: true, version: "v1.2.3" };
       expect(joinParts(commandParts(request))).toBe(scriptCommand(request));
     }
@@ -13,19 +13,19 @@ describe("commandParts", () => {
 
   it("puts variables in front of sh, not curl", () => {
     const parts = commandParts({ ...base, platform: "linux", env: [["INSTL_FORCE", "1"], ["INSTL_MODIFY_PATH", "no"]] });
-    expect(joinParts(parts)).toBe("curl -fsSL https://installer.dev/installer/demo/linux | INSTL_FORCE=1 INSTL_MODIFY_PATH=no sh");
+    expect(joinParts(parts)).toBe("curl -fsSL https://installer.dev/installer/demo/install.sh | INSTL_FORCE=1 INSTL_MODIFY_PATH=no sh");
   });
 
   it("quotes values that are not one plain word", () => {
     const linux = commandParts({ ...base, platform: "linux", env: [["INSTL_HOME", "/opt/my tools"], ["INSTL_BIN_DIR", "/it's"]] });
-    expect(joinParts(linux)).toBe("curl -fsSL https://installer.dev/installer/demo/linux | INSTL_HOME='/opt/my tools' INSTL_BIN_DIR='/it'\\''s' sh");
+    expect(joinParts(linux)).toBe("curl -fsSL https://installer.dev/installer/demo/install.sh | INSTL_HOME='/opt/my tools' INSTL_BIN_DIR='/it'\\''s' sh");
     const windows = commandParts({ ...base, platform: "windows", env: [["INSTL_HOME", "C:\\it's"]] });
-    expect(joinParts(windows)).toBe("$env:INSTL_HOME = 'C:\\it''s'; irm https://installer.dev/installer/demo/windows | iex");
+    expect(joinParts(windows)).toBe("$env:INSTL_HOME = 'C:\\it''s'; irm https://installer.dev/installer/demo/install.ps1 | iex");
   });
 
   it("sets variables in the PowerShell session first", () => {
     const parts = commandParts({ ...base, platform: "windows", env: [["INSTL_FORCE", "1"]] });
-    expect(joinParts(parts)).toBe("$env:INSTL_FORCE = '1'; irm https://installer.dev/installer/demo/windows | iex");
+    expect(joinParts(parts)).toBe("$env:INSTL_FORCE = '1'; irm https://installer.dev/installer/demo/install.ps1 | iex");
   });
 
   it("tags each option with the setting that produced it", () => {
@@ -35,20 +35,20 @@ describe("commandParts", () => {
 
   it("serves uninstall commands from the un subdomain and flashes it", () => {
     const parts = commandParts({ ...base, platform: "linux", action: "uninstall" });
-    expect(joinParts(parts)).toBe("curl -fsSL https://un.installer.dev/installer/demo/linux | sh");
+    expect(joinParts(parts)).toBe("curl -fsSL https://un.installer.dev/installer/demo/install.sh | sh");
     expect(parts.find((part) => part.source === "action")?.text).toBe("un.");
   });
 
   it("builds every command on the short domain too", () => {
-    expect(joinParts(commandParts({ ...base, origin: "https://instl.sh", platform: "macos" }))).toBe("curl -fsSL https://instl.sh/installer/demo/macos | sh");
+    expect(joinParts(commandParts({ ...base, origin: "https://instl.sh", platform: "macos" }))).toBe("curl -fsSL https://instl.sh/installer/demo/install.sh | sh");
     const parts = commandParts({ ...base, origin: "https://instl.sh", platform: "windows", action: "uninstall" });
-    expect(joinParts(parts)).toBe("irm https://un.instl.sh/installer/demo/windows | iex");
+    expect(joinParts(parts)).toBe("irm https://un.instl.sh/installer/demo/install.ps1 | iex");
     expect(parts.filter((part) => part.source === "domain").map((part) => part.text)).toEqual(["instl.sh/"]);
   });
 
   it("falls back to the /uninstall path where the origin has no subdomains", () => {
     const parts = commandParts({ ...base, origin: "http://localhost:4321", platform: "windows", action: "uninstall" });
-    expect(joinParts(parts)).toBe("irm http://localhost:4321/installer/demo/windows/uninstall | iex");
+    expect(joinParts(parts)).toBe("irm http://localhost:4321/installer/demo/install.ps1/uninstall | iex");
   });
 });
 
@@ -58,17 +58,17 @@ describe("repoCommands", () => {
     expect(commands.repository).toBe("installer/demo");
     expect(commands.version).toBeNull();
     expect(commands.install.linux).toEqual({
-      command: "curl -fsSL https://installer.dev/installer/demo/linux | sh",
-      url: "https://installer.dev/installer/demo/linux",
+      command: "curl -fsSL https://installer.dev/installer/demo/install.sh | sh",
+      url: "https://installer.dev/installer/demo/install.sh",
     });
-    expect(commands.install.windows.command).toBe("irm https://installer.dev/installer/demo/windows | iex");
-    expect(commands.uninstall.macos.url).toBe("https://un.installer.dev/installer/demo/macos");
+    expect(commands.install.windows.command).toBe("irm https://installer.dev/installer/demo/install.ps1 | iex");
+    expect(commands.uninstall.macos.url).toBe("https://un.installer.dev/installer/demo/install.sh");    expect(commands.install.macos).toEqual(commands.install.linux);
   });
 
   it("pins the version on install commands only", () => {
     const commands = repoCommands("installer", "demo", { origin: base.origin, version: "v1.2.3" });
     expect(commands.version).toBe("v1.2.3");
-    expect(commands.install.linux.url).toBe("https://installer.dev/installer/demo/linux?version=v1.2.3");
-    expect(commands.uninstall.linux.url).toBe("https://un.installer.dev/installer/demo/linux");
+    expect(commands.install.linux.url).toBe("https://installer.dev/installer/demo/install.sh?version=v1.2.3");
+    expect(commands.uninstall.linux.url).toBe("https://un.installer.dev/installer/demo/install.sh");
   });
 });

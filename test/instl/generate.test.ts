@@ -8,7 +8,7 @@ import { pwsh, run, which } from "../helpers";
 const base: ScriptRequest = {
   owner: "installer",
   repo: "demo",
-  platform: "linux",
+  platform: "unix",
   action: "install",
   verbose: false,
   origin: "https://installer.dev",
@@ -17,18 +17,17 @@ const base: ScriptRequest = {
 const machine = (request: Pick<MachineScriptRequest, "action" | "platform">): MachineScriptRequest => ({ ...request, origin: "https://installer.dev" });
 
 const variants: { name: string; script: string }[] = [
-  { name: "linux.sh", script: generateScript(base) },
-  { name: "linux-verbose.sh", script: generateScript({ ...base, verbose: true }) },
-  { name: "linux-uninstall.sh", script: generateScript({ ...base, action: "uninstall" }) },
-  { name: "linux-update.sh", script: generateMachineScript(machine({ action: "update", platform: "linux" })) },
-  { name: "linux-remove.sh", script: generateMachineScript(machine({ action: "remove", platform: "linux" })) },
-  { name: "macos.sh", script: generateScript({ ...base, platform: "macos" }) },
-  { name: "macos-pinned.sh", script: generateScript({ ...base, platform: "macos", version: "v1.0.4" }) },
-  { name: "windows.ps1", script: generateScript({ ...base, platform: "windows" }) },
-  { name: "windows-verbose.ps1", script: generateScript({ ...base, platform: "windows", verbose: true }) },
-  { name: "windows-uninstall.ps1", script: generateScript({ ...base, platform: "windows", action: "uninstall" }) },
-  { name: "windows-update.ps1", script: generateMachineScript(machine({ action: "update", platform: "windows" })) },
-  { name: "windows-remove.ps1", script: generateMachineScript(machine({ action: "remove", platform: "windows" })) },
+  { name: "install.sh", script: generateScript(base) },
+  { name: "install-verbose.sh", script: generateScript({ ...base, verbose: true }) },
+  { name: "install-pinned.sh", script: generateScript({ ...base, version: "v1.0.4" }) },
+  { name: "uninstall.sh", script: generateScript({ ...base, action: "uninstall" }) },
+  { name: "update.sh", script: generateMachineScript(machine({ action: "update", platform: "unix" })) },
+  { name: "remove.sh", script: generateMachineScript(machine({ action: "remove", platform: "unix" })) },
+  { name: "install.ps1", script: generateScript({ ...base, platform: "windows" }) },
+  { name: "install-verbose.ps1", script: generateScript({ ...base, platform: "windows", verbose: true }) },
+  { name: "uninstall.ps1", script: generateScript({ ...base, platform: "windows", action: "uninstall" }) },
+  { name: "update.ps1", script: generateMachineScript(machine({ action: "update", platform: "windows" })) },
+  { name: "remove.ps1", script: generateMachineScript(machine({ action: "remove", platform: "windows" })) },
 ];
 
 const posixVariants = variants.filter((variant) => variant.name.endsWith(".sh"));
@@ -68,10 +67,17 @@ describe("generateScript", () => {
   });
 
   it("shows the matching command in the header", () => {
-    expect(scriptCommand(base)).toBe("curl -fsSL https://installer.dev/installer/demo/linux | sh");
+    expect(scriptCommand(base)).toBe("curl -fsSL https://installer.dev/installer/demo/install.sh | sh");
     expect(scriptCommand({ ...base, platform: "windows", version: "v1.0.0" })).toBe(
-      "irm https://installer.dev/installer/demo/windows?version=v1.0.0 | iex",
+      "irm https://installer.dev/installer/demo/install.ps1?version=v1.0.0 | iex",
     );
+  });
+
+  it("serves the older /linux and /macos routes the install.sh script", () => {
+    for (const platform of ["linux", "macos"] as const) {
+      expect(generateScript({ ...base, platform })).toBe(generateScript(base));
+      expect(generateMachineScript(machine({ action: "update", platform }))).toBe(generateMachineScript(machine({ action: "update", platform: "unix" })));
+    }
   });
 });
 

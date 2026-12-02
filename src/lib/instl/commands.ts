@@ -1,16 +1,16 @@
 import { primaryOrigin, subdomainOrigin } from "./hosts";
 import { scriptCommand, scriptUrl } from "./urls";
-import type { Action, Platform } from "./request";
+import { platforms, scriptFile, type Action, type Platform, type ScriptPlatform } from "./request";
 
-export interface PlatformCommand {
-  platform: Platform;
-  /** Display name: Linux, macOS, Windows. */
+export interface PlatformCommand<P extends ScriptPlatform = ScriptPlatform> {
+  platform: P;
+  /** Display name: Linux, macOS, Windows, or macOS & Linux. */
   name: string;
   command: string;
   url: string;
 }
 
-export const platformNames: Record<Platform, string> = { linux: "Linux", macos: "macOS", windows: "Windows" };
+export const platformNames: Record<ScriptPlatform, string> = { unix: "macOS & Linux", linux: "Linux", macos: "macOS", windows: "Windows" };
 
 interface CommandOptions {
   origin?: string;
@@ -19,9 +19,14 @@ interface CommandOptions {
   version?: string;
 }
 
-/** The install (or uninstall) command for every platform. */
-export function commandsFor(owner: string, repo: string, { origin = primaryOrigin, action = "install", verbose = false, version }: CommandOptions = {}): PlatformCommand[] {
-  return (["linux", "macos", "windows"] as const).map((platform) => {
+/** The install (or uninstall) command for each of the platforms. Linux and macOS get the same command. */
+export function commandsFor<P extends ScriptPlatform>(
+  owner: string,
+  repo: string,
+  forPlatforms: readonly P[],
+  { origin = primaryOrigin, action = "install", verbose = false, version }: CommandOptions = {},
+): PlatformCommand<P>[] {
+  return forPlatforms.map((platform) => {
     const request = { owner, repo, platform, action, verbose, origin, ...(version ? { version } : {}) };
     return { platform, name: platformNames[platform], command: scriptCommand(request), url: scriptUrl(request) };
   });
@@ -29,7 +34,7 @@ export function commandsFor(owner: string, repo: string, { origin = primaryOrigi
 
 /**
  * Roles of the parts of a command, so a page can color what a reader has to
- * recognize: the repository, the platform and every option that was set.
+ * recognize: the repository, the script file and every option that was set.
  */
 export type CommandPartKind = "shell" | "origin" | "repo" | "platform" | "option";
 
@@ -46,7 +51,7 @@ export type ScriptEnv = [name: string, value: string][];
 export interface ConfiguredCommand {
   owner: string;
   repo: string;
-  platform: Platform;
+  platform: ScriptPlatform;
   action?: Action;
   verbose?: boolean;
   version?: string;
@@ -69,7 +74,7 @@ export function commandParts({ owner, repo, platform, action = "install", verbos
         { text: `${uninstallHost.slice("https://un.".length)}/`, kind: "origin", source: "domain" },
       ]
     : [{ text: `${origin}/`, kind: "origin", source: "domain" }];
-  url.push({ text: `${owner}/${repo}`, kind: "repo" }, { text: "/", kind: "origin" }, { text: platform, kind: "platform" });
+  url.push({ text: `${owner}/${repo}`, kind: "repo" }, { text: "/", kind: "origin" }, { text: scriptFile(platform), kind: "platform" });
   if (action === "uninstall" && !uninstallHost) url.push({ text: "/uninstall", kind: "option", source: "action" });
   else if (action === "install" && verbose) url.push({ text: "/verbose", kind: "option", source: "verbose" });
   if (version) url.push({ text: `?version=${encodeURIComponent(version)}`, kind: "option", source: "version" });
@@ -97,7 +102,10 @@ export interface ScriptCommand {
   url: string;
 }
 
-/** The body of GET /api/commands/{owner}/{repo}: every script command of a repository, by action and platform. */
+/**
+ * The body of GET /api/commands/{owner}/{repo}: every script command of a
+ * repository, by action and operating system. Linux and macOS share theirs.
+ */
 export interface RepoCommands {
   repository: string;
   /** The pinned release tag, or null for the latest release. */
@@ -112,12 +120,12 @@ export interface RepoCommands {
  * version is installed.
  */
 export function repoCommands(owner: string, repo: string, { origin = primaryOrigin, version }: { origin?: string; version?: string } = {}): RepoCommands {
-  const byPlatform = (commands: PlatformCommand[]) =>
+  const byPlatform = (commands: PlatformCommand<Platform>[]) =>
     Object.fromEntries(commands.map(({ platform, command, url }) => [platform, { command, url }])) as Record<Platform, ScriptCommand>;
   return {
     repository: `${owner}/${repo}`,
     version: version ?? null,
-    install: byPlatform(commandsFor(owner, repo, { origin, version })),
-    uninstall: byPlatform(commandsFor(owner, repo, { origin, action: "uninstall" })),
+    install: byPlatform(commandsFor(owner, repo, platforms, { origin, version })),
+    uninstall: byPlatform(commandsFor(owner, repo, platforms, { origin, action: "uninstall" })),
   };
 }

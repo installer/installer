@@ -9,9 +9,9 @@
 #
 # Installer for github.com/installer/demo
 #
-#   curl -fsSL https://installer.dev/installer/demo/linux/verbose | sh
+#   curl -fsSL https://installer.dev/installer/demo/install.sh?version=v1.0.4 | sh
 #
-# This script installs the latest release of installer/demo into your home directory.
+# This script installs release v1.0.4 of installer/demo into your home directory.
 # It needs no sudo and touches nothing outside your user account.
 #
 # Docs:   https://installer.dev/docs
@@ -31,9 +31,9 @@ INSTL_ORIGIN='https://installer.dev'
 INSTL_OWNER='installer'
 INSTL_REPO='demo'
 INSTL_SLUG='installer/demo'
-INSTL_VERSION="${INSTL_VERSION:-}"
-INSTL_VERBOSE="${INSTL_VERBOSE:-1}"
-instl_windows_command='irm https://installer.dev/installer/demo/windows/verbose | iex'
+INSTL_VERSION="${INSTL_VERSION:-v1.0.4}"
+INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
+instl_windows_command='irm https://installer.dev/installer/demo/install.ps1?version=v1.0.4 | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the

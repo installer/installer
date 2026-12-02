@@ -54,7 +54,7 @@ fi
 const request: ScriptRequest = {
   owner: "acme",
   repo: "tool",
-  platform: "linux",
+  platform: "unix",
   action: "install",
   verbose: false,
   origin: "https://installer.dev",
@@ -121,11 +121,11 @@ function install(env: Record<string, string> = {}, scriptRequest: Partial<Script
 }
 
 function update(env: Record<string, string> = {}) {
-  return runScript(generateMachineScript({ action: "update", platform: "linux", origin: "https://installer.dev" }), env);
+  return runScript(generateMachineScript({ action: "update", platform: "unix", origin: "https://installer.dev" }), env);
 }
 
 function remove(env: Record<string, string> = {}) {
-  return runScript(generateMachineScript({ action: "remove", platform: "linux", origin: "https://installer.dev" }), env);
+  return runScript(generateMachineScript({ action: "remove", platform: "unix", origin: "https://installer.dev" }), env);
 }
 
 function runScript(script: string, env: Record<string, string>) {

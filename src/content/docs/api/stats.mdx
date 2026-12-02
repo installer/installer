@@ -9,6 +9,8 @@ import ApiPlayground from "../../../components/ApiPlayground";
 
 An install is one script request from a terminal. Browsers and crawlers are not counted. Counts update in real time, and responses are cached for up to a minute.
 
+Every `platforms` object splits a count into `unix`, `linux`, `macos` and `windows`. `unix` counts installs through `install.sh`, which serves Linux and macOS alike, so the server cannot tell the two apart. `linux` and `macos` count the older URLs that name them. `windows` counts `install.ps1` and the older `/windows` URL.
+
 ## Repository stats
 
 Returns the install counts of one repository.
@@ -19,7 +21,7 @@ Returns the install counts of one repository.
 | --- | --- | --- |
 | `repository` | string | `{owner}/{repo}`, in lowercase. |
 | `total` | number | Installs since the first one. |
-| `platforms` | object | `total` split into `linux`, `macos` and `windows`. |
+| `platforms` | object | `total` split into `unix`, `linux`, `macos` and `windows`. |
 | `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), both including today. Each is an object with `installs` and `platforms`. |
 | `daily` | array | One `{ date, installs }` entry for each of the last 90 days, oldest first. Days without installs count `0`. |
 
@@ -27,10 +29,10 @@ Returns the install counts of one repository.
 {
   "repository": "installer/demo",
   "total": 1520,
-  "platforms": { "linux": 980, "macos": 410, "windows": 130 },
+  "platforms": { "unix": 1100, "linux": 180, "macos": 110, "windows": 130 },
   "recent": {
-    "week": { "installs": 61, "platforms": { "linux": 40, "macos": 15, "windows": 6 } },
-    "month": { "installs": 244, "platforms": { "linux": 160, "macos": 62, "windows": 22 } }
+    "week": { "installs": 61, "platforms": { "unix": 50, "linux": 3, "macos": 2, "windows": 6 } },
+    "month": { "installs": 244, "platforms": { "unix": 198, "linux": 15, "macos": 9, "windows": 22 } }
   },
   "daily": [{ "date": "2026-12-01", "installs": 14 }]
 }
@@ -46,7 +48,7 @@ Returns the install counts across every repository of one GitHub user or organiz
 | --- | --- | --- |
 | `owner` | string | `{owner}`, in lowercase. |
 | `total` | number | Installs of all repositories of the owner. |
-| `platforms` | object | `total` split into `linux`, `macos` and `windows`. |
+| `platforms` | object | `total` split into `unix`, `linux`, `macos` and `windows`. |
 | `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), like in the repository stats. |
 | `repositories` | number | Repositories of the owner with at least one install. |
 | `top` | array | Up to 50 `{ repository, installs }` entries with at least 10 installs, most installed first. Repositories below 10 installs count in `total` but are not listed. |
@@ -56,10 +58,10 @@ Returns the install counts across every repository of one GitHub user or organiz
 {
   "owner": "installer",
   "total": 1580,
-  "platforms": { "linux": 1022, "macos": 421, "windows": 137 },
+  "platforms": { "unix": 1142, "linux": 190, "macos": 111, "windows": 137 },
   "recent": {
-    "week": { "installs": 64, "platforms": { "linux": 42, "macos": 16, "windows": 6 } },
-    "month": { "installs": 251, "platforms": { "linux": 164, "macos": 64, "windows": 23 } }
+    "week": { "installs": 64, "platforms": { "unix": 52, "linux": 4, "macos": 2, "windows": 6 } },
+    "month": { "installs": 251, "platforms": { "unix": 203, "linux": 16, "macos": 9, "windows": 23 } }
   },
   "repositories": 3,
   "top": [{ "repository": "installer/demo", "installs": 1520 }],
@@ -76,7 +78,7 @@ Returns the install counts across every repository.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `total` | number | Installs through installer.dev and instl.sh. |
-| `platforms` | object | `total` split into `linux`, `macos` and `windows`. |
+| `platforms` | object | `total` split into `unix`, `linux`, `macos` and `windows`. |
 | `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), both including today. Each is an object with `installs` and `platforms`. |
 | `repositories` | number | Repositories with at least one install. |
 | `top` | array | Up to 50 `{ repository, installs }` entries with at least 10 installs, most installed first. |
@@ -85,10 +87,10 @@ Returns the install counts across every repository.
 ```json
 {
   "total": 482113,
-  "platforms": { "linux": 301245, "macos": 120112, "windows": 60756 },
+  "platforms": { "unix": 280000, "linux": 92245, "macos": 49112, "windows": 60756 },
   "recent": {
-    "week": { "installs": 6120, "platforms": { "linux": 3900, "macos": 1480, "windows": 740 } },
-    "month": { "installs": 25840, "platforms": { "linux": 16310, "macos": 6290, "windows": 3240 } }
+    "week": { "installs": 6120, "platforms": { "unix": 5100, "linux": 190, "macos": 90, "windows": 740 } },
+    "month": { "installs": 25840, "platforms": { "unix": 21400, "linux": 850, "macos": 350, "windows": 3240 } }
   },
   "repositories": 1830,
   "top": [{ "repository": "installer/demo", "installs": 1520 }],
@@ -138,8 +140,8 @@ These endpoints from the first version of instl.sh keep working. New integration
 
 | URL | Returns |
 | --- | --- |
-| `/api/v1/stats` | Totals keyed by `owner/repo/platform` |
+| `/api/v1/stats` | Totals keyed by `owner/repo/platform`, with `unix` among the platforms |
 | `/api/v1/stats/total` | The total as plain text |
-| `/api/v1/stats/{owner}/{repo}` | `linux`, `macos`, `windows` and `total` |
+| `/api/v1/stats/{owner}/{repo}` | `unix`, `linux`, `macos`, `windows` and `total` |
 | `/api/v1/badge/shields.io/stats/{owner}/{repo}` | A [shields.io endpoint](https://shields.io/badges/endpoint-badge) badge |
 | `/api/v1/badge/shields.io/stats/total` | The same for all installs |

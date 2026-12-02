@@ -9,7 +9,7 @@
 #
 # Remover for every installer.dev install
 #
-#   curl -fsSL https://un.installer.dev/linux | sh
+#   curl -fsSL https://un.installer.dev/install.sh | sh
 #
 # This script removes every installer.dev install from your home directory,
 # with its command links and PATH lines. It asks first.
@@ -29,7 +29,7 @@ set -eu
 
 INSTL_SLUG=''
 INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
-instl_windows_command='irm https://un.installer.dev/windows | iex'
+instl_windows_command='irm https://un.installer.dev/install.ps1 | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the

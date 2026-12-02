@@ -13,8 +13,9 @@ export type Domain = (typeof domains)[number];
 export const primaryOrigin = `https://${primaryDomain}`;
 
 /**
- * The script subdomains. Each serves a repository script at /OWNER/REPO/PLATFORM,
- * a script for every install at /PLATFORM, or both. `uninstall` and `remove`
+ * The script subdomains. Each serves a repository script at /OWNER/REPO/SCRIPT,
+ * a script for every install at /SCRIPT, or both, where SCRIPT is install.sh
+ * or install.ps1 (or an older /linux, /macos or /windows). `uninstall` and `remove`
  * keep working but are not documented: `un` serves both of their scripts.
  */
 export const subdomains = {

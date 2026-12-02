@@ -8,7 +8,7 @@
 #
 # Installer for github.com/installer/demo
 #
-#   irm https://installer.dev/installer/demo/windows/verbose | iex
+#   irm https://installer.dev/installer/demo/install.ps1 | iex
 #
 # This script installs the latest release of installer/demo into your home directory.
 # It needs no admin rights and touches nothing outside your user account.
@@ -32,7 +32,7 @@
     $InstlRepo = 'demo'
     $InstlSlug = 'installer/demo'
     $InstlVersion = if ($env:INSTL_VERSION) { $env:INSTL_VERSION } else { '' }
-    $InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $true }
+    $InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $false }
 
     # Shared runtime for the Windows scripts. Runs on Windows PowerShell 5.1 and
     # PowerShell 7. All state lives in $Instl so nothing leaks into the session

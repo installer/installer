@@ -1,4 +1,4 @@
-import { domains, platforms } from "./instl";
+import { domains, platforms, scriptPlatforms } from "./instl";
 import { historyDays, listingThreshold, trendingDays } from "./stats";
 
 declare const __INSTL_VERSION__: string;
@@ -125,8 +125,9 @@ export const openApiSpec = {
       Platform: { type: "string", enum: [...platforms] },
       PlatformCounts: {
         type: "object",
-        required: [...platforms],
-        properties: Object.fromEntries(platforms.map((platform) => [platform, count])),
+        description: "unix counts installs through install.sh, which serves Linux and macOS alike. linux, macos and windows count the URLs that name them.",
+        required: [...scriptPlatforms],
+        properties: Object.fromEntries(scriptPlatforms.map((platform) => [platform, count])),
       },
       PeriodCounts: {
         type: "object",
@@ -214,6 +215,7 @@ export const openApiSpec = {
       },
       PlatformCommands: {
         type: "object",
+        description: "Linux and macOS share the install.sh command.",
         required: [...platforms],
         properties: Object.fromEntries(platforms.map((platform) => [platform, ref("ScriptCommand")])),
       },
@@ -245,13 +247,19 @@ export const openApiSpec = {
       },
       ScriptOptions: {
         type: "object",
-        required: ["domains", "platforms", "scripts", "parameters", "environment"],
+        required: ["domains", "platforms", "scriptFiles", "scripts", "parameters", "environment"],
         properties: {
           domains: { type: "array", items: { type: "string" } },
           platforms: { type: "array", items: ref("Platform") },
+          scriptFiles: {
+            type: "object",
+            description: "The script file of each platform, the value for {script}.",
+            required: [...platforms],
+            properties: Object.fromEntries(platforms.map((platform) => [platform, { type: "string", enum: ["install.sh", "install.ps1"] }])),
+          },
           scripts: {
             type: "object",
-            description: "URL templates with {owner}, {repo} and {platform} to fill in.",
+            description: "URL templates with {owner}, {repo} and {script} to fill in.",
             required: ["install", "installVerbose", "uninstall", "update", "remove"],
             properties: Object.fromEntries(["install", "installVerbose", "uninstall", "update", "remove"].map((name) => [name, { type: "string" }])),
           },

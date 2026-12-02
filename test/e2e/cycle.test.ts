@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createMachine, machinePlatform, serverBind, type Machine, type Output } from "./machines";
 import { hosts, startScriptServer, type HostName, type ScriptServer } from "./server";
 import { writeJobSummary } from "./summary";
+import { scriptFile } from "../../src/lib/instl";
 
 // The whole life of an install on a clean machine, through the one-liners a
 // user copies: install installer/demo, update every install, uninstall the
@@ -20,6 +21,7 @@ const title = "platform" in target ? `${target.platform}, scripts from ${product
 describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   const platform = "platform" in target ? target.platform : "linux";
   const posix = platform !== "windows";
+  const script = scriptFile(platform);
   let machine: Machine;
   let server: ScriptServer | undefined;
   let urls: Record<HostName, string>;
@@ -124,7 +126,7 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   it("installs the latest release with the one-liner", async () => {
     // PowerShell runs the script in the caller's session, which gets the new
     // PATH at once. sh runs it in a child, so only a new terminal has it.
-    const install = await succeeds(machine.run(`${oneLiner(`${urls.site}/${repo}/${platform}`)}${posix ? "" : `\n${command}`}`));
+    const install = await succeeds(machine.run(`${oneLiner(`${urls.site}/${repo}/${script}`)}${posix ? "" : `\n${command}`}`));
     expect(install).toMatch(/Release\s+v\d+\.\d+\.\d+/);
     expect(install).toMatch(/Verified\s+sha256/);
     expect(install).toMatch(new RegExp(`Done in \\S+\\. ${posix ? "Open a new terminal, then run" : "Run"} ${command}`));
@@ -143,7 +145,7 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   it("updates every install with update.installer.dev", async () => {
     // A receipt one release behind gives the update a release to install.
     await succeeds(machine.run(setVersion("v0.0.1")));
-    const update = await succeeds(machine.run(oneLiner(`${urls.update}/${platform}`)));
+    const update = await succeeds(machine.run(oneLiner(`${urls.update}/${script}`)));
     expect(update).toMatch(/Found\s+1 install/);
     expect(update).toMatch(new RegExp(`${repo}\\s+v0\\.0\\.1 (→|->) ${tag}`));
     expect(update).toContain("Done. 1 updated");
@@ -152,7 +154,7 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   });
 
   it("uninstalls the repository with un.installer.dev/OWNER/REPO", async () => {
-    const uninstall = await succeeds(machine.run(oneLiner(`${urls.un}/${repo}/${platform}`)));
+    const uninstall = await succeeds(machine.run(oneLiner(`${urls.un}/${repo}/${script}`)));
     expect(uninstall).toMatch(new RegExp(`Removed\\s+\\S+instl.${repo.replace("/", ".")}`));
     await succeeds(machine.run(absent(appDir)));
     await succeeds(machine.run(unlinked));
@@ -160,7 +162,7 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   });
 
   it("removes everything with un.installer.dev", async () => {
-    const remove = await succeeds(machine.run(oneLiner(`${urls.un}/${platform}`, { INSTL_YES: "1" })));
+    const remove = await succeeds(machine.run(oneLiner(`${urls.un}/${script}`, { INSTL_YES: "1" })));
     if (posix) {
       // The uninstall keeps the PATH line for other installs. The remove takes it.
       expect(remove).toMatch(/PATH\s+removed from/);
@@ -171,6 +173,6 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
       await succeeds(machine.run(`if ([Environment]::GetEnvironmentVariable('Path', 'User') -like '*\\Programs\\instl\\*') { exit 1 }`));
     }
     await succeeds(machine.run(absent(instlHome)));
-    expect(await succeeds(machine.run(oneLiner(`${urls.un}/${platform}`, { INSTL_YES: "1" })))).toContain("Nothing to remove");
+    expect(await succeeds(machine.run(oneLiner(`${urls.un}/${script}`, { INSTL_YES: "1" })))).toContain("Nothing to remove");
   });
 });

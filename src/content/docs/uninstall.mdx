@@ -10,25 +10,25 @@ Every install command has an uninstall counterpart: put `un.` in front of the do
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://un.installer.dev/YOUR/REPO/linux | sh
+curl -fsSL https://un.installer.dev/YOUR/REPO/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://un.installer.dev/YOUR/REPO/windows | iex
+irm https://un.installer.dev/YOUR/REPO/install.ps1 | iex
 ```
 
 The short domain works the same way. `un.instl.sh` serves the same scripts:
 
 ```sh
-curl -fsSL https://un.instl.sh/YOUR/REPO/linux | sh
+curl -fsSL https://un.instl.sh/YOUR/REPO/install.sh | sh
 ```
 
-The path form serves the same script from the main domain, with `/uninstall` after the platform:
+The path form serves the same script from the main domain, with `/uninstall` after the script file:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux/uninstall | sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh/uninstall | sh
 ```
 
 ## What gets removed
@@ -46,13 +46,13 @@ Leave the repository out of the URL, and the script removes everything that inst
 On Linux and macOS:
 
 ```sh
-curl -fsSL https://un.installer.dev/linux | sh
+curl -fsSL https://un.installer.dev/install.sh | sh
 ```
 
 On Windows, in PowerShell:
 
 ```powershell
-irm https://un.installer.dev/windows | iex
+irm https://un.installer.dev/install.ps1 | iex
 ```
 
 On Linux and macOS it removes:
@@ -94,13 +94,13 @@ Any answer other than `y` or `yes` leaves everything in place.
 In CI and other runs without a terminal, the script cannot ask. It stops with an error unless `INSTL_YES=1` is set:
 
 ```sh
-curl -fsSL https://un.installer.dev/linux | INSTL_YES=1 sh
+curl -fsSL https://un.installer.dev/install.sh | INSTL_YES=1 sh
 ```
 
 In PowerShell:
 
 ```powershell
-$env:INSTL_YES = '1'; irm https://un.installer.dev/windows | iex
+$env:INSTL_YES = '1'; irm https://un.installer.dev/install.ps1 | iex
 ```
 
 `INSTL_HOME` and `INSTL_BIN_DIR` point the script at installs in other locations, like they do for the install script.

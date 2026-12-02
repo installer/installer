@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { commandParts, joinParts, platformNames, type CommandPart, type ScriptEnv } from "../lib/instl/commands";
 import { domains, primaryDomain, type Domain } from "../lib/instl/hosts";
-import { isValidVersion, platforms, type Action, type Platform } from "../lib/instl/request";
+import { commandPlatforms, isValidVersion, type Action, type CommandPlatform } from "../lib/instl/request";
 import { scriptUrl } from "../lib/instl/urls";
 import { parseRepoInput } from "./CommandBuilder";
 import { Checkbox, Corners, CopyButton, detectPlatform, Field, Segmented } from "./ui";
@@ -52,7 +52,7 @@ function yamlString(value: string): string {
 }
 
 /** A GitHub Actions step as lines. The run line is the command without its variables. */
-function actionsLines(name: string, platform: Platform, run: CommandPart[], env: ScriptEnv) {
+function actionsLines(name: string, platform: CommandPlatform, run: CommandPart[], env: ScriptEnv) {
   const lines: { indent: string; key: string; parts: CommandPart[] }[] = [{ indent: "- ", key: "name", parts: [{ text: `Install ${name}`, kind: "origin" }] }];
   if (platform === "windows") lines.push({ indent: "  ", key: "shell", parts: [{ text: "pwsh", kind: "origin" }] });
   lines.push({ indent: "  ", key: "run", parts: run });
@@ -71,7 +71,7 @@ function hang(line: { indent: string; key: string }): number {
 }
 
 /** Whether the scripts accept path as an absolute directory on platform. */
-function isAbsolutePath(path: string, platform: Platform): boolean {
+function isAbsolutePath(path: string, platform: CommandPlatform): boolean {
   if (/[\r\n]/.test(path)) return false;
   return platform === "windows" ? /^([A-Za-z]:[\\/]|\\\\)/.test(path) : path.startsWith("/");
 }
@@ -114,7 +114,7 @@ export default function InstallConfigurator({ repository }: Props) {
   const versionId = useId();
   const allSettings = !repository;
   const [repoInput, setRepoInput] = useState("");
-  const [platform, setPlatform] = useState<Platform>("linux");
+  const [platform, setPlatform] = useState<CommandPlatform>("unix");
   const [format, setFormat] = useState<Format>("terminal");
   const [action, setAction] = useState<Action>("install");
   const [domain, setDomain] = useState<Domain>(primaryDomain);
@@ -192,7 +192,7 @@ export default function InstallConfigurator({ repository }: Props) {
         <Segmented
           label="Platform"
           value={platform}
-          options={platforms.map((p) => ({ value: p, label: platformNames[p] }))}
+          options={commandPlatforms.map((p) => ({ value: p, label: platformNames[p] }))}
           onChange={track("platform", setPlatform)}
         />
         <Segmented

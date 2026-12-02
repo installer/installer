@@ -35,6 +35,8 @@ describe("hosts", () => {
 
 describe("host routes", () => {
   it("lets both script forms through on the un subdomain", () => {
+    expect(redirect("un.installer.dev", "/installer/demo/install.sh")).toBeUndefined();
+    expect(redirect("un.installer.dev", "/install.ps1")).toBeUndefined();
     expect(redirect("un.installer.dev", "/installer/demo/linux")).toBeUndefined();
     expect(redirect("un.installer.dev", "/linux")).toBeUndefined();
     expect(redirect("un.installer.dev", "/")).toBe("https://installer.dev/docs/uninstall");
@@ -42,6 +44,7 @@ describe("host routes", () => {
   });
 
   it("lets only the platform through on the update and remove subdomains", () => {
+    expect(redirect("update.instl.sh", "/install.ps1")).toBeUndefined();
     expect(redirect("update.instl.sh", "/windows")).toBeUndefined();
     expect(redirect("update.instl.sh", "/installer/demo/linux")).toBe("https://installer.dev/docs/update");
     expect(redirect("remove.installer.dev", "/linux")).toBeUndefined();
@@ -58,7 +61,7 @@ describe("host routes", () => {
     expect(redirect("instl.sh", "/")).toBe("https://installer.dev/");
     expect(redirect("instl.sh", "/docs/security")).toBe("https://installer.dev/docs/security");
     expect(redirect("www.instl.sh", "/installer/demo")).toBe("https://installer.dev/installer/demo");
-    for (const path of ["/installer/demo/linux", "/installer/demo/linux/verbose", "/installer/demo/windows/uninstall", "/installer/demo/badge.svg", "/badge.svg", "/api/stats"]) {
+    for (const path of ["/installer/demo/install.sh", "/installer/demo/install.sh/verbose", "/installer/demo/install.ps1/uninstall", "/installer/demo/linux", "/installer/demo/linux/verbose", "/installer/demo/windows/uninstall", "/installer/demo/badge.svg", "/badge.svg", "/api/stats"]) {
       expect(redirect("instl.sh", path), path).toBeUndefined();
     }
   });

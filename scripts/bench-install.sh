@@ -6,7 +6,7 @@ script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source-path=SCRIPTDIR source=lib.sh
 source "${script_dir}/lib.sh"
 
-snapshot='test/instl/__snapshots__/linux.sh'
+snapshot='test/instl/__snapshots__/install.sh'
 default_repos=(installer/demo BurntSushi/ripgrep cli/cli neovim/neovim helix-editor/helix oven-sh/bun)
 
 usage() {

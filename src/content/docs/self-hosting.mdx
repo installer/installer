@@ -12,15 +12,15 @@ installer.dev generates the script, but the script needs nothing from installer.
 Linux and macOS share one script. Windows has its own:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux -o install.sh
-curl -fsSL https://installer.dev/YOUR/REPO/windows -o install.ps1
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh -o install.sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.ps1 -o install.ps1
 ```
 
 To offer an uninstall command too, download the uninstall scripts the same way:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux/uninstall -o uninstall.sh
-curl -fsSL https://installer.dev/YOUR/REPO/windows/uninstall -o uninstall.ps1
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh/uninstall -o uninstall.sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.ps1/uninstall -o uninstall.ps1
 ```
 
 The script that `sh` runs breaks when Git converts its line endings on a Windows checkout. Add a `.gitattributes` file next to the scripts:
@@ -55,8 +55,8 @@ Replace `main` with your default branch. GitHub Pages or any other static host w
 To refresh the copy, download the scripts again and review the diff before you commit:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux -o install.sh
-curl -fsSL https://installer.dev/YOUR/REPO/windows -o install.ps1
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh -o install.sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.ps1 -o install.ps1
 git diff install.sh install.ps1
 ```
 
@@ -81,8 +81,8 @@ jobs:
       - uses: actions/checkout@v6
       - name: Download the scripts
         run: |
-          curl -fsSL "https://installer.dev/${{ github.repository }}/linux" -o install.sh
-          curl -fsSL "https://installer.dev/${{ github.repository }}/windows" -o install.ps1
+          curl -fsSL "https://installer.dev/${{ github.repository }}/install.sh" -o install.sh
+          curl -fsSL "https://installer.dev/${{ github.repository }}/install.ps1" -o install.ps1
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}

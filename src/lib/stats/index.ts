@@ -29,4 +29,4 @@ export {
   type TrendingRepo,
   type WindowCounts,
 } from "./queries";
-export { compactCount, fullCount, platformShade } from "./format";
+export { compactCount, fullCount, groupCounts, platformGroups, platformShade } from "./format";

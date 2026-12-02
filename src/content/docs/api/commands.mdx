@@ -23,7 +23,7 @@ Use this endpoint to show install instructions for a project on your own site or
 | --- | --- | --- |
 | `repository` | string | `{owner}/{repo}`, as requested. |
 | `version` | string or null | The pinned release tag, or `null` for the latest release. |
-| `install` | object | The install command for `linux`, `macos` and `windows`. |
+| `install` | object | The install command for `linux`, `macos` and `windows`. `linux` and `macos` share the same `install.sh` command. |
 | `uninstall` | object | The uninstall command for each platform. It removes any installed version, so it never pins one. |
 
 Each command is an object with two fields:
@@ -39,19 +39,22 @@ Each command is an object with two fields:
   "version": null,
   "install": {
     "linux": {
-      "command": "curl -fsSL https://installer.dev/installer/demo/linux | sh",
-      "url": "https://installer.dev/installer/demo/linux"
+      "command": "curl -fsSL https://installer.dev/installer/demo/install.sh | sh",
+      "url": "https://installer.dev/installer/demo/install.sh"
     },
-    "macos": { "command": "…", "url": "…" },
+    "macos": {
+      "command": "curl -fsSL https://installer.dev/installer/demo/install.sh | sh",
+      "url": "https://installer.dev/installer/demo/install.sh"
+    },
     "windows": {
-      "command": "irm https://installer.dev/installer/demo/windows | iex",
-      "url": "https://installer.dev/installer/demo/windows"
+      "command": "irm https://installer.dev/installer/demo/install.ps1 | iex",
+      "url": "https://installer.dev/installer/demo/install.ps1"
     }
   },
   "uninstall": {
     "linux": {
-      "command": "curl -fsSL https://un.installer.dev/installer/demo/linux | sh",
-      "url": "https://un.installer.dev/installer/demo/linux"
+      "command": "curl -fsSL https://un.installer.dev/installer/demo/install.sh | sh",
+      "url": "https://un.installer.dev/installer/demo/install.sh"
     },
     "macos": { "command": "…", "url": "…" },
     "windows": { "command": "…", "url": "…" }

@@ -59,9 +59,9 @@ describe("resolveColor", () => {
 
 describe("badge parameters", () => {
   it("round-trips through the query string", () => {
-    const params = { ...defaultBadgeParams, label: "downloads", style: "flat-square" as const, platform: "linux" as const, period: "month" as const, color: "0969DA", logo: false };
+    const params = { ...defaultBadgeParams, label: "downloads", style: "flat-square" as const, platform: "unix" as const, period: "month" as const, color: "0969DA", logo: false };
     const search = badgeSearch(params);
-    expect(search).toBe("?label=downloads&style=flat-square&platform=linux&period=month&color=0969da&logo=false");
+    expect(search).toBe("?label=downloads&style=flat-square&platform=unix&period=month&color=0969da&logo=false");
     expect(parseBadgeParams(new URLSearchParams(search))).toEqual({ ...params, color: "0969da" });
   });
 

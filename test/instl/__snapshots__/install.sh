@@ -9,7 +9,7 @@
 #
 # Installer for github.com/installer/demo
 #
-#   curl -fsSL https://installer.dev/installer/demo/linux | sh
+#   curl -fsSL https://installer.dev/installer/demo/install.sh | sh
 #
 # This script installs the latest release of installer/demo into your home directory.
 # It needs no sudo and touches nothing outside your user account.
@@ -33,7 +33,7 @@ INSTL_REPO='demo'
 INSTL_SLUG='installer/demo'
 INSTL_VERSION="${INSTL_VERSION:-}"
 INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
-instl_windows_command='irm https://installer.dev/installer/demo/windows | iex'
+instl_windows_command='irm https://installer.dev/installer/demo/install.ps1 | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the

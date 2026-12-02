@@ -5,11 +5,23 @@ const origin = "https://installer.dev";
 
 describe("parseScriptRequest", () => {
   it("accepts a regular request", () => {
-    const result = parseScriptRequest({ owner: "installer", repo: "demo", platform: "linux", origin });
+    const result = parseScriptRequest({ owner: "installer", repo: "demo", platform: "install.sh", origin });
     expect(result).toEqual({
       ok: true,
-      value: { owner: "installer", repo: "demo", platform: "linux", action: "install", verbose: false, origin },
+      value: { owner: "installer", repo: "demo", platform: "unix", action: "install", verbose: false, origin },
     });
+  });
+
+  it.each([
+    ["install.sh", "unix"],
+    ["INSTALL.SH", "unix"],
+    ["install.ps1", "windows"],
+    ["linux", "linux"],
+    ["macOS", "macos"],
+    ["windows", "windows"],
+  ])("reads %s as %s", (segment, platform) => {
+    const result = parseScriptRequest({ owner: "a", repo: "b", platform: segment, origin });
+    expect(result.ok && result.value.platform).toBe(platform);
   });
 
   it("keeps a pinned version and drops 'latest'", () => {
@@ -21,6 +33,8 @@ describe("parseScriptRequest", () => {
 
   it.each([
     ["unknown platform", { owner: "a", repo: "b", platform: "solaris" }],
+    ["other script file", { owner: "a", repo: "b", platform: "install.bat" }],
+    ["platform name of a script", { owner: "a", repo: "b", platform: "unix" }],
     ["shell in the owner", { owner: "$(id)", repo: "b", platform: "linux" }],
     ["quote in the repo", { owner: "a", repo: "b'c", platform: "linux" }],
     ["quote in the version", { owner: "a", repo: "b", platform: "linux", version: "v1'2" }],

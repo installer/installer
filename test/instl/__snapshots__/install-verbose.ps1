@@ -6,18 +6,17 @@
 #    Install scripts for GitHub releases      https://installer.dev
 # ------------------------------------------------------------------
 #
-# Updater for every installer.dev install
+# Installer for github.com/installer/demo
 #
-#   irm https://update.installer.dev/windows | iex
+#   irm https://installer.dev/installer/demo/install.ps1/verbose | iex
 #
-# This script updates every installer.dev install in your home directory to its latest release.
-# Pinned installs keep their version.
+# This script installs the latest release of installer/demo into your home directory.
 # It needs no admin rights and touches nothing outside your user account.
 #
 # Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
 #
-# installer.dev only fetches releases that the maintainers of each project
+# installer.dev only fetches a release that the maintainers of installer/demo
 # published on GitHub. It is not affiliated with them, does not review
 # their releases and is not responsible for their software.
 # Terms: https://installer.dev/terms
@@ -29,11 +28,11 @@
     $ErrorActionPreference = 'Stop'
 
     $InstlOrigin = 'https://installer.dev'
-    $InstlOwner = ''
-    $InstlRepo = ''
-    $InstlSlug = ''
-    $InstlVersion = ''
-    $InstlVerbose = $env:INSTL_VERBOSE -eq '1'
+    $InstlOwner = 'installer'
+    $InstlRepo = 'demo'
+    $InstlSlug = 'installer/demo'
+    $InstlVersion = if ($env:INSTL_VERSION) { $env:INSTL_VERSION } else { '' }
+    $InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $true }
 
     # Shared runtime for the Windows scripts. Runs on Windows PowerShell 5.1 and
     # PowerShell 7. All state lives in $Instl so nothing leaks into the session
@@ -896,121 +895,66 @@
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     }
 
-    # Update flow: finds every install under $Instl.Home by its receipt and
-    # installs the latest release of each. A failure stops only that install.
-    # Pinned installs keep their version.
+    # Install entry point: installs one repository and adds it to the user PATH.
 
-    # The owner/repo a receipt came from, with its original case, from the
-    # source line ("source=https://installer.dev/Owner/Repo").
-    function Get-InstlReceiptRepo([string]$Dir) {
-        $Instl.Receipt = Join-Path $Dir '.instl-receipt'
-        $source = Get-InstlReceipt 'source'
-        if ($source.Count -gt 0) {
-            $parts = @($source[0].TrimEnd('/') -split '/')
-            if ($parts.Count -ge 2 -and $parts[-2] -and $parts[-1]) { return "$($parts[-2])/$($parts[-1])" }
-        }
-        return $Dir.Substring($Instl.Home.Length).Trim('\').Replace('\', '/')
-    }
-
-    function Write-InstlResult([string]$Glyph, [string]$Text) {
-        Write-InstlLine "$Glyph  $($Instl.Scope)$Text"
-    }
-
-    # Joins the non-zero counts: "2 updated, 1 up to date".
-    function Format-InstlSummary([int]$Updated, [int]$Current, [int]$Pinned, [int]$Failed) {
-        $parts = @()
-        if ($Updated) { $parts += "$Updated updated" }
-        if ($Current) { $parts += "$Current up to date" }
-        if ($Pinned) { $parts += "$Pinned pinned" }
-        if ($Failed) { $parts += "$Failed failed" }
-        return $parts -join ', '
+    # Formats a duration for the last line: "412ms", "2.3s", "1m 5s".
+    function Format-InstlDuration([TimeSpan]$Elapsed) {
+        $ms = [long]$Elapsed.TotalMilliseconds
+        if ($ms -lt 1000) { return "${ms}ms" }
+        if ($ms -lt 60000) { return '{0}.{1}s' -f [math]::Floor($ms / 1000), [math]::Floor(($ms % 1000) / 100) }
+        return '{0}m {1}s' -f [math]::Floor($ms / 60000), [math]::Floor(($ms % 60000) / 1000)
     }
 
     function Invoke-Instl {
+        $clock = [Diagnostics.Stopwatch]::StartNew()
         # Windows PowerShell 5.1 downloads far slower while it draws a progress bar.
         $ProgressPreference = 'SilentlyContinue'
         Initialize-InstlNetwork
         Initialize-InstlUi
-        Write-InstlHeader "$(Format-Code 'update') $(Format-Dim 'every install')"
+        Write-InstlHeader (Format-Code "$InstlOwner/$InstlRepo")
         $hostArch = Get-InstlArch
         $avx2 = Test-InstlAvx2
         Write-InstlDebug "PowerShell $($PSVersionTable.PSVersion) arch=$hostArch avx2=$avx2"
-        Resolve-InstlHome
+        Resolve-InstlPaths
+        New-InstlTemp
+        try {
+            $outcome = Install-InstlRelease $hostArch $avx2
+            $Instl.FirstCommand = $outcome.FirstCommand
+            if ($outcome.Result -eq 'current') {
+                Write-InstlStep 'Installed' "$($outcome.Tag) is already installed $(Format-Dim "$($Instl.G.Dot) set INSTL_FORCE=1 to reinstall")"
+                $took = Format-InstlDuration $clock.Elapsed
+                Add-InstlToPath $outcome.Dirs
+                Write-InstlBar
+                Write-InstlEnd "Done in $took. Run $(Format-Command $Instl.FirstCommand) to get started"
+                return
+            }
 
-        $installs = @()
-        if (Test-Path -LiteralPath $Instl.Home) {
-            foreach ($ownerDir in @(Get-ChildItem -LiteralPath $Instl.Home -Directory | Sort-Object Name)) {
-                foreach ($repoDir in @(Get-ChildItem -LiteralPath $ownerDir.FullName -Directory | Sort-Object Name)) {
-                    if (Test-Path -LiteralPath (Join-Path $repoDir.FullName '.instl-receipt')) {
-                        $installs += @{ Dir = $repoDir.FullName; Repo = (Get-InstlReceiptRepo $repoDir.FullName) }
-                    }
+            if ($outcome.Result -eq 'upgraded') {
+                Write-InstlStep 'Upgraded' "$($outcome.Previous) $($Instl.G.Arrow) $($outcome.Tag) $(Format-Dim "$($Instl.G.Dot) $(Format-Tilde $Instl.AppDir)")"
+            } else {
+                Write-InstlStep 'Installed' (Format-Tilde $Instl.AppDir)
+            }
+            $label = 'Commands'
+            foreach ($command in $outcome.Commands) {
+                Write-InstlStep $label "$(Format-Code $command.Name) $(Format-Dim "$($Instl.G.Arrow) $(Format-Tilde (Join-Path $Instl.AppDir $command.File))")"
+                $label = ''
+            }
+            $took = Format-InstlDuration $clock.Elapsed
+
+            Add-InstlToPath $outcome.Dirs
+            foreach ($command in $outcome.Commands) {
+                $first = Get-Command "$($command.Name).exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+                $expected = Join-Path $Instl.AppDir $command.File
+                if ($first -and $first.Source -ine $expected) {
+                    Write-InstlWarn "$(Format-Code $command.Name) resolves to $($first.Source), which comes first on PATH"
                 }
             }
+            Write-InstlBar
+            Write-InstlEnd "Done in $took. Run $(Format-Command $Instl.FirstCommand) to get started"
+        } finally {
+            Step-InstlSettle
+            Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue
         }
-        if ($installs.Count -eq 0) {
-            Write-InstlEnd "Nothing to update, $(Format-Tilde $Instl.Home) holds no installs"
-            return
-        }
-        $noun = if ($installs.Count -eq 1) { 'install' } else { 'installs' }
-        Write-InstlStep 'Found' "$($installs.Count) $noun $(Format-Dim "in $(Format-Tilde $Instl.Home)")"
-        Write-InstlBar
-
-        $width = ($installs | ForEach-Object { $_.Repo.Length } | Measure-Object -Maximum).Maximum
-        $step = "$($Instl.C.Green)$($Instl.G.Step)$($Instl.C.Reset)"
-        $updated = 0; $current = 0; $pinnedCount = 0; $failed = 0
-        $Instl.Quiet = $true
-        $Instl.Batch = $true
-        foreach ($install in $installs) {
-            $Instl.Scope = $install.Repo.PadRight($width) + '  '
-            $Instl.AppDir = $install.Dir
-            $Instl.Receipt = Join-Path $install.Dir '.instl-receipt'
-            $pinned = Get-InstlReceipt 'pinned'
-            if ($pinned.Count -gt 0 -and $pinned[0] -eq 'true') {
-                $version = Get-InstlReceipt 'version'
-                $versionText = if ($version.Count -gt 0) { $version[0] } else { '' }
-                Write-InstlResult "$($Instl.C.Dim)$($Instl.G.Step)$($Instl.C.Reset)" (Format-Dim "$versionText $($Instl.G.Dot) pinned")
-                $pinnedCount++
-                continue
-            }
-
-            # The release lookup and the receipt read these for the current install.
-            $InstlOwner, $InstlRepo = $install.Repo -split '/', 2
-            $InstlSlug = $install.Repo.ToLowerInvariant()
-            $InstlVersion = ''
-            $Instl.Changed = $false
-            New-InstlTemp
-            try {
-                # The name goes into the API path. A receipt without a usable
-                # source line leaves the folder name, which can be anything.
-                if ($install.Repo -notmatch '^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\z') { Stop-Instl "Not a GitHub repository: $($install.Repo)" }
-                $outcome = Install-InstlRelease $hostArch $avx2
-                switch ($outcome.Result) {
-                    'current' { Write-InstlResult $step (Format-Dim "$($outcome.Tag) $($Instl.G.Dot) up to date"); $current++ }
-                    'upgraded' { Write-InstlResult $step "$($outcome.Previous) $($Instl.G.Arrow) $(Format-Em $outcome.Tag)"; $updated++ }
-                    default { Write-InstlResult $step "$(Format-Em $outcome.Tag) $(Format-Dim "$($Instl.G.Dot) reinstalled")"; $updated++ }
-                }
-            } catch [System.OperationCanceledException] {
-                # Stop-Instl already printed the error.
-                $failed++
-            } catch {
-                Write-InstlLine "$($Instl.C.Red)$($Instl.G.Error)$($Instl.C.Reset)  $($Instl.Scope)$(Format-Code $_.Exception.Message)"
-                $failed++
-            } finally {
-                Step-InstlSettle
-                Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue
-            }
-        }
-        $Instl.Scope = ''
-        $Instl.Quiet = $false
-        $Instl.Batch = $false
-
-        Write-InstlBar
-        $summary = Format-InstlSummary $updated $current $pinnedCount $failed
-        if ($failed -gt 0) {
-            Write-InstlEnd "$($Instl.C.Red)$summary$($Instl.C.Reset)"
-            throw [System.OperationCanceledException]::new("installer.dev: $failed of $($installs.Count) updates failed")
-        }
-        Write-InstlEnd "Done. $summary"
     }
 
     Invoke-Instl

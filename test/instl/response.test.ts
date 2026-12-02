@@ -4,8 +4,9 @@ import { machineScriptResponse } from "../../src/lib/instl/response";
 
 describe("machine script response", () => {
   it.each([
+    ["https://update.installer.dev/install.sh", "update", "unix"],
+    ["https://un.instl.sh/Install.PS1", "remove", "windows"],
     ["https://update.installer.dev/linux", "update", "linux"],
-    ["https://un.instl.sh/Windows", "remove", "windows"],
     ["https://remove.installer.dev/macos", "remove", "macos"],
   ] as const)("serves %s", async (url, action, platform) => {
     const response = machineScriptResponse(new URL(url), new URL(url).pathname.slice(1));
@@ -13,13 +14,13 @@ describe("machine script response", () => {
     expect(await response?.text()).toBe(generateMachineScript({ action, platform, origin: "https://installer.dev" }));
   });
 
-  it("answers an unknown platform with a script that fails", async () => {
+  it("answers an unknown script with a script that fails", async () => {
     const response = machineScriptResponse(new URL("https://update.installer.dev/plan9"), "plan9");
     expect(response?.status).toBe(404);
-    expect(await response?.text()).toContain('unknown platform "plan9"');
+    expect(await response?.text()).toContain('unknown script "plan9"');
   });
 
-  it.each(["https://installer.dev/linux", "https://instl.sh/linux", "http://localhost:4321/linux"])("serves nothing on %s", (url) => {
-    expect(machineScriptResponse(new URL(url), "linux")).toBeUndefined();
+  it.each(["https://installer.dev/install.sh", "https://instl.sh/install.sh", "http://localhost:4321/install.sh"])("serves nothing on %s", (url) => {
+    expect(machineScriptResponse(new URL(url), "install.sh")).toBeUndefined();
   });
 });

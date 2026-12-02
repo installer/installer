@@ -24,19 +24,21 @@ afterEach(() => {
 
 describe("script function", () => {
   it("serves the script the generator builds for the route", async () => {
-    const response = serve("https://installer.dev/cli/cli/Linux?version=v2.0.0");
+    const response = serve("https://installer.dev/cli/cli/Install.sh?version=v2.0.0");
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(await response.text()).toBe(
-      generateScript({ owner: "cli", repo: "cli", platform: "linux", action: "install", verbose: false, version: "v2.0.0", origin: "https://installer.dev" }),
+      generateScript({ owner: "cli", repo: "cli", platform: "unix", action: "install", verbose: false, version: "v2.0.0", origin: "https://installer.dev" }),
     );
   });
 
   it.each([
-    ["https://installer.dev/cli/cli/windows/verbose", "$InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $true }"],
-    ["https://installer.dev/cli/cli/linux/uninstall", "Uninstaller for github.com/cli/cli"],
-    ["https://un.instl.sh/cli/cli/linux", "Uninstaller for github.com/cli/cli"],
+    ["https://installer.dev/cli/cli/install.ps1/verbose", "$InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $true }"],
+    ["https://installer.dev/cli/cli/install.sh/uninstall", "Uninstaller for github.com/cli/cli"],
+    ["https://un.instl.sh/cli/cli/install.sh", "Uninstaller for github.com/cli/cli"],
+    ["https://installer.dev/cli/cli/linux", "curl -fsSL https://installer.dev/cli/cli/install.sh | sh"],
+    ["https://installer.dev/cli/cli/windows/verbose", "irm https://installer.dev/cli/cli/install.ps1/verbose | iex"],
   ])("serves %s", async (url, text) => {
     const response = serve(url);
     expect(response.status).toBe(200);
@@ -46,22 +48,26 @@ describe("script function", () => {
   it("answers an invalid request with a script that fails", async () => {
     const response = serve("https://installer.dev/cli/cli/plan9");
     expect(response.status).toBe(404);
-    expect(await response.text()).toContain('unknown platform "plan9"');
+    expect(await response.text()).toContain('unknown script "plan9"');
     expect(waitUntil).not.toHaveBeenCalled();
   });
 
-  it("counts an install after the response", async () => {
+  it.each([
+    ["install.sh", "unix"],
+    ["install.ps1", "windows"],
+    ["macos", "macos"],
+  ])("counts an install of /%s as %s after the response", async (file, platform) => {
     vi.stubEnv("DATABASE_URL", "postgres://stats");
-    serve("https://instl.sh/Cli/cli/macos");
+    serve(`https://instl.sh/Cli/cli/${file}`);
     await settle();
-    expect(recordInstall).toHaveBeenCalledExactlyOnceWith("postgres://stats", expect.objectContaining({ owner: "Cli", repo: "cli", platform: "macos" }));
+    expect(recordInstall).toHaveBeenCalledExactlyOnceWith("postgres://stats", expect.objectContaining({ owner: "Cli", repo: "cli", platform }));
   });
 
   it("counts no browser, no uninstall, and nothing without a database", async () => {
-    serve("https://installer.dev/cli/cli/linux");
+    serve("https://installer.dev/cli/cli/install.sh");
     vi.stubEnv("DATABASE_URL", "postgres://stats");
-    serve("https://installer.dev/cli/cli/linux", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0");
-    serve("https://installer.dev/cli/cli/linux/uninstall");
+    serve("https://installer.dev/cli/cli/install.sh", "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0");
+    serve("https://installer.dev/cli/cli/install.sh/uninstall");
     await settle();
     expect(recordInstall).not.toHaveBeenCalled();
   });

@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { commandsFor, type PlatformCommand } from "../lib/instl/commands";
-import { isValidOwner, isValidRepo, type Platform } from "../lib/instl/request";
+import { commandPlatforms, isValidOwner, isValidRepo, type CommandPlatform } from "../lib/instl/request";
 import { useRepoInput } from "./repoInput";
 import { Corners, CopyIcon, detectPlatform, Segmented, useCopy } from "./ui";
 
@@ -22,17 +22,17 @@ export function parseRepoInput(input: string): { owner: string; repo: string } |
 
 /**
  * Colors the parts of a command a reader has to recognize: the repository in
- * the accent, the platform in blue, the shell plumbing around them muted.
+ * the accent, the script file in blue, the shell plumbing around them muted.
  */
 function CommandText({ command }: { command: string }) {
   const match = /^(.*?)(https?:\/\/[^/]+\/)([^/]+\/[^/]+)\/([^/\s?]+)(.*)$/.exec(command);
   if (!match) return <>{command}</>;
-  const [, program, origin, repository, platform, rest] = match;
+  const [, program, origin, repository, file, rest] = match;
   return (
     <>
       <span className="text-muted">{program}</span>
       {origin}
-      <span className="font-semibold text-accent">{repository}</span>/<span className="text-blue">{platform}</span>
+      <span className="font-semibold text-accent">{repository}</span>/<span className="text-blue">{file}</span>
       <span className="text-muted">{rest}</span>
     </>
   );
@@ -51,7 +51,7 @@ export function normalizeInput(value: string): string {
 export default function CommandBuilder() {
   const inputId = useId();
   const [input, setInput] = useRepoInput();
-  const [platform, setPlatform] = useState<Platform>("linux");
+  const [platform, setPlatform] = useState<CommandPlatform>("unix");
   const [copied, copy] = useCopy();
 
   useEffect(() => setPlatform(detectPlatform()), []);
@@ -61,8 +61,8 @@ export default function CommandBuilder() {
   const slug = `${target.owner}/${target.repo}`;
   const empty = input.trim() === "";
   const invalid = !empty && !parsed;
-  const commands = commandsFor(target.owner, target.repo);
-  const current = commands.find((c) => c.platform === platform) as PlatformCommand;
+  const commands = commandsFor(target.owner, target.repo, commandPlatforms);
+  const current = commands.find((c) => c.platform === platform) as PlatformCommand<CommandPlatform>;
 
   function openPage(event: FormEvent) {
     event.preventDefault();

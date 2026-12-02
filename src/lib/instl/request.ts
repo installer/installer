@@ -1,7 +1,42 @@
-/** Platforms with a script route. Linux and macOS share the POSIX script. */
+/** The operating systems a repository gets a command for. */
 export const platforms = ["linux", "macos", "windows"] as const;
 
 export type Platform = (typeof platforms)[number];
+
+/**
+ * What a script route serves. Linux and macOS share the POSIX script at
+ * /install.sh, so a request for it is "unix": the server cannot tell the two
+ * apart. The older routes /linux, /macos and /windows keep working.
+ */
+export const scriptPlatforms = ["unix", "linux", "macos", "windows"] as const;
+
+export type ScriptPlatform = (typeof scriptPlatforms)[number];
+
+/** The script platforms a page offers a command for, one per script file. */
+export const commandPlatforms = ["unix", "windows"] as const satisfies readonly ScriptPlatform[];
+
+export type CommandPlatform = (typeof commandPlatforms)[number];
+
+/** The file name of a script in its URL. */
+export type ScriptFile = "install.sh" | "install.ps1";
+
+export function scriptFile(platform: ScriptPlatform): ScriptFile {
+  return platform === "windows" ? "install.ps1" : "install.sh";
+}
+
+const scriptFilePlatforms: Record<ScriptFile, ScriptPlatform> = { "install.sh": "unix", "install.ps1": "windows" };
+
+/**
+ * Reads the last segment of a script URL: a script file, or a platform in
+ * the older form. Case does not matter.
+ */
+export function parseScriptPlatform(segment: string): ScriptPlatform | undefined {
+  const value = segment.toLowerCase();
+  if (Object.hasOwn(scriptFilePlatforms, value)) return scriptFilePlatforms[value as ScriptFile];
+  return isPlatform(value) ? value : undefined;
+}
+
+const unknownScript = (segment: string) => `unknown script "${segment}". Use install.sh on Linux and macOS, or install.ps1 on Windows.`;
 
 export type Action = "install" | "uninstall";
 
@@ -9,7 +44,7 @@ export type Action = "install" | "uninstall";
 export interface ScriptRequest {
   owner: string;
   repo: string;
-  platform: Platform;
+  platform: ScriptPlatform;
   action: Action;
   verbose: boolean;
   /** Release tag to install instead of the latest release. */
@@ -24,7 +59,7 @@ export type MachineAction = "update" | "remove";
 /** A validated request for a machine-wide script. */
 export interface MachineScriptRequest {
   action: MachineAction;
-  platform: Platform;
+  platform: ScriptPlatform;
   /** Base URL of the site, used in messages and receipts. */
   origin: string;
 }
@@ -67,10 +102,9 @@ export interface RawScriptRequest {
 
 /** Validates route parameters into a request every generator can trust. */
 export function parseScriptRequest(raw: RawScriptRequest): ParseResult<ScriptRequest> {
-  const { owner = "", repo = "", platform = "" } = raw;
-  if (!isPlatform(platform)) {
-    return { ok: false, error: `unknown platform "${platform}". Use linux, macos or windows.` };
-  }
+  const { owner = "", repo = "" } = raw;
+  const platform = parseScriptPlatform(raw.platform ?? "");
+  if (!platform) return { ok: false, error: unknownScript(raw.platform ?? "") };
   if (!isValidOwner(owner) || !isValidRepo(repo)) {
     return { ok: false, error: `"${owner}/${repo}" is not a valid GitHub repository name.` };
   }
@@ -94,9 +128,7 @@ export function parseScriptRequest(raw: RawScriptRequest): ParseResult<ScriptReq
 
 /** Validates the platform of a machine-wide script request. */
 export function parseMachineScriptRequest(raw: { action: MachineAction; platform: string | undefined; origin: string }): ParseResult<MachineScriptRequest> {
-  const platform = raw.platform ?? "";
-  if (!isPlatform(platform)) {
-    return { ok: false, error: `unknown platform "${platform}". Use linux, macos or windows.` };
-  }
+  const platform = parseScriptPlatform(raw.platform ?? "");
+  if (!platform) return { ok: false, error: unknownScript(raw.platform ?? "") };
   return { ok: true, value: { action: raw.action, platform, origin: raw.origin } };
 }

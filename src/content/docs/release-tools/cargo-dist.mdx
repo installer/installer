@@ -39,22 +39,16 @@ jobs:
 
           ## Install
 
-          **Linux**
+          **macOS & Linux**
 
           ```sh
-          curl -fsSL https://installer.dev/${{ github.repository }}/linux | sh
-          ```
-
-          **macOS**
-
-          ```sh
-          curl -fsSL https://installer.dev/${{ github.repository }}/macos | sh
+          curl -fsSL https://installer.dev/${{ github.repository }}/install.sh | sh
           ```
 
           **Windows** (PowerShell)
 
           ```powershell
-          irm https://installer.dev/${{ github.repository }}/windows | iex
+          irm https://installer.dev/${{ github.repository }}/install.ps1 | iex
           ```
           EOF
           gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file notes.md

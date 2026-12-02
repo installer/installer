@@ -1,7 +1,19 @@
-import type { Platform } from "../instl";
+import { commandPlatforms, type CommandPlatform, type ScriptPlatform } from "../instl";
 
-/** Opacity of the accent color that stands for each platform in the stats charts. */
-export const platformShade: Record<Platform, number> = { linux: 1, macos: 0.6, windows: 0.3 };
+/**
+ * The platforms the stats pages show, one per script file. install.sh serves
+ * Linux and macOS alike, so the counts of the older /linux and /macos URLs
+ * join it.
+ */
+export const platformGroups: Record<CommandPlatform, readonly ScriptPlatform[]> = { unix: ["unix", "linux", "macos"], windows: ["windows"] };
+
+/** Sums counts per script platform into the groups the stats pages show. */
+export function groupCounts(counts: Record<ScriptPlatform, number>): Record<CommandPlatform, number> {
+  return Object.fromEntries(commandPlatforms.map((group) => [group, platformGroups[group].reduce((sum, platform) => sum + counts[platform], 0)])) as Record<CommandPlatform, number>;
+}
+
+/** Opacity of the accent color that stands for each platform group in the stats charts. */
+export const platformShade: Record<CommandPlatform, number> = { unix: 1, windows: 0.4 };
 
 /** Compact count for badges and tight layouts: 999, 1.2k, 12k, 1.2M. */
 export function compactCount(value: number): string {

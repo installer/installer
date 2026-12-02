@@ -41,15 +41,19 @@ describe("environmentVariables", () => {
 describe("scriptOptions", () => {
   it("builds the script URL templates of production", () => {
     expect(scriptOptions("https://installer.dev").scripts).toEqual({
-      install: "https://installer.dev/{owner}/{repo}/{platform}",
-      installVerbose: "https://installer.dev/{owner}/{repo}/{platform}/verbose",
-      uninstall: "https://un.installer.dev/{owner}/{repo}/{platform}",
-      update: "https://update.installer.dev/{platform}",
-      remove: "https://un.installer.dev/{platform}",
+      install: "https://installer.dev/{owner}/{repo}/{script}",
+      installVerbose: "https://installer.dev/{owner}/{repo}/{script}/verbose",
+      uninstall: "https://un.installer.dev/{owner}/{repo}/{script}",
+      update: "https://update.installer.dev/{script}",
+      remove: "https://un.installer.dev/{script}",
     });
   });
 
+  it("names the script file of every platform", () => {
+    expect(scriptOptions("https://installer.dev").scriptFiles).toEqual({ linux: "install.sh", macos: "install.sh", windows: "install.ps1" });
+  });
+
   it("falls back to the uninstall path where the origin has no subdomains", () => {
-    expect(scriptOptions("http://localhost:4321").scripts.uninstall).toBe("http://localhost:4321/{owner}/{repo}/{platform}/uninstall");
+    expect(scriptOptions("http://localhost:4321").scripts.uninstall).toBe("http://localhost:4321/{owner}/{repo}/{script}/uninstall");
   });
 });

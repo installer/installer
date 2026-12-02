@@ -1,5 +1,5 @@
 import { domains } from "./hosts";
-import { platforms, type Platform } from "./request";
+import { platforms, scriptFile, type Platform, type ScriptFile } from "./request";
 import { machineScriptUrl, scriptUrl } from "./urls";
 
 /** An environment variable the generated scripts read at run time. */
@@ -61,7 +61,9 @@ export const queryParameters: QueryParameter[] = [
 export interface ScriptOptions {
   domains: string[];
   platforms: Platform[];
-  /** URL templates with {owner}, {repo} and {platform} in braces. */
+  /** The script file for each platform: install.sh for Linux and macOS, install.ps1 for Windows. */
+  scriptFiles: Record<Platform, ScriptFile>;
+  /** URL templates with {owner}, {repo} and {script} in braces. {script} is one of scriptFiles. */
   scripts: {
     install: string;
     installVerbose: string;
@@ -75,20 +77,21 @@ export interface ScriptOptions {
 
 // Builds URL templates with the same functions that build real URLs, so the
 // two cannot drift apart. The braces only ever reach the URL as text.
-const platformTemplate = "{platform}" as Platform;
+const scriptTemplate = (url: string) => url.replace("/install.sh", "/{script}");
 
 /** The script options for scripts served from `origin`. */
 export function scriptOptions(origin: string): ScriptOptions {
-  const repoScript = { owner: "{owner}", repo: "{repo}", platform: platformTemplate, origin, verbose: false } as const;
+  const repoScript = { owner: "{owner}", repo: "{repo}", platform: "unix", origin, verbose: false } as const;
   return {
     domains: [...domains],
     platforms: [...platforms],
+    scriptFiles: Object.fromEntries(platforms.map((platform) => [platform, scriptFile(platform)])) as Record<Platform, ScriptFile>,
     scripts: {
-      install: scriptUrl({ ...repoScript, action: "install" }),
-      installVerbose: scriptUrl({ ...repoScript, action: "install", verbose: true }),
-      uninstall: scriptUrl({ ...repoScript, action: "uninstall" }),
-      update: machineScriptUrl({ action: "update", platform: platformTemplate, origin }),
-      remove: machineScriptUrl({ action: "remove", platform: platformTemplate, origin }),
+      install: scriptTemplate(scriptUrl({ ...repoScript, action: "install" })),
+      installVerbose: scriptTemplate(scriptUrl({ ...repoScript, action: "install", verbose: true })),
+      uninstall: scriptTemplate(scriptUrl({ ...repoScript, action: "uninstall" })),
+      update: scriptTemplate(machineScriptUrl({ action: "update", platform: "unix", origin })),
+      remove: scriptTemplate(machineScriptUrl({ action: "remove", platform: "unix", origin })),
     },
     parameters: queryParameters,
     environment: environmentVariables,

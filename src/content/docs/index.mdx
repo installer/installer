@@ -16,21 +16,19 @@ Replace `YOUR/REPO` with the repository, for example `installer/demo`.
 On Linux and macOS, run this in a terminal:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux | sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh | sh
 ```
-
-The `macos` URL serves the same script, so either one works on both systems.
 
 On Windows, run this in PowerShell:
 
 ```powershell
-irm https://installer.dev/YOUR/REPO/windows | iex
+irm https://installer.dev/YOUR/REPO/install.ps1 | iex
 ```
 
 To try it first, install the demo project and run it:
 
 ```sh
-curl -fsSL https://installer.dev/installer/demo/linux | sh
+curl -fsSL https://installer.dev/installer/demo/install.sh | sh
 installer-demo
 ```
 
@@ -39,7 +37,7 @@ installer-demo
 The script runs with your user's rights, so read it before you run it. Open the script URL in a browser, or page through it in the terminal:
 
 ```sh
-curl -fsSL https://installer.dev/installer/demo/linux | less
+curl -fsSL https://installer.dev/installer/demo/install.sh | less
 ```
 
 The same URL returns the same script for everyone. The server makes no decisions. The script asks GitHub for the release from your machine, so every decision it makes is in the text you just read. [How it works](/docs/how-it-works) walks through each step.

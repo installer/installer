@@ -1,12 +1,9 @@
 import { useId, useState, type ReactNode } from "react";
-import type { Platform } from "../lib/instl/request";
+import type { CommandPlatform } from "../lib/instl/request";
 
-/** The visitor's platform from the user agent. Linux when unsure. */
-export function detectPlatform(): Platform {
-  const agent = navigator.userAgent;
-  if (/Windows/i.test(agent)) return "windows";
-  if (/Mac OS X|Macintosh/i.test(agent)) return "macos";
-  return "linux";
+/** The script for the visitor's platform from the user agent: install.ps1 on Windows, install.sh everywhere else. */
+export function detectPlatform(): CommandPlatform {
+  return /Windows/i.test(navigator.userAgent) ? "windows" : "unix";
 }
 
 /**

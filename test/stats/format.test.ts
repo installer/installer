@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCount, fillDays, fullCount, recentCounts, windowStart } from "../../src/lib/stats";
+import { compactCount, fillDays, fullCount, groupCounts, recentCounts, windowStart } from "../../src/lib/stats";
 
 describe("compactCount", () => {
   it.each([
@@ -30,12 +30,13 @@ describe("daily windows", () => {
   it("fills missing days with zero", () => {
     const rows = [
       { day: "2026-03-01", platform: "linux", count: "4" },
+      { day: "2026-03-01", platform: "unix", count: 2 },
       { day: "2026-03-01", platform: "windows", count: 1 },
     ];
     expect(fillDays(rows, 3, today)).toEqual([
-      { day: "2026-02-28", count: 0, platforms: { linux: 0, macos: 0, windows: 0 } },
-      { day: "2026-03-01", count: 5, platforms: { linux: 4, macos: 0, windows: 1 } },
-      { day: "2026-03-02", count: 0, platforms: { linux: 0, macos: 0, windows: 0 } },
+      { day: "2026-02-28", count: 0, platforms: { unix: 0, linux: 0, macos: 0, windows: 0 } },
+      { day: "2026-03-01", count: 7, platforms: { unix: 2, linux: 4, macos: 0, windows: 1 } },
+      { day: "2026-03-02", count: 0, platforms: { unix: 0, linux: 0, macos: 0, windows: 0 } },
     ]);
   });
 
@@ -47,8 +48,12 @@ describe("daily windows", () => {
       { day: "2026-01-31", platform: "linux", count: 7 },
     ];
     expect(recentCounts(fillDays(rows, 90, today))).toEqual({
-      week: { installs: 5, platforms: { linux: 2, macos: 3, windows: 0 } },
-      month: { installs: 10, platforms: { linux: 2, macos: 3, windows: 5 } },
+      week: { installs: 5, platforms: { unix: 0, linux: 2, macos: 3, windows: 0 } },
+      month: { installs: 10, platforms: { unix: 0, linux: 2, macos: 3, windows: 5 } },
     });
+  });
+
+  it("groups the counts of install.sh and the older /linux and /macos URLs", () => {
+    expect(groupCounts({ unix: 5, linux: 4, macos: 3, windows: 2 })).toEqual({ unix: 12, windows: 2 });
   });
 });

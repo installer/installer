@@ -17,16 +17,17 @@ Every URL works on `installer.dev` and on the short domain `instl.sh`. Both serv
 
 | URL | Script |
 | --- | --- |
-| `installer.dev/YOUR/REPO/linux` | Installs the latest release. Same script as `/macos`. |
-| `installer.dev/YOUR/REPO/macos` | Installs the latest release. Same script as `/linux`. |
-| `installer.dev/YOUR/REPO/windows` | Installs the latest release, for PowerShell. |
-| `installer.dev/YOUR/REPO/PLATFORM/verbose` | Installs and prints every decision. |
+| `installer.dev/YOUR/REPO/install.sh` | Installs the latest release on Linux and macOS. |
+| `installer.dev/YOUR/REPO/install.ps1` | Installs the latest release on Windows, for PowerShell. |
+| `installer.dev/YOUR/REPO/install.sh/verbose` | Installs and prints every decision. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
-| `un.installer.dev/YOUR/REPO/PLATFORM` | Removes the install. `installer.dev/YOUR/REPO/PLATFORM/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
-| `un.installer.dev/PLATFORM` | Removes every install and its PATH changes. See [Remove everything](/docs/uninstall#remove-everything). |
-| `update.installer.dev/PLATFORM` | Updates every install to its latest release. See [Update](/docs/update). |
+| `un.installer.dev/YOUR/REPO/install.sh` | Removes the install. `installer.dev/YOUR/REPO/install.sh/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
+| `un.installer.dev/install.sh` | Removes every install and its PATH changes. See [Remove everything](/docs/uninstall#remove-everything). |
+| `update.installer.dev/install.sh` | Updates every install to its latest release. See [Update](/docs/update). |
 
-Unknown platforms and invalid names return `404` with a body that prints an error and exits with status 1 when piped into `sh`.
+Every URL with `install.sh` also takes `install.ps1` for the Windows script. The older `/linux`, `/macos` and `/windows` paths keep working and serve the same scripts.
+
+Unknown script files and invalid names return `404` with a body that prints an error and exits with status 1 when piped into `sh`.
 
 ## Environment variables
 
@@ -53,13 +54,13 @@ The script reads these variables at run time. Environment variables override the
 In `sh`, put the variable in front of the shell that runs the script, not in front of `curl`:
 
 ```sh
-curl -fsSL https://installer.dev/YOUR/REPO/linux | INSTL_VERSION=v1.2.3 sh
+curl -fsSL https://installer.dev/YOUR/REPO/install.sh | INSTL_VERSION=v1.2.3 sh
 ```
 
 In PowerShell, set it in the session first:
 
 ```powershell
-$env:INSTL_VERSION = 'v1.2.3'; irm https://installer.dev/YOUR/REPO/windows | iex
+$env:INSTL_VERSION = 'v1.2.3'; irm https://installer.dev/YOUR/REPO/install.ps1 | iex
 ```
 
 ## Exit status

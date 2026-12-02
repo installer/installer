@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
-import type { Platform } from "../instl";
+import type { ScriptPlatform } from "../instl";
 import type { StatsDatabase } from "./client";
 import { installs } from "./schema";
 
 export interface InstallEvent {
   owner: string;
   repo: string;
-  platform: Platform;
+  platform: ScriptPlatform;
   /** Defaults to now. */
   at?: Date;
 }

@@ -17,7 +17,8 @@ Use this endpoint to build install commands for any repository in a tool, or to 
 | --- | --- | --- |
 | `domains` | array | The domains that serve the scripts, `installer.dev` first. |
 | `platforms` | array | `linux`, `macos` and `windows`. |
-| `scripts` | object | URL templates of the scripts, with `{owner}`, `{repo}` and `{platform}` to fill in. |
+| `scriptFiles` | object | The script file of each platform: `install.sh` for `linux` and `macos`, `install.ps1` for `windows`. |
+| `scripts` | object | URL templates of the scripts, with `{owner}`, `{repo}` and `{script}` to fill in. `{script}` is a value of `scriptFiles`. |
 | `parameters` | array | The query parameters of the repository script URLs. |
 | `environment` | array | The environment variables the scripts read at run time. |
 
@@ -45,12 +46,13 @@ Each entry of `environment` has these fields:
 {
   "domains": ["installer.dev", "instl.sh"],
   "platforms": ["linux", "macos", "windows"],
+  "scriptFiles": { "linux": "install.sh", "macos": "install.sh", "windows": "install.ps1" },
   "scripts": {
-    "install": "https://installer.dev/{owner}/{repo}/{platform}",
-    "installVerbose": "https://installer.dev/{owner}/{repo}/{platform}/verbose",
-    "uninstall": "https://un.installer.dev/{owner}/{repo}/{platform}",
-    "update": "https://update.installer.dev/{platform}",
-    "remove": "https://un.installer.dev/{platform}"
+    "install": "https://installer.dev/{owner}/{repo}/{script}",
+    "installVerbose": "https://installer.dev/{owner}/{repo}/{script}/verbose",
+    "uninstall": "https://un.installer.dev/{owner}/{repo}/{script}",
+    "update": "https://update.installer.dev/{script}",
+    "remove": "https://un.installer.dev/{script}"
   },
   "parameters": [{ "name": "version", "default": null, "description": "…" }],
   "environment": [

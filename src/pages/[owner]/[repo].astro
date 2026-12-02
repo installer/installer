@@ -4,10 +4,10 @@ import CopyButton from "../../components/CopyButton.astro";
 import DailyChart from "../../components/DailyChart.astro";
 import InstallConfigurator from "../../components/InstallConfigurator";
 import Base from "../../layouts/Base.astro";
-import { platformNames, platforms, primaryOrigin } from "../../lib/instl";
+import { commandPlatforms, commandsFor, platformNames } from "../../lib/instl";
 import { repoParams, statsCacheControl, statsErrorCacheControl } from "../../lib/server/http";
 import { getStatsDatabase } from "../../lib/server/stats";
-import { fullCount, getBadgeCounts, getRepoStats, historyDays, listingThreshold, platformShade, type BadgeCounts, type RepoStats } from "../../lib/stats";
+import { fullCount, getBadgeCounts, getRepoStats, groupCounts, historyDays, listingThreshold, platformShade, type BadgeCounts, type RepoStats } from "../../lib/stats";
 
 export const prerender = false;
 
@@ -30,37 +30,23 @@ if (db) {
 }
 Astro.response.headers.set("Cache-Control", stats ? statsCacheControl : statsErrorCacheControl);
 
-const site = primaryOrigin;
 const readmeMarkdown = [
   "## Install",
-  "",
-  "**Linux**",
-  "",
-  "```sh",
-  `curl -fsSL ${site}/${slug}/linux | sh`,
-  "```",
-  "",
-  "**macOS**",
-  "",
-  "```sh",
-  `curl -fsSL ${site}/${slug}/macos | sh`,
-  "```",
-  "",
-  "**Windows** (PowerShell)",
-  "",
-  "```powershell",
-  `irm ${site}/${slug}/windows | iex`,
-  "```",
+  ...commandsFor(owner, repo, commandPlatforms).flatMap(({ platform, name, command }) =>
+    platform === "windows" ? ["", `**${name}** (PowerShell)`, "", "```powershell", command, "```"] : ["", `**${name}**`, "", "```sh", command, "```"],
+  ),
 ].join("\n");
 const indexable = (stats?.total ?? 0) >= listingThreshold;
 
 // Shares of the platforms, drawn as one bar: the accent, fading per platform.
-const shares = stats
-  ? platforms.map((platform) => ({
+const grouped = stats && groupCounts(stats.platforms);
+const total = stats?.total ?? 0;
+const shares = grouped
+  ? commandPlatforms.map((platform) => ({
       platform,
       name: platformNames[platform],
-      count: stats.platforms[platform],
-      percent: stats.total ? (stats.platforms[platform] / stats.total) * 100 : 0,
+      count: grouped[platform],
+      percent: total ? (grouped[platform] / total) * 100 : 0,
       opacity: platformShade[platform],
     }))
   : [];
