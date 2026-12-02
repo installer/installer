@@ -59,6 +59,48 @@ const hosts: HostRow[] = [
   { scope: "machine", action: "remove", text: "Removes every project and the PATH lines they added, after asking.", href: "/docs/uninstall#remove-everything" },
 ];
 
+// What a maintainer gets for pasting one line into the README.
+const reasons: { title: string; text: string; link?: { href: string; label: string } }[] = [
+  {
+    title: "No install script to maintain",
+    text: "musl, Rosetta 2, ARM, busybox ash and Windows PowerShell 5.1 are already handled. A fix to the script reaches every repository at once.",
+  },
+  {
+    title: "Anyone can paste one line",
+    text: "Your users need a terminal, not a package manager. That counts when a project reaches people who never installed Homebrew.",
+  },
+  {
+    title: "Windows from the same URL",
+    text: "One repository URL serves a POSIX sh script for macOS and Linux and a PowerShell script for Windows.",
+  },
+  {
+    title: "Safe by default",
+    text: "Every download has to match its SHA-256. The script never asks for admin rights, and anyone can read it before running it.",
+    link: { href: "/docs/security", label: "Security" },
+  },
+  {
+    title: "No lock-in",
+    text: "Installed programs never call installer.dev. To serve the script yourself, download it once and host it next to your releases.",
+    link: { href: "/docs/self-hosting", label: "Self-hosting" },
+  },
+  {
+    title: "Installs, badge and release notes",
+    text: "Your repository's page counts installs per platform and builds a README badge. Release tools add the commands to every release.",
+    link: { href: "/docs/release-tools", label: "Release tools" },
+  },
+];
+
+// Package managers against installer.dev, one row per question a maintainer asks.
+const comparison: { question: string; packageManager: string; installer: string }[] = [
+  { question: "Ready", packageManager: "After a repository accepts your project, or once you run your own tap", installer: "With your first release" },
+  { question: "Your users need", packageManager: "That package manager, installed and set up", installer: "A terminal or PowerShell" },
+  { question: "Platforms", packageManager: "One package manager per system", installer: "macOS, Linux and Windows from one URL" },
+  { question: "Work per release", packageManager: "Update the formula or manifest, by hand or with a bot", installer: "None" },
+  { question: "In CI", packageManager: "Install or update the package manager first", installer: "One line, and on GitHub Actions the command lands on PATH" },
+  { question: "Install time", packageManager: "Often several seconds, index update included", installer: "Mostly under 1s" },
+  { question: "Update and uninstall", packageManager: "Yes", installer: "Yes, through update.installer.dev and un.installer.dev" },
+];
+
 // A typical release, split into the parts the script matches on.
 const releaseFiles = [
   { os: "linux", arch: "amd64", ext: ".tar.gz" },
@@ -70,6 +112,21 @@ const releaseFiles = [
 // Answers are HTML limited to <a> and <code>, because the same text goes into
 // the FAQPage structured data below.
 const faq = [
+  {
+    question: "Does my repository need a config file?",
+    answer:
+      'No. A public release with one archive or binary per platform is enough, and the file names from GoReleaser, cargo-dist and most CI templates already work. If the script picks the wrong file, <a href="/docs/maintainers">Make your releases installable</a> shows how to name them.',
+  },
+  {
+    question: "What happens if installer.dev goes down?",
+    answer:
+      'The script route runs in five regions on four continents and answers without GitHub or the database, so one failing region or a database outage changes no response. Programs that are already installed never call installer.dev. If you want no dependency on the service at all, <a href="/docs/self-hosting">serve the script yourself</a>.',
+  },
+  {
+    question: "Can I see how many people install my project?",
+    answer:
+      'Yes. Your repository\'s page, such as <a href="/installer/demo">installer.dev/installer/demo</a>, shows the installs per day and platform. The count stores the repository, the platform and the day, nothing about the user.',
+  },
   {
     question: "Is it safe to pipe the script into my shell?",
     answer:
@@ -89,11 +146,6 @@ const faq = [
     question: "Do I need sudo or admin rights?",
     answer:
       "No. The script installs into your home directory: <code>~/.local</code> on Linux and macOS, <code>%LOCALAPPDATA%</code> on Windows. Run as root, it installs to <code>/usr/local</code> instead.",
-  },
-  {
-    question: "Does my repository need a config file?",
-    answer:
-      'No. A public release with one archive or binary per platform is enough, and the file names from GoReleaser, cargo-dist and most CI templates already work. If the script picks the wrong file, <a href="/docs/maintainers">Make your releases installable</a> shows how to name them.',
   },
   {
     question: "How do I install a specific version?",
@@ -132,13 +184,13 @@ const faqSchema = {
 };
 ---
 
-<Base title="installer" description="One command installs the latest release of a public GitHub repository on Linux, macOS or Windows. The repository needs no setup, and the install needs no admin rights.">
+<Base title="installer" description="Give your GitHub releases a one-line install for macOS, Linux and Windows. No install script to maintain, no config file, and no admin rights for your users.">
   <main>
     <section class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
       <div>
-        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-[3.25rem] sm:leading-[1.08]">Install any GitHub release with one command.</h1>
+        <h1 class="text-4xl font-semibold tracking-tight text-balance sm:text-[3.25rem] sm:leading-[1.08]">Give your GitHub releases a one&#8209;line install.</h1>
         <p class="mt-6 max-w-lg text-lg leading-relaxed text-pretty text-muted">
-          Put a public GitHub repository in the URL and installer.dev returns a script that installs its latest release. The repository needs no config file, and the script never asks for admin rights.
+          installer.dev turns the releases you already publish into install commands for macOS, Linux and Windows. Your users paste one line, and you maintain no install script.
         </p>
         <div class="mt-10">
           <CommandBuilder client:load />
@@ -147,10 +199,126 @@ const faqSchema = {
       <Terminal />
     </section>
 
+    <section class="mx-auto mt-28 max-w-6xl px-4 sm:px-6" aria-labelledby="why">
+      <div class="grid grid-cols-1 gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-baseline">
+        <h2 id="why" class="text-3xl font-semibold tracking-tight text-balance">Stop maintaining install scripts</h2>
+        <p class="max-w-xl text-lg leading-relaxed text-pretty text-muted">
+          Every project with a release ends up writing its own <code class="font-mono text-[0.875em] text-fg">install.sh</code>, and every one of them breaks on a different system. installer.dev is that script, written once and tested against real release layouts.
+        </p>
+      </div>
+      <ul class="mt-12 grid grid-cols-1 gap-x-12 gap-y-10 sm:grid-cols-2 lg:mt-16 lg:grid-cols-3">
+        {
+          reasons.map(({ title, text, link }) => (
+            <li class="border-t border-fg pt-5">
+              <h3 class="font-medium">{title}</h3>
+              <p class="mt-2 leading-relaxed text-pretty text-muted">
+                {text}
+                {link && (
+                  <>
+                    {" "}
+                    <a href={link.href} class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">
+                      {link.label}
+                    </a>
+                  </>
+                )}
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="mx-auto mt-24 max-w-6xl px-4 sm:mt-28 sm:px-6" aria-labelledby="package-managers">
+      <div class="grid grid-cols-1 gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:items-baseline">
+        <h2 id="package-managers" class="text-3xl font-semibold tracking-tight text-balance">Before and beside package managers</h2>
+        <p class="max-w-xl text-lg leading-relaxed text-pretty text-muted">
+          Homebrew, winget and apt work well once your project is in them. Until then, and for every user who doesn't run one, the one-liner covers the install.
+        </p>
+      </div>
+      <figure class="mt-12 lg:mt-16">
+        <table class="comparison w-full text-left">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only">Question</span></th>
+              <th scope="col" class="font-medium">Package manager</th>
+              <th scope="col" class="installer font-medium">installer.dev</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              comparison.map(({ question, packageManager, installer }) => (
+                <tr>
+                  <th scope="row" class="font-medium">{question}</th>
+                  <td class="text-muted">
+                    <span class="label sm:sr-only">Package manager </span>
+                    {packageManager}
+                  </td>
+                  <td class="installer">
+                    <span class="label sm:sr-only">installer.dev </span>
+                    {installer}
+                  </td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+        <figcaption class="mt-6 max-w-2xl leading-relaxed text-pretty text-muted">
+          A package manager still wins on discovery, dependencies and system integration. Keep your tap and put both commands in your README.
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-2 lg:items-center" aria-labelledby="releases">
+      <div>
+        <h2 id="releases" class="text-3xl font-semibold tracking-tight text-balance">Works with the release you already publish</h2>
+        <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
+          If your release has one archive or binary per platform, the commands already work. File names from GoReleaser, cargo-dist and most CI templates need no
+          changes.
+        </p>
+        <p class="mt-4 max-w-lg leading-relaxed text-muted">
+          Each repository also gets a page with a README section to copy, a command builder for pinned versions and CI, its install count, and a badge builder. See{" "}
+          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">installer.dev/installer/demo</a>.
+        </p>
+        <p class="mt-8">
+          <a href="/docs/maintainers" class="inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-accent-fg hover:opacity-90">Read the maintainer guide</a>
+        </p>
+      </div>
+      <figure class="overflow-hidden rounded-xl border border-border bg-bg">
+        <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-3 text-sm">
+          <span class="font-medium">Release v1.4.0</span>
+          <span class="text-muted">installing on Linux, arm64</span>
+        </figcaption>
+        <ul class="py-2 font-mono text-[13px] sm:text-sm">
+          {
+            releaseFiles.map(({ os, arch, ext, picked }) => (
+              <li class:list={["flex items-center justify-between gap-4 px-5 py-2", picked && "bg-accent/10"]}>
+                <span class="min-w-0 truncate">
+                  <span class="text-muted">tool_1.4.0_</span>
+                  <span class="text-blue">{os}</span>
+                  <span class="text-muted">_</span>
+                  <span class="text-violet">{arch}</span>
+                  <span class="text-muted">{ext}</span>
+                </span>
+                {picked && <span class="shrink-0 font-sans text-xs font-medium text-accent">picked</span>}
+              </li>
+            ))
+          }
+          <li class="flex items-center justify-between gap-4 px-5 py-2">
+            <span class="text-muted">checksums.txt</span>
+            <span class="shrink-0 font-sans text-xs text-muted">verifies the download</span>
+          </li>
+        </ul>
+        <div class="flex flex-wrap gap-x-5 gap-y-2 border-t border-border px-5 py-3 text-xs text-muted">
+          <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-blue" aria-hidden="true"></span>operating system</span>
+          <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-violet" aria-hidden="true"></span>CPU architecture</span>
+        </div>
+      </figure>
+    </section>
+
     <section class="mt-28 border-y border-border bg-surface py-20 sm:py-24" aria-labelledby="what">
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
         <div class="output-grid grid grid-cols-1 gap-x-12 gap-y-4 lg:items-baseline">
-          <h2 id="what" class="text-3xl font-semibold tracking-tight">What the script does</h2>
+          <h2 id="what" class="text-3xl font-semibold tracking-tight">What your users get</h2>
           <p class="max-w-xl text-lg leading-relaxed text-pretty text-muted">
             The output of the install above, line by line, next to what the script did to print it. The test suite runs every step against real release layouts.{" "}
             <a href="/docs/how-it-works" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
@@ -205,6 +373,9 @@ const faqSchema = {
             Without a repository in the path, the update and uninstall scripts work on every project installer.dev installed for your user. They find them through the
             receipt each install leaves behind.
           </p>
+          <p class="mt-4 leading-relaxed text-pretty text-muted">
+            For maintainers, that means fewer bug reports against old releases, because users upgrade everything with one command.
+          </p>
         </div>
       </div>
 
@@ -218,53 +389,6 @@ const faqSchema = {
       </figure>
     </section>
 
-    <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-2 lg:items-center" aria-labelledby="maintainers">
-      <div>
-        <h2 id="maintainers" class="text-3xl font-semibold tracking-tight">For maintainers</h2>
-        <p class="mt-4 max-w-lg text-lg leading-relaxed text-muted">
-          If your release has one archive or binary per platform, the commands already work. File names from GoReleaser, cargo-dist and most CI templates need no
-          changes.
-        </p>
-        <p class="mt-4 max-w-lg leading-relaxed text-muted">
-          Each repository also gets a page with a command builder for pinned versions and CI, its install count, and a badge builder for your README. See{" "}
-          <a href="/installer/demo" class="font-mono text-sm text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">installer.dev/installer/demo</a>.
-        </p>
-        <p class="mt-8">
-          <a href="/docs/maintainers" class="inline-flex h-10 items-center rounded-lg bg-accent px-5 text-sm font-medium text-accent-fg hover:opacity-90">Read the maintainer guide</a>
-        </p>
-      </div>
-
-      <figure class="overflow-hidden rounded-xl border border-border bg-bg">
-        <figcaption class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-border px-5 py-3 text-sm">
-          <span class="font-medium">Release v1.4.0</span>
-          <span class="text-muted">installing on Linux, arm64</span>
-        </figcaption>
-        <ul class="py-2 font-mono text-[13px] sm:text-sm">
-          {
-            releaseFiles.map(({ os, arch, ext, picked }) => (
-              <li class:list={["flex items-center justify-between gap-4 px-5 py-2", picked && "bg-accent/10"]}>
-                <span class="min-w-0 truncate">
-                  <span class="text-muted">tool_1.4.0_</span>
-                  <span class="text-blue">{os}</span>
-                  <span class="text-muted">_</span>
-                  <span class="text-violet">{arch}</span>
-                  <span class="text-muted">{ext}</span>
-                </span>
-                {picked && <span class="shrink-0 font-sans text-xs font-medium text-accent">picked</span>}
-              </li>
-            ))
-          }
-          <li class="flex items-center justify-between gap-4 px-5 py-2">
-            <span class="text-muted">checksums.txt</span>
-            <span class="shrink-0 font-sans text-xs text-muted">verifies the download</span>
-          </li>
-        </ul>
-        <div class="flex flex-wrap gap-x-5 gap-y-2 border-t border-border px-5 py-3 text-xs text-muted">
-          <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-blue" aria-hidden="true"></span>operating system</span>
-          <span class="inline-flex items-center gap-2"><span class="size-2 rounded-full bg-violet" aria-hidden="true"></span>CPU architecture</span>
-        </div>
-      </figure>
-    </section>
 
     <section class="mx-auto mt-24 grid max-w-6xl grid-cols-1 gap-12 px-4 sm:mt-28 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]" aria-labelledby="faq">
       <div class="lg:sticky lg:top-10 lg:self-start">
@@ -297,6 +421,62 @@ const faqSchema = {
 </Base>
 
 <style>
+  /*
+   * The comparison reads as a table from 40rem up. Below that each row turns
+   * into a block: the question on top, the two answers stacked under it with
+   * their column name in front, because the header row is hidden.
+   */
+  .comparison th,
+  .comparison td {
+    padding: 1rem 1.25rem 1rem 0;
+    vertical-align: top;
+    line-height: 1.6;
+  }
+  .comparison tbody tr {
+    border-top: 1px solid var(--border);
+  }
+  .comparison .installer {
+    padding-left: 1.25rem;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+  .comparison thead .installer {
+    border-radius: 0.75rem 0.75rem 0 0;
+  }
+  .comparison tbody tr:last-child .installer {
+    border-radius: 0 0 0.75rem 0.75rem;
+  }
+  @media (min-width: 40rem) {
+    .comparison th[scope="row"] {
+      width: 24%;
+    }
+    .comparison td {
+      width: 38%;
+    }
+  }
+  @media (max-width: 39.99rem) {
+    .comparison thead {
+      display: none;
+    }
+    .comparison tr {
+      display: grid;
+      gap: 0.5rem;
+      padding: 1rem 0;
+    }
+    .comparison th,
+    .comparison td {
+      padding: 0;
+    }
+    .comparison .installer,
+    .comparison tbody tr:last-child .installer {
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.5rem;
+    }
+    .comparison .label {
+      display: block;
+      font-size: 0.8125rem;
+      color: var(--subtle);
+    }
+  }
   /* The output column matches the widest line, the downloaded file name. */
   @media (min-width: 64rem) {
     .output-grid {
