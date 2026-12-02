@@ -149,10 +149,11 @@ ui_note() {
 	ui_print "${c_dim}${g_bar}${c_reset}  $1"
 }
 
-# Diagnostics, shown with INSTL_VERBOSE=1 or the /verbose script URL.
+# Diagnostics, shown with INSTL_VERBOSE=1 or the /verbose script URL. Users
+# paste this output into public issues, so every path under $HOME shows as ~.
 ui_debug() {
 	if [ "$INSTL_VERBOSE" = 1 ]; then
-		ui_print "${c_dim}${g_bar}  ${g_dot} $1${c_reset}"
+		ui_print "${c_dim}${g_bar}  ${g_dot} $(redact_home "$1")${c_reset}"
 	fi
 }
 
@@ -207,6 +208,29 @@ tilde() {
 		"$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
 		*) printf '%s' "$1" ;;
 	esac
+}
+
+# Replaces $HOME with ~ wherever it appears in a line. Only a whole path
+# component counts: with HOME=/home/al, /home/alice stays as it is.
+redact_home() {
+	redact_rest=$1
+	redact_out=""
+	redact_dir=${HOME%/}
+	if [ -n "$redact_dir" ]; then
+		while :; do
+			case "$redact_rest" in
+				*"$redact_dir"*) ;;
+				*) break ;;
+			esac
+			redact_out="$redact_out${redact_rest%%"$redact_dir"*}"
+			redact_rest=${redact_rest#*"$redact_dir"}
+			case "$redact_rest" in
+				"" | /* | " "* | ")"*) redact_out="$redact_out~" ;;
+				*) redact_out="$redact_out$redact_dir" ;;
+			esac
+		done
+	fi
+	printf '%s' "$redact_out$redact_rest"
 }
 
 human_size() {

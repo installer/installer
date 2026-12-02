@@ -122,8 +122,24 @@
 
     function Write-InstlNote([string]$Text) { Write-InstlLine "$(Format-Dim $Instl.G.Bar)  $Text" }
 
+    # Diagnostics, shown with INSTL_VERBOSE=1 or the /verbose script URL. Users
+    # paste this output into public issues, so the profile folder, which holds the
+    # user name, shows as %LOCALAPPDATA% or %USERPROFILE%.
     function Write-InstlDebug([string]$Text) {
-        if ($InstlVerbose) { Write-InstlLine (Format-Dim "$($Instl.G.Bar)  $($Instl.G.Dot) $Text") }
+        if ($InstlVerbose) { Write-InstlLine (Format-Dim "$($Instl.G.Bar)  $($Instl.G.Dot) $(Format-Redacted $Text)") }
+    }
+
+    # Replaces the local app data and profile folders wherever they appear in a
+    # line. Only a whole path component counts, and the match ignores case like
+    # Windows paths do.
+    function Format-Redacted([string]$Text) {
+        foreach ($name in 'LOCALAPPDATA', 'USERPROFILE') {
+            $dir = [Environment]::GetEnvironmentVariable($name)
+            if ($dir) {
+                $Text = $Text -replace "$([regex]::Escape($dir.TrimEnd('\', '/')))(?=[\\/\s)]|$)", "%$name%"
+            }
+        }
+        return $Text
     }
 
     function Write-InstlWarn([string]$Text) { Write-InstlLine "$($Instl.C.Yellow)$($Instl.G.Warn)$($Instl.C.Reset)  $($Instl.Scope)$Text" }

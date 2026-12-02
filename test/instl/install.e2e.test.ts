@@ -410,6 +410,24 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(readdirSync(join(home, ".local/share/instl/acme"))).toEqual(["tool"]);
   });
 
+  it("shows the home directory as ~ in verbose output", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const result = install({ INSTL_VERBOSE: "1" });
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("paths: home=~/.local/share/instl bin=~/.local/bin app=~/.local/share/instl/acme/tool");
+    expect(result.stderr).toContain("into ~/.local/share/instl/.staging/");
+    expect(result.stderr).not.toContain(home);
+  });
+
+  it("keeps a sibling of the home directory whole in verbose output", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const result = install({ INSTL_VERBOSE: "1", INSTL_HOME: `${home}2/instl` });
+
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain(`paths: home=${home}2/instl bin=~/.local/bin`);
+  });
+
   it("reinstalls when the installed command is gone", () => {
     publish("v1.0.0", [archive("v1.0.0")]);
     expect(install().status).toBe(0);

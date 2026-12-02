@@ -11,6 +11,8 @@ Every error names what went wrong and leaves the machine unchanged unless it say
 curl -fsSL https://installer.dev/YOUR/REPO/install.sh/verbose | sh
 ```
 
+The verbose output shows your home folder as `~`, and on Windows as `%USERPROFILE%` or `%LOCALAPPDATA%`, so you can paste it into an issue as it is.
+
 ## GitHub API rate limit reached
 
 GitHub allows 60 anonymous API requests per hour per IP address. Offices and CI runners often share one address. Set a token and run the command again. A token without any scopes works:
