@@ -95,6 +95,8 @@
     function Format-Em([string]$Text) { "$($Instl.C.Green)$Text$($Instl.C.Reset)" }
     function Format-Dim([string]$Text) { "$($Instl.C.Dim)$Text$($Instl.C.Reset)" }
     function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
+    # The command the closing line tells the user to run.
+    function Format-Command([string]$Text) { "$($Instl.C.Bold)$($Instl.C.Green)$Text$($Instl.C.Reset)" }
 
     # Opens the output with a blank line, which sets it apart from the command
     # that started the script.
@@ -923,7 +925,7 @@
                 $took = Format-InstlDuration $clock.Elapsed
                 Add-InstlToPath $outcome.Dirs
                 Write-InstlBar
-                Write-InstlEnd "Done in $took. Run $(Format-Code $Instl.FirstCommand) to get started"
+                Write-InstlEnd "Done in $took. Run $(Format-Command $Instl.FirstCommand) to get started"
                 return
             }
 
@@ -948,7 +950,7 @@
                 }
             }
             Write-InstlBar
-            Write-InstlEnd "Done in $took. Run $(Format-Code $Instl.FirstCommand) to get started"
+            Write-InstlEnd "Done in $took. Run $(Format-Command $Instl.FirstCommand) to get started"
         } finally {
             Step-InstlSettle
             Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue

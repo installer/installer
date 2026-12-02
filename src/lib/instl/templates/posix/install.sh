@@ -393,11 +393,11 @@ finish() {
 	first_command=$(head -n 1 "$tmp_dir/commands.txt" | cut -f 2)
 	done_text="Done${1:+ in $1}."
 	if [ "$path_changed" = 1 ]; then
-		ui_end "$done_text Open a new terminal, then run $(code "$first_command")"
+		ui_end "$done_text Open a new terminal, then run $(cmd "$first_command")"
 	elif path_has "$bin_dir"; then
-		ui_end "$done_text Run $(code "$first_command") to get started"
+		ui_end "$done_text Run $(cmd "$first_command") to get started"
 	else
-		ui_end "$done_text Run $(code "$(tilde "$bin_dir")/$first_command") or add the directory to PATH"
+		ui_end "$done_text Run $(cmd "$(tilde "$bin_dir")/$first_command") or add the directory to PATH"
 	fi
 }
 

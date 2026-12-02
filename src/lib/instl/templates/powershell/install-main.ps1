@@ -28,7 +28,7 @@ function Invoke-Instl {
             $took = Format-InstlDuration $clock.Elapsed
             Add-InstlToPath $outcome.Dirs
             Write-InstlBar
-            Write-InstlEnd "Done in $took. Run $(Format-Code $Instl.FirstCommand) to get started"
+            Write-InstlEnd "Done in $took. Run $(Format-Command $Instl.FirstCommand) to get started"
             return
         }
 
@@ -53,7 +53,7 @@ function Invoke-Instl {
             }
         }
         Write-InstlBar
-        Write-InstlEnd "Done in $took. Run $(Format-Code $Instl.FirstCommand) to get started"
+        Write-InstlEnd "Done in $took. Run $(Format-Command $Instl.FirstCommand) to get started"
     } finally {
         Step-InstlSettle
         Remove-Item -LiteralPath $Instl.Temp -Recurse -Force -ErrorAction SilentlyContinue

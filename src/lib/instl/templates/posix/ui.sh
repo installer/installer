@@ -158,6 +158,11 @@ code() {
 	printf '%s' "${c_bold}$1${c_reset}"
 }
 
+# The command the closing line tells the user to run.
+cmd() {
+	printf '%s' "${c_bold}${c_green}$1${c_reset}"
+}
+
 # Replaces a leading $HOME with ~ for display.
 tilde() {
 	case "$1" in

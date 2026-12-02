@@ -96,6 +96,8 @@
     function Format-Em([string]$Text) { "$($Instl.C.Green)$Text$($Instl.C.Reset)" }
     function Format-Dim([string]$Text) { "$($Instl.C.Dim)$Text$($Instl.C.Reset)" }
     function Format-Code([string]$Text) { "$($Instl.C.Bold)$Text$($Instl.C.Reset)" }
+    # The command the closing line tells the user to run.
+    function Format-Command([string]$Text) { "$($Instl.C.Bold)$($Instl.C.Green)$Text$($Instl.C.Reset)" }
 
     # Opens the output with a blank line, which sets it apart from the command
     # that started the script.
