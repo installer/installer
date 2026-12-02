@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question
+    url: https://github.com/installer/installer/discussions
+    about: Ask how to use installer.dev or how to set up your releases.
+  - name: Security vulnerability
+    url: https://github.com/installer/installer/security/advisories/new
+    about: Report it privately, not in a public issue.
+  - name: Problem with an installed program
+    url: https://installer.dev/docs/troubleshooting
+    about: Bugs in the installed program itself belong in that program's repository.

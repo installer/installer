@@ -56,7 +56,7 @@ Every URL also works on the short domain `instl.sh`. Open the URL in a browser t
 
 ## Development
 
-The site is an Astro app on Vercel. The scripts are generated in `src/lib/instl/` from the POSIX `sh` and PowerShell templates in `src/lib/instl/templates/`, and install counts live in Postgres. [AGENTS.md](AGENTS.md) describes the layout and the rules.
+The site is an Astro app on Vercel. The scripts are generated in `src/lib/instl/` from the POSIX `sh` and PowerShell templates in `src/lib/instl/templates/`, and install counts live in Postgres. [CONTRIBUTING.md](CONTRIBUTING.md) covers setup, the rules for the scripts and how to send a change.
 
 ```sh
 pnpm install

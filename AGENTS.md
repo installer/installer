@@ -4,6 +4,8 @@ Install script generator for GitHub releases, served at **installer.dev**, with 
 
 The script URLs are a public contract embedded in READMEs across GitHub. A change to a script path, its query parameters, its `INSTL_*` environment variables or the legacy routes in `src/pages/api/v1/` breaks other people's installs.
 
+[CONTRIBUTING.md](CONTRIBUTING.md) is the human-facing version of these notes, with setup, the public contract and the pull request rules. Keep the two in sync.
+
 ## Commands
 
 `task --list` shows everything. The ones every change needs:
@@ -30,6 +32,7 @@ Astro (SSR on Vercel via `@astrojs/vercel`, Astro function in `fra1`), TypeScrip
 ## Rules
 
 - Generated scripts run on other people's work machines. The Unix script is POSIX `sh` (it must also run under `bash`, `dash` and busybox `ash`) and passes `shellcheck -s sh`; the Windows script runs on Windows PowerShell 5.1 and PowerShell 7. Never require sudo or admin rights.
+- Users paste `/verbose` output into public issues. Print diagnostics only through `ui_debug` / `Write-InstlDebug`, which redact the home folder, never with a raw `printf` or `Write-Host`.
 - Install counting runs in `waitUntil` after the response is built. A database error never changes the script response.
 - Store only `owner/repo` (lowercased), platform, day and a count. No IPs, no user agents.
 - Postgres sits behind PgBouncer in transaction mode: keep `prepare: false` and a small pool. `DATABASE_URL` (pooled) is the only connection source at runtime; migrations use `DATABASE_URL_UNPOOLED` (`task db:migrate`). The dev server reads `DATABASE_URL` from `.env.local` (see `.env.example`) and never counts installs.

@@ -1,0 +1,22 @@
+name: Bug
+description: Something on the website, in the docs, the API or the badges is broken.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: For a script that fails on your machine, use the **Installation failed** form instead.
+  - type: input
+    id: url
+    attributes:
+      label: URL
+      description: The page, endpoint or badge where it happens.
+      placeholder: https://installer.dev/docs/configuration
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: What you did, what you saw, and what you expected instead.
+    validations:
+      required: true

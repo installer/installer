@@ -1,0 +1,37 @@
+name: Installation failed
+description: An install, update or uninstall script stopped with an error or installed the wrong thing.
+labels: ["failed installation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Run the same command again with `/verbose` after the script name and paste the whole output below. It lists every decision the script made, and it shows your home folder as `~` (`%USERPROFILE%` or `%LOCALAPPDATA%` on Windows), so you can paste it as it is.
+
+        ```sh
+        curl -fsSL https://installer.dev/OWNER/REPO/install.sh/verbose | sh
+        ```
+
+        ```powershell
+        irm https://installer.dev/OWNER/REPO/install.ps1/verbose | iex
+        ```
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The exact command you ran, with the repository you installed.
+      placeholder: curl -fsSL https://installer.dev/OWNER/REPO/install.sh | sh
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Verbose output
+      description: The full terminal output of the `/verbose` run.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      description: Only needed when the output doesn't make it obvious, for example when the script picked the wrong file.

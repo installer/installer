@@ -1,0 +1,21 @@
+name: Feature request
+description: Propose a new option, behavior or page.
+labels: ["proposal"]
+body:
+  - type: markdown
+    attributes:
+      value: A proposal gets discussed here first. Once it has the `proposal-accepted` label, a pull request for it is welcome.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to do, and where installer.dev gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How you would solve it. Mention it if the change touches a script URL, a query parameter or an `INSTL_*` variable, since other people's READMEs depend on those.
+    validations:
+      required: true
