@@ -11,9 +11,11 @@ export {
   getRepoStats,
   getSiteStats,
   getTotal,
+  getTrending,
   historyDays,
   listingThreshold,
   recentCounts,
+  trendingDays,
   windowStart,
   type BadgeCounts,
   type DailyCount,
@@ -24,6 +26,7 @@ export {
   type RepoStats,
   type RepoTotal,
   type SiteStats,
+  type TrendingRepo,
   type WindowCounts,
 } from "./queries";
 export { compactCount, fullCount, platformShade } from "./format";

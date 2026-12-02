@@ -1,4 +1,4 @@
-import { and, countDistinct, desc, eq, gte, like, sql, sum, type SQL } from "drizzle-orm";
+import { and, countDistinct, desc, eq, gte, inArray, like, sql, sum, type SQL } from "drizzle-orm";
 import { platforms, type Platform } from "../instl";
 import type { StatsDatabase } from "./client";
 import { installs } from "./schema";
@@ -216,6 +216,56 @@ export async function getBadgeCounts(db: StatsDatabase, target?: { owner: string
     }
   }
   return counts;
+}
+
+/** Days of the trending window, compared with the same number of days before it. */
+export const trendingDays = 7;
+
+/**
+ * Damps the growth of repositories with few installs before the window, so a
+ * jump from 1 to 12 installs does not outrank one from 300 to 900.
+ */
+const trendingDamping = 10;
+
+export interface TrendingRepo {
+  /** Lowercased "owner/repo". */
+  repo: string;
+  /** Installs in the last `trendingDays` days, including today. */
+  count: number;
+  /** Installs in the `trendingDays` days before that. */
+  previous: number;
+  /** One entry per day of both windows, oldest first. */
+  daily: DailyCount[];
+}
+
+/**
+ * Repositories whose installs grew the most in the last `trendingDays` days
+ * over the days before them. Only repositories with at least
+ * `listingThreshold` installs in the window qualify, which keeps them past
+ * the listing threshold too. Growth is the ratio of the window to the damped
+ * previous window.
+ */
+export async function getTrending(db: Pick<StatsDatabase, "select">, { limit = 10, today = new Date() } = {}): Promise<TrendingRepo[]> {
+  const since = windowStart(trendingDays, today);
+  const previousSince = windowStart(2 * trendingDays, today);
+  const current = sql<string | null>`sum(${installs.count}) filter (where ${installs.day} >= ${since})`;
+  const previous = sql<string | null>`coalesce(sum(${installs.count}) filter (where ${installs.day} < ${since}), 0)`;
+  const ranked = await db
+    .select({ repo: installs.repo, count: current.mapWith(Number), previous: previous.mapWith(Number) })
+    .from(installs)
+    .where(gte(installs.day, previousSince))
+    .groupBy(installs.repo)
+    .having(and(sql`${current} >= ${listingThreshold}`, sql`${current} > ${previous}`))
+    .orderBy(sql`${current}::float / (${previous} + ${trendingDamping}) desc`, desc(current), installs.repo)
+    .limit(limit);
+  if (ranked.length === 0) return [];
+  const dailyRows = await db
+    .select({ repo: installs.repo, day: installs.day, platform: installs.platform, count: sum(installs.count) })
+    .from(installs)
+    .where(and(inArray(installs.repo, ranked.map((row) => row.repo)), gte(installs.day, previousSince)))
+    .groupBy(installs.repo, installs.day, installs.platform);
+  const byRepo = Map.groupBy(dailyRows, (row) => row.repo);
+  return ranked.map((row) => ({ ...row, daily: fillDays(byRepo.get(row.repo) ?? [], 2 * trendingDays, today) }));
 }
 
 /** Repositories for the sitemap: every one past the listing threshold. */

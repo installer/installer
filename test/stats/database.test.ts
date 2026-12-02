@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
-import { countInstall, getOwnerStats, installs, statsDatabase, type StatsDatabase } from "../../src/lib/stats";
+import { countInstall, getOwnerStats, getTrending, installs, statsDatabase, type StatsDatabase } from "../../src/lib/stats";
 
 // Runs against a real database when DATABASE_URL is set, inside a
 // transaction that is rolled back, so it leaves no rows behind.
@@ -56,5 +56,31 @@ describe.skipIf(!url)("stats against Postgres", () => {
       repositories: 2,
       top: [{ repo: "instl-test/listed", count: 15 }],
     });
+  });
+
+  it("ranks repositories by damped growth over the week before", async () => {
+    let trending: Awaited<ReturnType<typeof getTrending>> = [];
+    await inRollback(async (tx) => {
+      await tx.insert(installs).values([
+        // From 300 to 900: steady and large.
+        { repo: "instl-test/large", platform: "linux", day: "2199-06-28", count: 900 },
+        { repo: "instl-test/large", platform: "linux", day: "2199-06-20", count: 300 },
+        // From 1 to 12: a big ratio on few installs, damped below the large one.
+        { repo: "instl-test/small", platform: "linux", day: "2199-06-30", count: 12 },
+        { repo: "instl-test/small", platform: "linux", day: "2199-06-17", count: 1 },
+        // Shrinking, and below the threshold: neither qualifies.
+        { repo: "instl-test/shrinking", platform: "linux", day: "2199-06-29", count: 20 },
+        { repo: "instl-test/shrinking", platform: "linux", day: "2199-06-18", count: 40 },
+        { repo: "instl-test/few", platform: "linux", day: "2199-06-29", count: 9 },
+      ]);
+      trending = await getTrending(tx, { today });
+    });
+    expect(trending.map(({ repo, count, previous }) => ({ repo, count, previous }))).toEqual([
+      { repo: "instl-test/large", count: 900, previous: 300 },
+      { repo: "instl-test/small", count: 12, previous: 1 },
+    ]);
+    expect(trending[0]?.daily).toHaveLength(14);
+    expect(trending[0]?.daily[0]?.day).toBe("2199-06-17");
+    expect(trending[0]?.daily.find((d) => d.day === "2199-06-20")?.count).toBe(300);
   });
 });

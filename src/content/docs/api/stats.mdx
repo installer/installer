@@ -1,6 +1,6 @@
 ---
 title: Stats
-description: Install counts of one repository, one owner or every repository, as JSON.
+description: Install counts of one repository, one owner or every repository, and the trending repositories, as JSON.
 order: 16
 section: API
 ---
@@ -93,6 +93,42 @@ Returns the install counts across every repository.
   "repositories": 1830,
   "top": [{ "repository": "installer/demo", "installs": 1520 }],
   "daily": [{ "date": "2026-12-01", "installs": 912 }]
+}
+```
+
+## Trending
+
+Returns the repositories whose installs grew the most in the last 7 days, compared with the 7 days before.
+
+<ApiPlayground client:visible path="/api/trending" />
+
+A repository needs at least 10 installs in the last 7 days, and more than in the 7 days before. The ranking divides the installs of the last 7 days by the installs of the 7 days before plus 10. The added 10 keeps a jump from 1 to 12 installs below one from 300 to 900.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `days` | number | Length of each of the two periods, `7`. |
+| `trending` | array | Up to 10 repositories, the fastest growing first. |
+
+Each entry of `trending` has these fields:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `repository` | string | `{owner}/{repo}`, in lowercase. |
+| `installs` | number | Installs in the last 7 days, including today. |
+| `previousInstalls` | number | Installs in the 7 days before. |
+| `daily` | array | One `{ date, installs }` entry for each of the 14 days, oldest first. |
+
+```json
+{
+  "days": 7,
+  "trending": [
+    {
+      "repository": "installer/demo",
+      "installs": 412,
+      "previousInstalls": 96,
+      "daily": [{ "date": "2026-11-19", "installs": 11 }]
+    }
+  ]
 }
 ```
 
