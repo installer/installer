@@ -4,6 +4,7 @@ import { primaryDomain, primaryOrigin } from "../lib/instl/hosts";
 import type { Action, MachineAction, Platform } from "../lib/instl/request";
 import { machineScriptCommand, scriptCommand } from "../lib/instl/urls";
 import { normalizeInput, parseRepoInput } from "./CommandBuilder";
+import { useRepoInput } from "./repoInput";
 import { CopyIcon, detectPlatform, Segmented, useCopy } from "./ui";
 
 /** A script host: either for one repository or for every project on the machine. */
@@ -46,7 +47,7 @@ function CopyButton({ command }: { command: string | undefined }) {
  */
 export default function HostList({ hosts }: { hosts: HostRow[] }) {
   const inputId = useId();
-  const [input, setInput] = useState("");
+  const [input, setInput] = useRepoInput();
   const [platform, setPlatform] = useState<Platform>("linux");
 
   useEffect(() => setPlatform(detectPlatform()), []);

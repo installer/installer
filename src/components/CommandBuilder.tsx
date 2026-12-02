@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { commandsFor, type PlatformCommand } from "../lib/instl/commands";
 import { isValidOwner, isValidRepo, type Platform } from "../lib/instl/request";
+import { useRepoInput } from "./repoInput";
 import { Corners, CopyIcon, detectPlatform, Segmented, useCopy } from "./ui";
 
 const fallbackRepo = { owner: "installer", repo: "demo" };
@@ -49,7 +50,7 @@ export function normalizeInput(value: string): string {
 
 export default function CommandBuilder() {
   const inputId = useId();
-  const [input, setInput] = useState("");
+  const [input, setInput] = useRepoInput();
   const [platform, setPlatform] = useState<Platform>("linux");
   const [copied, copy] = useCopy();
 
