@@ -17,6 +17,10 @@
 # Docs:   https://installer.dev/docs
 # Source: https://github.com/installer/installer
 #
+# installer.dev is not affiliated with the maintainers of installer/demo
+# and is not responsible for their software.
+# Terms: https://installer.dev/terms
+#
 # Version: 0000000 - 2000-01-01-000000
 
 [ -n "${ZSH_VERSION:-}" ] && emulate sh

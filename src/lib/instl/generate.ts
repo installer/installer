@@ -32,6 +32,14 @@ export function generateScript(request: ScriptRequest): string {
         ? `This script removes ${owner}/${repo} from your home directory.`
         : `This script installs ${version ? `release ${version}` : "the latest release"} of ${owner}/${repo} into your home directory.`,
     ],
+    disclaimer:
+      action === "uninstall"
+        ? [`installer.dev is not affiliated with the maintainers of ${owner}/${repo}`, "and is not responsible for their software."]
+        : [
+            `installer.dev only fetches a release that the maintainers of ${owner}/${repo}`,
+            "published on GitHub. It is not affiliated with them, does not review",
+            "their releases and is not responsible for the software.",
+          ],
     platform,
     origin,
   });
@@ -50,6 +58,11 @@ const machineScripts = {
       "This script updates every installer.dev install in your home directory to its latest release.",
       "Pinned installs keep their version.",
     ],
+    disclaimer: [
+      "installer.dev only fetches releases that the maintainers of each project",
+      "published on GitHub. It is not affiliated with them, does not review",
+      "their releases and is not responsible for the software.",
+    ],
     posix: [githubSh, pathSh, ...awkFunctions(), installSh, updateSh],
     powerShell: [installPs1, updatePs1],
   },
@@ -58,6 +71,10 @@ const machineScripts = {
     purpose: [
       "This script removes every installer.dev install from your home directory,",
       "with its command links and PATH lines. It asks first.",
+    ],
+    disclaimer: [
+      "installer.dev is not affiliated with the projects it installs and is not",
+      "responsible for their software.",
     ],
     posix: [removeSh],
     powerShell: [removePs1],
@@ -71,6 +88,7 @@ export function generateMachineScript(request: MachineScriptRequest): string {
     title: script.title,
     command: machineScriptCommand(request),
     purpose: script.purpose,
+    disclaimer: script.disclaimer,
     platform: request.platform,
     origin: request.origin,
   });
@@ -111,6 +129,8 @@ interface Header {
   title: string;
   command: string;
   purpose: string[];
+  /** Says that installer.dev is not behind the installed software. */
+  disclaimer: string[];
   platform: Platform;
   origin: string;
 }
@@ -125,7 +145,7 @@ const banner = [
 ];
 
 /** The comment lines at the top of a script, without comment markers. */
-function header({ title, command, purpose, platform, origin }: Header): string[] {
+function header({ title, command, purpose, disclaimer, platform, origin }: Header): string[] {
   const rights = platform === "windows" ? "admin rights" : "sudo";
   return [
     ...banner,
@@ -142,6 +162,9 @@ function header({ title, command, purpose, platform, origin }: Header): string[]
     "",
     `Docs:   ${origin}/docs`,
     "Source: https://github.com/installer/installer",
+    "",
+    ...disclaimer,
+    `Terms: ${origin}/terms`,
     "",
     `Version: ${__INSTL_VERSION__}`,
   ];
