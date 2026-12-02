@@ -27,6 +27,7 @@ describe("script function", () => {
     const response = serve("https://installer.dev/cli/cli/Linux?version=v2.0.0");
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex");
     expect(await response.text()).toBe(
       generateScript({ owner: "cli", repo: "cli", platform: "linux", action: "install", verbose: false, version: "v2.0.0", origin: "https://installer.dev" }),
     );

@@ -2,10 +2,13 @@ import { errorScript, generateMachineScript, generateScript } from "./generate";
 import { siteOrigin, subdomainOfHost, subdomains } from "./hosts";
 import { parseMachineScriptRequest, parseScriptRequest, type Action, type ScriptRequest } from "./request";
 
+// READMEs across GitHub link the script URLs, so search engines find them.
+// The repository page is the result a search should land on, not the script.
 export const scriptHeaders = {
   "Content-Type": "text/plain; charset=utf-8",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex",
 };
 
 /** What a script route serves on a host without a script subdomain. */
