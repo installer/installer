@@ -20,7 +20,7 @@
 #
 # installer.dev only fetches releases that the maintainers of each project
 # published on GitHub. It is not affiliated with them, does not review
-# their releases and is not responsible for the software.
+# their releases and is not responsible for their software.
 # Terms: https://installer.dev/terms
 #
 # Version: 0000000 - 2000-01-01-000000

@@ -38,7 +38,7 @@ export function generateScript(request: ScriptRequest): string {
         : [
             `installer.dev only fetches a release that the maintainers of ${owner}/${repo}`,
             "published on GitHub. It is not affiliated with them, does not review",
-            "their releases and is not responsible for the software.",
+            "their releases and is not responsible for their software.",
           ],
     platform,
     origin,
@@ -61,7 +61,7 @@ const machineScripts = {
     disclaimer: [
       "installer.dev only fetches releases that the maintainers of each project",
       "published on GitHub. It is not affiliated with them, does not review",
-      "their releases and is not responsible for the software.",
+      "their releases and is not responsible for their software.",
     ],
     posix: [githubSh, pathSh, ...awkFunctions(), installSh, updateSh],
     powerShell: [installPs1, updatePs1],
