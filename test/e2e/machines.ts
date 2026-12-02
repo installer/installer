@@ -1,5 +1,5 @@
 import { spawn as spawnChild } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Platform } from "../../src/lib/instl";
@@ -113,23 +113,26 @@ function macosMachine(): Machine {
 }
 
 function windowsMachine(): Machine {
-  // A runner sets GITHUB_PATH, which the scripts write to. A terminal on a
-  // user's machine has none of the runner's variables.
-  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GITHUB_|RUNNER_|CI$)/i.test(name)));
-  // A thrown error and a failed native command both end in a non-zero exit code.
+  // A runner sets GITHUB_PATH, which the scripts write to, and a pwsh step
+  // passes on its PSModulePath, which hides the modules of Windows PowerShell
+  // 5.1. A terminal on a user's machine has neither.
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(GITHUB_|RUNNER_|CI$|PSModulePath$)/i.test(name)));
+  const dir = mkdtempSync(join(tmpdir(), "instl-cycle-"));
+  let count = 0;
+  // A thrown error and a failed native command both end in a non-zero exit
+  // code. -File, unlike -EncodedCommand, writes plain text to stderr.
   const powershell = (prelude: string, script: string) => {
-    const wrapped = `${prelude}\n$ErrorActionPreference = 'Stop'\ntry {\n${script}\n} catch { Write-Output $_.Exception.Message; exit 1 }\nexit $LASTEXITCODE`;
-    const encoded = Buffer.from(wrapped, "utf16le").toString("base64");
-    return spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encoded], { env: { ...env, ...tokenEnv() } });
+    const file = join(dir, `step-${++count}.ps1`);
+    writeFileSync(file, `${prelude}\n$global:LASTEXITCODE = 0\n$ErrorActionPreference = 'Stop'\ntry {\n${script}\n} catch { Write-Output $_.Exception.Message; exit 1 }\nexit $LASTEXITCODE\n`);
+    return spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", file], { env: { ...env, ...tokenEnv() } });
   };
   return {
     platform: "windows",
     baseUrl: (port) => `http://127.0.0.1:${port}`,
-    run: (script) => powershell("$global:LASTEXITCODE = 0", script),
+    run: (script) => powershell("", script),
     // A new terminal starts with the PATH from the registry.
-    fresh: (script) =>
-      powershell("$global:LASTEXITCODE = 0\n$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')", script),
-    dispose: async () => {},
+    fresh: (script) => powershell("$env:Path = [Environment]::GetEnvironmentVariable('Path', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('Path', 'User')", script),
+    dispose: async () => rmSync(dir, { recursive: true, force: true }),
   };
 }
 
