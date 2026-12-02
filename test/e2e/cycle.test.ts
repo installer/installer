@@ -136,7 +136,7 @@ describe.skipIf("skip" in target)(`install cycle (${title})`, () => {
   it("puts the command on PATH for a new terminal", async () => {
     const output = await succeeds(machine.fresh(`${findCommand}\n${command}`));
     const [path] = output.trim().split(/\r?\n/);
-    expect(path).toMatch(posix ? /\/\.local\/bin\/installer-demo$/ : /\\Programs\\instl\\installer\\demo\\.*installer-demo\.exe$/i);
+    expect(path).toMatch(posix ? new RegExp(`/\\.local/bin/${command}$`) : new RegExp(`\\\\Programs\\\\instl\\\\${repo.replace("/", "\\\\")}\\\\.*${command}\\.exe$`, "i"));
     expectDemoRan(output);
   });
 
