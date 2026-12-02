@@ -55,4 +55,4 @@ bin_dir=/home/you/.local/bin
 command=instl-demo
 ```
 
-A pinned install adds `pinned=true`. The install script reads the receipt to skip reinstalls and to report upgrades, the uninstall script to find the command links, and the [update](/docs/update) to find every install and to skip pinned ones. On Windows, `path=` lines replace `bin_dir=`.
+A pinned install adds `pinned=true`. The install script reads the receipt to skip reinstalls, to report upgrades and to remove the links of commands a new release dropped, the uninstall script to find the command links, and the [update](/docs/update) to find every install and to skip pinned ones. On Windows, `path=` lines replace `bin_dir=`.

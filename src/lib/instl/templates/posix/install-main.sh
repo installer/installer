@@ -29,6 +29,9 @@ main() {
 		ui_step "$label" "$(code "$name") $(dim "$g_arrow $(tilde "$bin_dir/$name")")"
 		label=""
 	done <"$tmp_dir/commands.txt"
+	while IFS= read -r target; do
+		ui_step "Removed" "$(tilde "$target") $(dim "$g_dot not in $release_tag")"
+	done <"$tmp_dir/unlinked.txt"
 	took=$(format_duration "$instl_start" "$(clock_ms)")
 
 	setup_path

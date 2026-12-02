@@ -1649,6 +1649,11 @@ links_intact() {
 # swap is two renames and the install directory always holds a whole install.
 commit() {
 	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
+	# The previous receipt names the links that unlink_dropped checks.
+	previous_bin=$(receipt_get "$receipt" bin_dir)
+	[ -n "$previous_bin" ] || previous_bin=$bin_dir
+	: >"$tmp_dir/previous-commands.txt"
+	[ ! -f "$receipt" ] || sed -n 's/^command=//p' "$receipt" >"$tmp_dir/previous-commands.txt"
 	mv "$payload_root" "$staging_dir/new" || die "Could not write to $(tilde "$instl_home")"
 	while IFS='	' read -r rel name; do
 		chmod 755 "$staging_dir/new/$rel" || die "Could not make $name executable"
@@ -1689,6 +1694,24 @@ commit() {
 		rm -f "$bin_dir/$name" || die "Could not replace $(tilde "$bin_dir/$name")"
 		ln -s "$app_dir/$rel" "$bin_dir/$name" || die "Could not link $(tilde "$bin_dir/$name")"
 	done <"$tmp_dir/commands.txt"
+	unlink_dropped
+}
+
+# Removes the links of commands the previous release had and this one lacks,
+# so a renamed command leaves no dangling link behind. Such a link points into
+# $app_dir and no longer resolves.
+unlink_dropped() {
+	: >"$tmp_dir/unlinked.txt"
+	while IFS= read -r name; do
+		target="$previous_bin/$name"
+		[ -L "$target" ] && [ ! -e "$target" ] || continue
+		case "$(readlink "$target")" in
+			"$app_dir"/*)
+				rm -f "$target" || die "Could not remove $(tilde "$target")"
+				printf '%s\n' "$target" >>"$tmp_dir/unlinked.txt"
+				;;
+		esac
+	done <"$tmp_dir/previous-commands.txt"
 }
 
 # Warns when another command of the same name comes first on PATH.

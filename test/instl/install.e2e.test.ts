@@ -362,6 +362,18 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(readdirSync(join(home, ".local/bin")).sort()).toEqual(["helper", "tool"]);
   });
 
+  it("removes the link of a command the new release no longer has", () => {
+    publish("v1.0.0", [{ name: "tool_1.0.0_linux_amd64.tar.gz", files: { "old-tool": fakeBinary("v1.0.0") } }]);
+    expect(install().status).toBe(0);
+    expect(readdirSync(join(home, ".local/bin"))).toEqual(["old-tool"]);
+
+    publish("v2.0.0", [archive("v2.0.0")]);
+    const upgrade = install();
+    expect(upgrade.status).toBe(0);
+    expect(upgrade.stderr).toContain("Removed     ~/.local/bin/old-tool · not in v2.0.0");
+    expect(readdirSync(join(home, ".local/bin"))).toEqual(["tool"]);
+  });
+
   it("leaves a directory without a receipt alone", () => {
     publish("v1.0.0", [archive("v1.0.0")]);
     const mine = join(appDir(), "notes.txt");
