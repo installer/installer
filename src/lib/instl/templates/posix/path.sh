@@ -81,15 +81,21 @@ configure_shell() {
 	esac
 }
 
-# Shells installed on this machine, for the "all shells" choice.
-installed_shells() {
-	found=""
+# Sets all_shells to the current shell and the shells installed on this
+# machine, for the "all shells" choice. Only the runs that offer the choice
+# call it: every shell that is missing costs a walk through PATH, which takes
+# 100 ms and more under WSL.
+find_shells() {
+	all_shells=""
 	for candidate in bash zsh fish nu pwsh tcsh; do
 		if have "$candidate"; then
-			found="$found $candidate"
+			all_shells="${all_shells:+$all_shells }$candidate"
 		fi
 	done
-	printf '%s' "${found# }"
+	case " $all_shells " in
+		*" $current_shell "*) ;;
+		*) all_shells="$current_shell${all_shells:+ $all_shells}" ;;
+	esac
 }
 
 # Asks how to set up PATH. Sets path_mode to all, current or no.
@@ -138,19 +144,20 @@ setup_path() {
 			;;
 	esac
 
-	current_shell=$(basename "${SHELL:-sh}")
-	all_shells=$(installed_shells)
-	case " $all_shells " in
-		*" $current_shell "*) ;;
-		*) all_shells="$current_shell${all_shells:+ $all_shells}" ;;
-	esac
+	current_shell=${SHELL:-sh}
+	current_shell=${current_shell##*/}
+	all_shells=""
 
 	case "${INSTL_MODIFY_PATH:-}" in
-		all | 1) path_mode=all ;;
+		all | 1)
+			path_mode=all
+			find_shells
+			;;
 		current | 2) path_mode=current ;;
 		no | n | 0) path_mode=no ;;
 		"")
 			if can_prompt; then
+				find_shells
 				ask_path_mode
 			else
 				path_mode=current
@@ -158,7 +165,7 @@ setup_path() {
 			;;
 		*) die "INSTL_MODIFY_PATH must be all, current or no, not \"$INSTL_MODIFY_PATH\"" ;;
 	esac
-	ui_debug "PATH mode: $path_mode (shell: $current_shell, installed: $all_shells)"
+	ui_debug "PATH mode: $path_mode (shell: $current_shell${all_shells:+, all: $all_shells})"
 
 	case "$path_mode" in
 		all)

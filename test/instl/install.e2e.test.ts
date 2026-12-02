@@ -38,10 +38,10 @@ case "$url" in
 	https://github.com/*) file="$FAKE_GITHUB/files/\${url#https://github.com/}" ;;
 esac
 if [ -f "$file" ]; then
-	cp "$file" "$out"
+	if [ "$out" = - ]; then cat "$file"; else cp "$file" "$out"; fi
 	status=200
 else
-	printf '{"message":"Not Found"}' >"$out"
+	[ "$out" = - ] || printf '{"message":"Not Found"}' >"$out"
 	status=404
 fi
 if [ -n "$format" ]; then
@@ -327,6 +327,39 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(result.stderr).toContain("The download of tool_1.0.0_linux_amd64.tar.gz is incomplete");
     expect(result.stderr).toContain("Nothing was changed");
     expect(existsSync(appDir())).toBe(false);
+  });
+
+  it("reports an archive that does not unpack and leaves nothing behind", () => {
+    publish("v1.0.0", [{ name: "tool_1.0.0_linux_amd64.tar.gz", binary: Buffer.from("not a tar archive") }]);
+
+    const result = install();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("Could not unpack tool_1.0.0_linux_amd64.tar.gz");
+    expect(result.stderr).toContain("Nothing was changed");
+    // The stream failed first, then the download to a file told why.
+    expect(result.requests.filter((url) => url.includes("/download/"))).toHaveLength(2);
+    expect(existsSync(join(home, ".local/share/instl"))).toBe(false);
+  });
+
+  it("reads a release that GitHub sends gzipped", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    expect(run("gzip", [join(fake, "api/repos/acme/tool/releases/latest.json")]).status).toBe(0);
+    run("mv", [join(fake, "api/repos/acme/tool/releases/latest.json.gz"), join(fake, "api/repos/acme/tool/releases/latest.json")]);
+
+    const result = install();
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("Release     v1.0.0");
+  });
+
+  it("links the binaries marked executable, or every binary when none is marked", () => {
+    const unmarked = fakeBinary("helper").toString("latin1");
+    publish("v1.0.0", [{ name: "tool_1.0.0_linux_amd64.tar.gz", files: { tool: fakeBinary("v1.0.0"), helper: unmarked } }]);
+    expect(install().status).toBe(0);
+    expect(readdirSync(join(home, ".local/bin"))).toEqual(["tool"]);
+
+    publish("v2.0.0", [{ name: "tool_2.0.0_linux_amd64.tar.gz", files: { tool: unmarked, helper: unmarked } }]);
+    expect(install().status).toBe(0);
+    expect(readdirSync(join(home, ".local/bin")).sort()).toEqual(["helper", "tool"]);
   });
 
   it("leaves a directory without a receipt alone", () => {

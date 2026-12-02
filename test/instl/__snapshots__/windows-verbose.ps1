@@ -627,7 +627,11 @@
         Write-InstlDebug "unpacking $Format into $stage"
         try {
             switch ($Format) {
-                'zip' { Expand-Archive -LiteralPath $Archive -DestinationPath $stage -Force }
+                'zip' {
+                    # Expand-Archive takes twice as long on an archive with thousands of files.
+                    Add-Type -AssemblyName System.IO.Compression.FileSystem
+                    [IO.Compression.ZipFile]::ExtractToDirectory($Archive, $stage)
+                }
                 'tar.gz' {
                     & (Get-InstlTar) -xzf $Archive -C $stage
                     if ($LASTEXITCODE -ne 0) { throw "tar.exe exited with $LASTEXITCODE" }
@@ -756,7 +760,6 @@
         }
 
         Write-InstlWait "Downloading $($asset.name)"
-        # The extension stays, Expand-Archive only takes files named .zip.
         $download = Join-Path $Instl.Temp "asset.$($choice.Format)"
         Invoke-InstlDownload $asset.browser_download_url $download
         # A length that differs from the release means the transfer was cut short.

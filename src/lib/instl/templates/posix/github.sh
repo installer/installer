@@ -6,13 +6,16 @@
 api_wget() {
 	api_out=$1
 	shift
+	[ "$have_gzip" = 0 ] || set -- --header="Accept-Encoding: gzip" "$@"
 	wget --quiet --server-response -T 20 --output-document="$api_out" --user-agent="installer.dev" \
 		--header="Accept: application/vnd.github+json" --header="X-GitHub-Api-Version: 2022-11-28" \
 		"$@" "$api_url" 2>"$tmp_dir/wget.err" || true
 }
 
 # Fetches an API path into a file and sets api_status to the HTTP status
-# (000 when the request failed before an answer arrived).
+# (000 when the request failed before an answer arrived). The answer travels
+# gzipped where gzip is installed: a release with many files shrinks from
+# some 100 KB to a tenth.
 api_get() {
 	api_url="https://api.github.com$1"
 	api_token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
@@ -32,6 +35,7 @@ api_get() {
 			{
 				printf 'header = "Accept: application/vnd.github+json"\n'
 				printf 'header = "X-GitHub-Api-Version: 2022-11-28"\n'
+				[ "$have_gzip" = 0 ] || printf 'header = "Accept-Encoding: gzip"\n'
 				[ -n "$api_token" ] && printf 'header = "Authorization: Bearer %s"\n' "$api_token"
 				true
 			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
@@ -61,10 +65,15 @@ api_get() {
 			ui_warn "This wget cannot verify TLS certificates. Install curl for a verified connection."
 		fi
 	fi
+	# gzip fails on an answer that came uncompressed, which then stays as it is.
+	if [ "$have_gzip" = 1 ] && gzip -dc "$2" >"$2.plain" 2>/dev/null; then
+		mv "$2.plain" "$2"
+	fi
 	ui_debug "HTTP $api_status"
 }
 
-# Downloads a public URL to a file. Returns non-zero on failure.
+# Downloads a public URL to a file, or to stdout when the file is "-".
+# Returns non-zero on failure.
 download() {
 	ui_debug "GET $1"
 	if [ "$http_tool" = curl ]; then
@@ -91,7 +100,16 @@ fetch_release() {
 	ui_wait "Looking up the release"
 	api_get "$release_path" "$tmp_dir/release.json"
 	LC_ALL=C awk -f "$tmp_dir/release.awk" "$tmp_dir/release.json" >"$tmp_dir/release.txt" 2>/dev/null || true
-	api_message=$(sed -n 's/^message	//p' "$tmp_dir/release.txt")
+	# The message and the tag come first in the listing.
+	api_message=""
+	release_tag=""
+	while IFS= read -r release_line; do
+		case "$release_line" in
+			"message$tab"*) api_message=${release_line#*"$tab"} ;;
+			"tag$tab"*) release_tag=${release_line#*"$tab"} ;;
+			*) break ;;
+		esac
+	done <"$tmp_dir/release.txt"
 
 	case "$api_status" in
 		200) ;;
@@ -131,8 +149,17 @@ fetch_release() {
 			;;
 	esac
 
-	release_tag=$(sed -n 's/^tag	//p' "$tmp_dir/release.txt")
 	[ -n "$release_tag" ] || die "GitHub returned a release without a tag"
+}
+
+# Splits the first tab-separated field off $fields into $field. Fields may
+# be empty, which rules out splitting on IFS.
+take_field() {
+	field=${fields%%"$tab"*}
+	case "$fields" in
+		*"$tab"*) fields=${fields#*"$tab"} ;;
+		*) fields="" ;;
+	esac
 }
 
 # Picks the asset for this host. Sets asset_name, asset_url, asset_digest,
@@ -140,7 +167,7 @@ fetch_release() {
 # release publishes a checksum file.
 choose_asset() {
 	LC_ALL=C awk -v mode=select -v os="$host_os" -v arch="$host_arch" -v libc="$host_libc" \
-		-v avx2="$host_avx2" -v repo="$(printf '%s' "$INSTL_REPO" | tr '[:upper:]' '[:lower:]')" \
+		-v avx2="$host_avx2" -v repo="${INSTL_SLUG#*/}" \
 		-v have_unzip="$have_unzip" -v have_xz="$have_xz" -v have_bzip2="$have_bzip2" -v have_zstd="$have_zstd" \
 		-f "$tmp_dir/assets.awk" "$tmp_dir/release.txt" >"$tmp_dir/choice.txt"
 
@@ -150,7 +177,19 @@ choose_asset() {
 		done
 	fi
 
-	best=$(sed -n 's/^best	//p' "$tmp_dir/choice.txt")
+	best=""
+	sums_name=""
+	sums_url=""
+	while IFS= read -r choice_line; do
+		case "$choice_line" in
+			"best$tab"*) best=${choice_line#*"$tab"} ;;
+			"sums$tab"*)
+				choice_line=${choice_line#*"$tab"}
+				sums_name=${choice_line%%"$tab"*}
+				sums_url=${choice_line#*"$tab"}
+				;;
+		esac
+	done <"$tmp_dir/choice.txt"
 	if [ -z "$best" ]; then
 		asset_count=$(grep -c '^asset	' "$tmp_dir/release.txt" || true)
 		if [ "$asset_count" = 0 ]; then
@@ -162,14 +201,13 @@ choose_asset() {
 			"How installer.dev picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
 	fi
 
-	asset_name=$(printf '%s' "$best" | cut -f 1)
-	asset_url=$(printf '%s' "$best" | cut -f 2)
-	asset_digest=$(printf '%s' "$best" | cut -f 3)
-	asset_size=$(printf '%s' "$best" | cut -f 4)
-	asset_format=$(printf '%s' "$best" | cut -f 5)
-	asset_note=$(printf '%s' "$best" | cut -f 6)
-	sums_name=$(sed -n 's/^sums	\([^	]*\)	.*/\1/p' "$tmp_dir/choice.txt")
-	sums_url=$(sed -n 's/^sums	[^	]*	\(.*\)/\1/p' "$tmp_dir/choice.txt")
+	fields=$best
+	take_field && asset_name=$field
+	take_field && asset_url=$field
+	take_field && asset_digest=$field
+	take_field && asset_size=$field
+	take_field && asset_format=$field
+	take_field && asset_note=$field
 
 	case "$asset_name" in
 		"" | . | .. | */*) die "Unexpected file name in release $release_tag: $asset_name" ;;
@@ -186,49 +224,72 @@ github_url() {
 	return 1
 }
 
-# Stops when the download is not as long as the release says, which means
-# the transfer was cut short.
-check_size() {
+# Tests whether a download is as long as the release says. A release that
+# names no size passes.
+size_matches() {
 	case "$asset_size" in
 		"" | *[!0-9]*) return 0 ;;
 	esac
-	actual_size=$(wc -c <"$1" | tr -d ' ')
-	[ "$actual_size" = "$asset_size" ] || die "The download of $asset_name is incomplete" \
-		"received $actual_size of $asset_size bytes" "Run the command again."
+	actual_size=$(wc -c <"$1")
+	[ "$((actual_size))" = "$asset_size" ]
 }
 
+# Prints "<hash> ..." for a file.
 sha256_of() {
 	case "$sha256_tool" in
-		sha256sum) sha256sum "$1" | cut -d ' ' -f 1 ;;
-		shasum) shasum -a 256 "$1" | cut -d ' ' -f 1 ;;
-		openssl) openssl dgst -sha256 -r "$1" | cut -d ' ' -f 1 ;;
+		sha256sum) sha256sum "$1" ;;
+		shasum) shasum -a 256 "$1" ;;
+		openssl) openssl dgst -sha256 -r "$1" ;;
 	esac
+}
+
+# Settles what the download is checked against: GitHub's digest, or else the
+# release's checksum file, which downloads in the background next to the
+# asset.
+prepare_verify() {
+	expected=""
+	sums_pid=""
+	hash_pid=""
+	case "$asset_digest" in
+		sha256:*) expected=${asset_digest#sha256:} ;;
+	esac
+	if [ -n "$sha256_tool" ] && [ -z "$expected" ] && [ -n "$sums_url" ]; then
+		download "$sums_url" "$tmp_dir/sums" &
+		sums_pid=$!
+	fi
+}
+
+# Hashes the download in the background, while it unpacks.
+start_hash() {
+	if [ -n "$sha256_tool" ] && [ -n "$expected$sums_url" ]; then
+		sha256_of "$tmp_dir/asset" >"$tmp_dir/asset.sha256" &
+		hash_pid=$!
+	fi
 }
 
 # Verifies the download against GitHub's digest or the release's checksum
 # file. Sets verified_by, or leaves it empty when nothing could be checked.
 verify_asset() {
 	verified_by=""
-	expected=""
-	source=""
-	case "$asset_digest" in
-		sha256:*)
-			expected=${asset_digest#sha256:}
-			source="GitHub digest"
-			;;
-	esac
+	actual=""
+	if [ -n "$hash_pid" ]; then
+		wait "$hash_pid" || die "Could not compute the SHA-256 of $asset_name"
+		hash_pid=""
+		IFS= read -r actual <"$tmp_dir/asset.sha256" || true
+		actual=${actual%% *}
+		[ -n "$actual" ] || die "Could not compute the SHA-256 of $asset_name"
+	fi
 
 	if [ -z "$sha256_tool" ]; then
 		unverified_reason="no SHA-256 tool (sha256sum, shasum or openssl) is installed"
 	elif [ -n "$expected" ]; then
-		actual=$(sha256_of "$1")
-		ui_debug "sha256 expected=$expected actual=$actual ($source)"
+		ui_debug "sha256 expected=$expected actual=$actual (GitHub digest)"
 		[ "$actual" = "$expected" ] || die "Checksum mismatch for $asset_name" \
 			"expected $expected" "received $actual" "The download was discarded."
-		verified_by=$source
+		verified_by="GitHub digest"
 	elif [ -n "$sums_url" ]; then
-		download "$sums_url" "$tmp_dir/sums" || die "Could not download $sums_name"
-		actual=$(sha256_of "$1")
+		wait "$sums_pid" || die "Could not download $sums_name"
+		sums_pid=""
 		# A line names the file ("<hash>  name", "<hash> *name", "<hash>  dist/name"
 		# or BSD style "SHA256 (name) = <hash>") and carries one or more hex hashes.
 		match=$(awk -v name="$asset_name" -v want="$actual" '

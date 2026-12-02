@@ -1,6 +1,7 @@
-# Install flow: resolve, download, verify, unpack, then swap the new files in
-# and link the commands. Every check that can fail runs before the first
-# change on disk.
+# Install flow: resolve, download, unpack, verify, then swap the new files in
+# and link the commands. The files unpack into a staging directory while the
+# download arrives and its checksum is computed. Every check that can fail
+# runs before the swap, so a failed install leaves the previous one alone.
 
 # Derives a command name from a file name ("jq-linux64" -> "jq").
 command_name_of() {
@@ -28,12 +29,11 @@ valid_command_name() {
 	return 0
 }
 
-# Unpacks the asset into $tmp_dir/stage and sets payload_root to the
-# directory that becomes the app directory.
-unpack() {
-	stage="$tmp_dir/stage"
-	mkdir "$stage"
-	archive="$tmp_dir/asset"
+# Creates the directory the asset unpacks into and sets single_name for an
+# asset that is one command instead of an archive. The directory lies in
+# $instl_home, where the swap is a rename; unpacked in $tmp_dir, the files
+# would be copied across file systems wherever /tmp is one of its own.
+prepare_stage() {
 	single_name=""
 	case "$asset_format" in
 		gz | xz) single_name=$(command_name_of "${asset_name%.*}") ;;
@@ -44,20 +44,81 @@ unpack() {
 			valid_command_name "$single_name" || die "Cannot name a command after $asset_name"
 			;;
 	esac
-	ui_debug "unpacking $asset_format into $stage"
-	# tar -o: root gets files owned by root, not by the IDs in the archive.
+	staging_dir=$(staging_path)
+	stage="$staging_dir/stage"
+	rm -rf "$staging_dir"
+	mkdir -p "$stage" || die "Could not write to $(tilde "$instl_home")"
+}
+
+# Unpacks the tar archive on stdin into $stage, then reads the input to its
+# end: tar stops at the end of the archive, and a writer cut off there would
+# leave the download short.
+# tar -o: root gets files owned by root, not by the IDs in the archive.
+untar() {
+	untar_status=0
 	case "$asset_format" in
-		tar.gz) tar -xzof "$archive" -C "$stage" ;;
-		tar.xz) xz -dc "$archive" | tar -xof - -C "$stage" ;;
-		tar.bz2) bzip2 -dc "$archive" | tar -xof - -C "$stage" ;;
-		tar.zst) zstd -dc "$archive" | tar -xof - -C "$stage" ;;
-		tar) tar -xof "$archive" -C "$stage" ;;
-		zip) unzip_to "$archive" "$stage" ;;
-		gz) gzip -dc "$archive" >"$stage/$single_name" ;;
-		xz) xz -dc "$archive" >"$stage/$single_name" ;;
-		binary | appimage) cp "$archive" "$stage/$single_name" ;;
-		*) false ;;
-	esac || die "Could not unpack $asset_name"
+		tar.gz) tar -xzof - -C "$stage" ;;
+		tar.xz) xz -dc | tar -xof - -C "$stage" ;;
+		tar.bz2) bzip2 -dc | tar -xof - -C "$stage" ;;
+		tar.zst) zstd -dc | tar -xof - -C "$stage" ;;
+		tar) tar -xof - -C "$stage" ;;
+	esac || untar_status=1
+	cat >/dev/null
+	return "$untar_status"
+}
+
+# Downloads a tar archive and unpacks it from the stream, which saves the
+# time tar would take after the download. Returns non-zero when any part
+# failed; the caller then downloads to a file, which also tells a failed
+# download from a broken archive.
+stream_asset() {
+	rm -f "$tmp_dir/download.failed"
+	{ download "$asset_url" - 2>"$tmp_dir/stream.err" || : >"$tmp_dir/download.failed"; } |
+		tee "$tmp_dir/asset" | untar 2>>"$tmp_dir/stream.err" || return 1
+	[ ! -e "$tmp_dir/download.failed" ] && size_matches "$tmp_dir/asset"
+}
+
+# Downloads the asset to $tmp_dir/asset. Sets asset_unpacked=1 when the
+# files are in $stage already.
+download_asset() {
+	archive="$tmp_dir/asset"
+	asset_unpacked=0
+	case "$asset_format" in
+		tar | tar.*)
+			# Only a known size proves that the stream arrived whole.
+			case "$asset_size" in
+				"" | *[!0-9]*) ;;
+				*)
+					if stream_asset; then
+						asset_unpacked=1
+						return
+					fi
+					ui_debug "unpacking from the stream failed, downloading to a file"
+					rm -rf "$stage"
+					mkdir "$stage"
+					;;
+			esac
+			;;
+	esac
+	download "$asset_url" "$archive" || die "Could not download $asset_name" "$asset_url"
+	size_matches "$archive" || die "The download of $asset_name is incomplete" \
+		"received $actual_size of $asset_size bytes" "Run the command again."
+}
+
+# Unpacks the asset into $stage, unless the download did so, and sets
+# payload_root to the directory that becomes the app directory.
+unpack() {
+	ui_debug "unpacking $asset_format into $stage"
+	if [ "$asset_unpacked" = 0 ]; then
+		case "$asset_format" in
+			tar | tar.*) untar <"$archive" ;;
+			zip) unzip_to "$archive" "$stage" ;;
+			gz) gzip -dc "$archive" >"$stage/$single_name" ;;
+			xz) xz -dc "$archive" >"$stage/$single_name" ;;
+			binary | appimage) cp "$archive" "$stage/$single_name" ;;
+			*) false ;;
+		esac || die "Could not unpack $asset_name"
+	fi
 
 	# Root unpacks with the modes in the archive. Nobody else may write to the
 	# files, and none of them runs with the rights of its owner.
@@ -68,27 +129,35 @@ unpack() {
 	# An archive that wraps everything in one folder gets that folder unwrapped.
 	payload_root="$stage"
 	entries=$(ls -A "$stage")
-	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] &&
-		[ -d "$stage/$entries" ] && [ ! -L "$stage/$entries" ]; then
-		payload_root="$stage/$entries"
-	fi
+	case "$entries" in
+		"" | *"
+"*) ;;
+		*) [ -d "$stage/$entries" ] && [ ! -L "$stage/$entries" ] && payload_root="$stage/$entries" ;;
+	esac
+	return 0
 }
 
 is_native_binary() {
-	magic=$(od -An -tx1 -N4 "$1" 2>/dev/null | tr -d ' \n')
-	case "$magic" in
+	# Unquoted on purpose: the split drops the spacing, which differs per od.
+	# shellcheck disable=SC2046
+	set -- $(od -An -tx1 -N4 "$1" 2>/dev/null)
+	case "${1:-}${2:-}${3:-}${4:-}" in
 		7f454c46 | cffaedfe | cefaedfe | feedfacf | feedface | cafebabe) return 0 ;;
 	esac
 	return 1
 }
 
+# Tests whether an executable file starts with a shebang.
 is_script() {
-	[ -x "$1" ] && [ "$(dd if="$1" bs=2 count=1 2>/dev/null)" = '#!' ]
+	[ "$(dd if="$1" bs=2 count=1 2>/dev/null)" = '#!' ]
 }
 
 # Finds the commands in the payload and writes "relative path<TAB>name" lines
 # to $tmp_dir/commands.txt, shallowest first. Native binaries win; scripts
-# only count when the payload has no binary at all.
+# only count when the payload has no binary at all. Reading a file's first
+# bytes costs a process, so the files marked executable are read first, and
+# the others only when no binary is among those: a zip packed on Windows
+# marks nothing.
 find_commands() {
 	: >"$tmp_dir/commands.txt"
 	if [ -n "$single_name" ]; then
@@ -99,19 +168,29 @@ find_commands() {
 		awk -F/ '{ print NF "\t" $0 }' | sort -n | cut -f 2- >"$tmp_dir/files.txt"
 	: >"$tmp_dir/binaries.txt"
 	: >"$tmp_dir/scripts.txt"
+	: >"$tmp_dir/plain.txt"
 	while IFS= read -r rel; do
 		case "$rel" in
 			*.so | *.so.* | *.dylib | *.a | *.o | *.class | *.jar | *.dll | *.node | *.wasm) continue ;;
 		esac
-		if is_native_binary "$payload_root/$rel"; then
+		if [ ! -x "$payload_root/$rel" ]; then
+			printf '%s\n' "$rel" >>"$tmp_dir/plain.txt"
+		elif is_native_binary "$payload_root/$rel"; then
 			printf '%s\n' "$rel" >>"$tmp_dir/binaries.txt"
 		elif is_script "$payload_root/$rel"; then
-			case "$(basename "$rel")" in
+			case "${rel##*/}" in
 				install* | uninstall* | setup* | *.bash | *.zsh | *.fish) ;;
 				*) printf '%s\n' "$rel" >>"$tmp_dir/scripts.txt" ;;
 			esac
 		fi
 	done <"$tmp_dir/files.txt"
+	if [ ! -s "$tmp_dir/binaries.txt" ]; then
+		while IFS= read -r rel; do
+			if is_native_binary "$payload_root/$rel"; then
+				printf '%s\n' "$rel" >>"$tmp_dir/binaries.txt"
+			fi
+		done <"$tmp_dir/plain.txt"
+	fi
 	found_list="$tmp_dir/binaries.txt"
 	[ -s "$found_list" ] || found_list="$tmp_dir/scripts.txt"
 	# The second awk applies the rule of valid_command_name.
@@ -184,13 +263,10 @@ links_intact() {
 }
 
 # Moves the payload into place and links the commands. The payload gets its
-# receipt in a staging directory on the file system of $instl_home, so the
+# receipt in the staging directory, on the file system of $instl_home, so the
 # swap is two renames and the install directory always holds a whole install.
 commit() {
 	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
-	staging_dir=$(staging_path)
-	rm -rf "$staging_dir"
-	mkdir -p "$staging_dir" || die "Could not write to $(tilde "$instl_home")"
 	mv "$payload_root" "$staging_dir/new" || die "Could not write to $(tilde "$instl_home")"
 	while IFS='	' read -r rel name; do
 		chmod 755 "$staging_dir/new/$rel" || die "Could not make $name executable"
@@ -326,14 +402,16 @@ install_release() {
 	fi
 
 	check_app_dir
+	prepare_stage
+	prepare_verify
 	ui_wait "Downloading $asset_name"
-	download "$asset_url" "$tmp_dir/asset" || die "Could not download $asset_name" "$asset_url"
-	check_size "$tmp_dir/asset"
+	download_asset
+	start_hash
 	size_text=$(human_size "$asset_size")
 	ui_step "Downloaded" "$asset_name${size_text:+ $(dim "$g_dot $size_text")}"
-	verify_asset "$tmp_dir/asset"
-
 	unpack
+	verify_asset
+
 	find_commands
 	check_conflicts
 	commit

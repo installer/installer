@@ -3,6 +3,7 @@ import react from "@astrojs/react";
 import vercel from "@astrojs/vercel";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig, envField } from "astro/config";
+import scriptFunction from "./src/integrations/script-function";
 import scriptHosts from "./src/integrations/script-hosts";
 import { powershellCommands } from "./src/lib/docs/shiki-powershell";
 
@@ -15,7 +16,7 @@ export default defineConfig({
     allowedDomains: [{ hostname: "installer.dev" }, { hostname: "*.installer.dev" }, { hostname: "instl.sh" }, { hostname: "*.instl.sh" }],
   },
   adapter: vercel({ webAnalytics: { enabled: true } }),
-  integrations: [react(), mdx(), scriptHosts()],
+  integrations: [react(), mdx(), scriptHosts(), scriptFunction()],
   markdown: {
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },

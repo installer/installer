@@ -28,6 +28,10 @@ tasks:
       - task: test
       - task: build
 
+  bench:
+    desc: Time installs with the Unix script of the working tree against a git ref (pass options after --, see --help)
+    cmd: ./scripts/bench-install.sh {{.CLI_ARGS}}
+
   db:generate:
     desc: Generate a migration from src/lib/stats/schema.ts
     cmd: pnpm drizzle-kit generate --name {{.CLI_ARGS}}

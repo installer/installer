@@ -11,15 +11,17 @@ The script URLs are a public contract embedded in READMEs across GitHub. A chang
 - `task dev`: Astro dev server on http://localhost:4321.
 - `task check`: typecheck, tests and `astro build`. Run it before every commit.
 - `task test:update`: refresh the script snapshots after an intended template change, then review the diff.
+- `task bench`: times installs with the Unix script of the working tree against `HEAD`, offline by default. Run it after `task test:update` when a template change could cost time.
 
 ## Stack
 
-Astro (SSR on Vercel via `@astrojs/vercel`, function region `fra1`), TypeScript strict, Tailwind CSS 4, React only for islands, Vitest, pnpm. Postgres through Drizzle ORM and postgres.js.
+Astro (SSR on Vercel via `@astrojs/vercel`, Astro function in `fra1`), TypeScript strict, Tailwind CSS 4, React only for islands, Vitest, pnpm. Postgres through Drizzle ORM and postgres.js.
 
 ## Architecture
 
 - `src/lib/instl/`: script generation as pure TypeScript with zero framework imports. `generateScript({ owner, repo, platform, ... })` returns the script text. Templates are real `.sh` / `.ps1` files in `src/lib/instl/templates/`. The generated scripts call the GitHub API on the user's machine; the server never calls GitHub.
 - `src/lib/instl/hosts.ts`: the domains and script subdomains (`update.`, `un.`, plus the undocumented `uninstall.` and `remove.`). Routes pick the script by request host. `src/integrations/script-hosts.ts` writes the host redirects into the Vercel output, because static pages never reach a route handler. Test a subdomain locally with `curl -H "Host: update.installer.dev" localhost:4321/linux`.
+- `src/functions/script.ts`: the `/{owner}/{repo}/{platform}` script routes in production, as a Vercel function without Astro that runs in five regions. `src/integrations/script-function.ts` bundles it and moves the routes to it. The Astro routes in `src/pages/[owner]/[repo]/` serve the same scripts in development; both build the response in `src/lib/instl/response.ts`, so change script responses there.
 - `src/lib/stats/`: Drizzle schema, queries and `countInstall()`.
 - `src/pages/`: thin Astro routes that call those modules. Static routes win over the dynamic `[owner]/[repo]` routes; keep it that way when adding pages.
 

@@ -1,5 +1,6 @@
 export { statsDatabase, type StatsDatabase } from "./client";
-export { countInstall, installUpsert, shouldCount, type InstallEvent } from "./count";
+export { countInstall, installUpsert, type InstallEvent } from "./count";
+export { shouldCount } from "./countable";
 export { installs } from "./schema";
 export {
   fillDays,

@@ -11,18 +11,17 @@ The split is on purpose. A server that resolved releases would call the GitHub A
 
 ## What the script does
 
-The script makes no change on disk until every check has passed. A failure before step 8 leaves the machine as it was, and the script says so.
+The script installs nothing until every check has passed. A failure before step 8 leaves the machine as it was, and the script says so.
 
 1. **Detect the machine.** The OS from `uname`, the CPU from `uname -m`, and on Linux whether the C library is glibc or musl. An x86_64 shell under Rosetta 2 counts as Apple silicon. On Windows the script reads the machine's native architecture, so it also gets this right in an x64 PowerShell on ARM64.
 2. **Look up the release.** The script calls `api.github.com/repos/OWNER/REPO/releases/latest`, or the tag you pinned with `?version=`. Drafts and pre-releases are never picked as the latest release.
 3. **Pick a file.** The script scores every release file against the machine. [How a file is picked](#how-a-file-is-picked) covers the rules.
-4. **Download it** over HTTPS. curl runs with `--proto '=https'`, so a redirect to plain HTTP fails.
-5. **Verify it.** The file's SHA-256 must match the digest GitHub computed when the file was uploaded, or the release's checksum file. A mismatch stops the install.
-6. **Unpack it** into a temporary directory. An archive that wraps everything in one folder gets unwrapped.
-7. **Find the commands.** On Linux and macOS these are the native executables (ELF and Mach-O files) up to three levels deep. On Windows they are the `.exe` files. A name with a platform in it, such as `yq_linux_amd64`, becomes `yq`.
-8. **Check for conflicts.** If `~/.local/bin` already holds a command of the same name that this repository did not install, the script stops.
-9. **Move the files into place** and link each command into `~/.local/bin`. On Windows the folder that holds the `.exe` files goes on the user PATH instead.
-10. **Set up PATH** if needed, after asking. See [Install locations](/docs/install-locations) for the files it may edit.
+4. **Download and unpack it** over HTTPS. curl runs with `--proto '=https'`, so a redirect to plain HTTP fails. The files unpack into a staging directory, and on Linux and macOS a tar archive unpacks while it downloads. An archive that wraps everything in one folder gets unwrapped.
+5. **Verify it.** The file's SHA-256 must match the digest GitHub computed when the file was uploaded, or the release's checksum file. A mismatch stops the install and discards the unpacked files.
+6. **Find the commands.** On Linux and macOS these are the native executables (ELF and Mach-O files) up to three levels deep. On Windows they are the `.exe` files. A name with a platform in it, such as `yq_linux_amd64`, becomes `yq`.
+7. **Check for conflicts.** If `~/.local/bin` already holds a command of the same name that this repository did not install, the script stops.
+8. **Move the files into place** and link each command into `~/.local/bin`. On Windows the folder that holds the `.exe` files goes on the user PATH instead.
+9. **Set up PATH** if needed, after asking. See [Install locations](/docs/install-locations) for the files it may edit.
 
 The script also writes a receipt, `.instl-receipt`, into the install directory. It records the version, the file and the linked commands. A second run that would install the same release stops early, and a run that finds an older version upgrades in place.
 

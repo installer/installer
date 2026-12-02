@@ -201,6 +201,9 @@ human_size() {
 
 # Host detection: OS, CPU, C library, available tools and install locations.
 
+# shellcheck disable=SC2034 # Not every script splits fields.
+tab='	'
+
 have() {
 	command -v "$1" >/dev/null 2>&1
 }
@@ -294,6 +297,8 @@ detect_tools() {
 	have bzip2 && have_bzip2=1
 	have_zstd=0
 	have zstd && have_zstd=1
+	have_gzip=0
+	have gzip && have_gzip=1
 
 	sha256_tool=""
 	if have sha256sum; then
@@ -304,7 +309,7 @@ detect_tools() {
 		sha256_tool=openssl
 	fi
 
-	ui_debug "tools: http=$http_tool unzip=$have_unzip xz=$have_xz bzip2=$have_bzip2 zstd=$have_zstd sha256=${sha256_tool:-none}"
+	ui_debug "tools: http=$http_tool gzip=$have_gzip unzip=$have_unzip xz=$have_xz bzip2=$have_bzip2 zstd=$have_zstd sha256=${sha256_tool:-none}"
 }
 
 # Prints a path without trailing slashes. Links are compared with the paths
@@ -364,8 +369,8 @@ make_temp_dir() {
 	ui_debug "temp: $tmp_dir"
 }
 
-# The directory an install is put together in before it is swapped in. It
-# lies in $instl_home, so the swap never crosses a file system. $$ is the
+# The directory an install is unpacked and put together in before it is
+# swapped in. It lies in $instl_home, so the swap never crosses a file system. $$ is the
 # same in the subshells of the update, so the main shell cleans up after them.
 staging_path() {
 	printf '%s' "$instl_home/.staging/$$"
@@ -375,11 +380,17 @@ staging_path() {
 # did not get to its swap.
 cleanup() {
 	ui_settle
+	# Background downloads and checksums of an install that stopped early.
+	# shellcheck disable=SC2086 # Each variable holds one process ID or nothing.
+	kill ${sums_pid:-} ${hash_pid:-} 2>/dev/null || true
 	rm -rf "${tmp_dir:?}"
 	cleanup_staging=$(staging_path)
 	if [ -d "$cleanup_staging" ] && [ ! -e "$cleanup_staging/keep" ]; then
 		rm -rf "$cleanup_staging"
+		# Both go only when empty: the staging parent, and an install home
+		# that the failed first install created.
 		rmdir "${cleanup_staging%/*}" 2>/dev/null || true
+		rmdir "$instl_home" 2>/dev/null || true
 	fi
 }
 
@@ -393,7 +404,15 @@ set_traps() {
 # Reads a value from a receipt file: receipt_get <file> <key>
 receipt_get() {
 	[ -f "$1" ] || return 0
-	sed -n "s/^$2=//p" "$1" | head -n 1
+	while IFS= read -r receipt_line || [ -n "$receipt_line" ]; do
+		case "$receipt_line" in
+			"$2="*)
+				printf '%s\n' "${receipt_line#*=}"
+				return 0
+				;;
+		esac
+	done <"$1"
+	return 0
 }
 
 # GitHub access: the release lookup runs on this machine, against the public
@@ -404,13 +423,16 @@ receipt_get() {
 api_wget() {
 	api_out=$1
 	shift
+	[ "$have_gzip" = 0 ] || set -- --header="Accept-Encoding: gzip" "$@"
 	wget --quiet --server-response -T 20 --output-document="$api_out" --user-agent="installer.dev" \
 		--header="Accept: application/vnd.github+json" --header="X-GitHub-Api-Version: 2022-11-28" \
 		"$@" "$api_url" 2>"$tmp_dir/wget.err" || true
 }
 
 # Fetches an API path into a file and sets api_status to the HTTP status
-# (000 when the request failed before an answer arrived).
+# (000 when the request failed before an answer arrived). The answer travels
+# gzipped where gzip is installed: a release with many files shrinks from
+# some 100 KB to a tenth.
 api_get() {
 	api_url="https://api.github.com$1"
 	api_token="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
@@ -430,6 +452,7 @@ api_get() {
 			{
 				printf 'header = "Accept: application/vnd.github+json"\n'
 				printf 'header = "X-GitHub-Api-Version: 2022-11-28"\n'
+				[ "$have_gzip" = 0 ] || printf 'header = "Accept-Encoding: gzip"\n'
 				[ -n "$api_token" ] && printf 'header = "Authorization: Bearer %s"\n' "$api_token"
 				true
 			} | curl --config - --proto '=https' --tlsv1.2 --silent --show-error --location \
@@ -459,10 +482,15 @@ api_get() {
 			ui_warn "This wget cannot verify TLS certificates. Install curl for a verified connection."
 		fi
 	fi
+	# gzip fails on an answer that came uncompressed, which then stays as it is.
+	if [ "$have_gzip" = 1 ] && gzip -dc "$2" >"$2.plain" 2>/dev/null; then
+		mv "$2.plain" "$2"
+	fi
 	ui_debug "HTTP $api_status"
 }
 
-# Downloads a public URL to a file. Returns non-zero on failure.
+# Downloads a public URL to a file, or to stdout when the file is "-".
+# Returns non-zero on failure.
 download() {
 	ui_debug "GET $1"
 	if [ "$http_tool" = curl ]; then
@@ -489,7 +517,16 @@ fetch_release() {
 	ui_wait "Looking up the release"
 	api_get "$release_path" "$tmp_dir/release.json"
 	LC_ALL=C awk -f "$tmp_dir/release.awk" "$tmp_dir/release.json" >"$tmp_dir/release.txt" 2>/dev/null || true
-	api_message=$(sed -n 's/^message	//p' "$tmp_dir/release.txt")
+	# The message and the tag come first in the listing.
+	api_message=""
+	release_tag=""
+	while IFS= read -r release_line; do
+		case "$release_line" in
+			"message$tab"*) api_message=${release_line#*"$tab"} ;;
+			"tag$tab"*) release_tag=${release_line#*"$tab"} ;;
+			*) break ;;
+		esac
+	done <"$tmp_dir/release.txt"
 
 	case "$api_status" in
 		200) ;;
@@ -529,8 +566,17 @@ fetch_release() {
 			;;
 	esac
 
-	release_tag=$(sed -n 's/^tag	//p' "$tmp_dir/release.txt")
 	[ -n "$release_tag" ] || die "GitHub returned a release without a tag"
+}
+
+# Splits the first tab-separated field off $fields into $field. Fields may
+# be empty, which rules out splitting on IFS.
+take_field() {
+	field=${fields%%"$tab"*}
+	case "$fields" in
+		*"$tab"*) fields=${fields#*"$tab"} ;;
+		*) fields="" ;;
+	esac
 }
 
 # Picks the asset for this host. Sets asset_name, asset_url, asset_digest,
@@ -538,7 +584,7 @@ fetch_release() {
 # release publishes a checksum file.
 choose_asset() {
 	LC_ALL=C awk -v mode=select -v os="$host_os" -v arch="$host_arch" -v libc="$host_libc" \
-		-v avx2="$host_avx2" -v repo="$(printf '%s' "$INSTL_REPO" | tr '[:upper:]' '[:lower:]')" \
+		-v avx2="$host_avx2" -v repo="${INSTL_SLUG#*/}" \
 		-v have_unzip="$have_unzip" -v have_xz="$have_xz" -v have_bzip2="$have_bzip2" -v have_zstd="$have_zstd" \
 		-f "$tmp_dir/assets.awk" "$tmp_dir/release.txt" >"$tmp_dir/choice.txt"
 
@@ -548,7 +594,19 @@ choose_asset() {
 		done
 	fi
 
-	best=$(sed -n 's/^best	//p' "$tmp_dir/choice.txt")
+	best=""
+	sums_name=""
+	sums_url=""
+	while IFS= read -r choice_line; do
+		case "$choice_line" in
+			"best$tab"*) best=${choice_line#*"$tab"} ;;
+			"sums$tab"*)
+				choice_line=${choice_line#*"$tab"}
+				sums_name=${choice_line%%"$tab"*}
+				sums_url=${choice_line#*"$tab"}
+				;;
+		esac
+	done <"$tmp_dir/choice.txt"
 	if [ -z "$best" ]; then
 		asset_count=$(grep -c '^asset	' "$tmp_dir/release.txt" || true)
 		if [ "$asset_count" = 0 ]; then
@@ -560,14 +618,13 @@ choose_asset() {
 			"How installer.dev picks files: $(em "$INSTL_ORIGIN/docs/maintainers")"
 	fi
 
-	asset_name=$(printf '%s' "$best" | cut -f 1)
-	asset_url=$(printf '%s' "$best" | cut -f 2)
-	asset_digest=$(printf '%s' "$best" | cut -f 3)
-	asset_size=$(printf '%s' "$best" | cut -f 4)
-	asset_format=$(printf '%s' "$best" | cut -f 5)
-	asset_note=$(printf '%s' "$best" | cut -f 6)
-	sums_name=$(sed -n 's/^sums	\([^	]*\)	.*/\1/p' "$tmp_dir/choice.txt")
-	sums_url=$(sed -n 's/^sums	[^	]*	\(.*\)/\1/p' "$tmp_dir/choice.txt")
+	fields=$best
+	take_field && asset_name=$field
+	take_field && asset_url=$field
+	take_field && asset_digest=$field
+	take_field && asset_size=$field
+	take_field && asset_format=$field
+	take_field && asset_note=$field
 
 	case "$asset_name" in
 		"" | . | .. | */*) die "Unexpected file name in release $release_tag: $asset_name" ;;
@@ -584,49 +641,72 @@ github_url() {
 	return 1
 }
 
-# Stops when the download is not as long as the release says, which means
-# the transfer was cut short.
-check_size() {
+# Tests whether a download is as long as the release says. A release that
+# names no size passes.
+size_matches() {
 	case "$asset_size" in
 		"" | *[!0-9]*) return 0 ;;
 	esac
-	actual_size=$(wc -c <"$1" | tr -d ' ')
-	[ "$actual_size" = "$asset_size" ] || die "The download of $asset_name is incomplete" \
-		"received $actual_size of $asset_size bytes" "Run the command again."
+	actual_size=$(wc -c <"$1")
+	[ "$((actual_size))" = "$asset_size" ]
 }
 
+# Prints "<hash> ..." for a file.
 sha256_of() {
 	case "$sha256_tool" in
-		sha256sum) sha256sum "$1" | cut -d ' ' -f 1 ;;
-		shasum) shasum -a 256 "$1" | cut -d ' ' -f 1 ;;
-		openssl) openssl dgst -sha256 -r "$1" | cut -d ' ' -f 1 ;;
+		sha256sum) sha256sum "$1" ;;
+		shasum) shasum -a 256 "$1" ;;
+		openssl) openssl dgst -sha256 -r "$1" ;;
 	esac
+}
+
+# Settles what the download is checked against: GitHub's digest, or else the
+# release's checksum file, which downloads in the background next to the
+# asset.
+prepare_verify() {
+	expected=""
+	sums_pid=""
+	hash_pid=""
+	case "$asset_digest" in
+		sha256:*) expected=${asset_digest#sha256:} ;;
+	esac
+	if [ -n "$sha256_tool" ] && [ -z "$expected" ] && [ -n "$sums_url" ]; then
+		download "$sums_url" "$tmp_dir/sums" &
+		sums_pid=$!
+	fi
+}
+
+# Hashes the download in the background, while it unpacks.
+start_hash() {
+	if [ -n "$sha256_tool" ] && [ -n "$expected$sums_url" ]; then
+		sha256_of "$tmp_dir/asset" >"$tmp_dir/asset.sha256" &
+		hash_pid=$!
+	fi
 }
 
 # Verifies the download against GitHub's digest or the release's checksum
 # file. Sets verified_by, or leaves it empty when nothing could be checked.
 verify_asset() {
 	verified_by=""
-	expected=""
-	source=""
-	case "$asset_digest" in
-		sha256:*)
-			expected=${asset_digest#sha256:}
-			source="GitHub digest"
-			;;
-	esac
+	actual=""
+	if [ -n "$hash_pid" ]; then
+		wait "$hash_pid" || die "Could not compute the SHA-256 of $asset_name"
+		hash_pid=""
+		IFS= read -r actual <"$tmp_dir/asset.sha256" || true
+		actual=${actual%% *}
+		[ -n "$actual" ] || die "Could not compute the SHA-256 of $asset_name"
+	fi
 
 	if [ -z "$sha256_tool" ]; then
 		unverified_reason="no SHA-256 tool (sha256sum, shasum or openssl) is installed"
 	elif [ -n "$expected" ]; then
-		actual=$(sha256_of "$1")
-		ui_debug "sha256 expected=$expected actual=$actual ($source)"
+		ui_debug "sha256 expected=$expected actual=$actual (GitHub digest)"
 		[ "$actual" = "$expected" ] || die "Checksum mismatch for $asset_name" \
 			"expected $expected" "received $actual" "The download was discarded."
-		verified_by=$source
+		verified_by="GitHub digest"
 	elif [ -n "$sums_url" ]; then
-		download "$sums_url" "$tmp_dir/sums" || die "Could not download $sums_name"
-		actual=$(sha256_of "$1")
+		wait "$sums_pid" || die "Could not download $sums_name"
+		sums_pid=""
 		# A line names the file ("<hash>  name", "<hash> *name", "<hash>  dist/name"
 		# or BSD style "SHA256 (name) = <hash>") and carries one or more hex hashes.
 		match=$(awk -v name="$asset_name" -v want="$actual" '
@@ -755,15 +835,21 @@ configure_shell() {
 	esac
 }
 
-# Shells installed on this machine, for the "all shells" choice.
-installed_shells() {
-	found=""
+# Sets all_shells to the current shell and the shells installed on this
+# machine, for the "all shells" choice. Only the runs that offer the choice
+# call it: every shell that is missing costs a walk through PATH, which takes
+# 100 ms and more under WSL.
+find_shells() {
+	all_shells=""
 	for candidate in bash zsh fish nu pwsh tcsh; do
 		if have "$candidate"; then
-			found="$found $candidate"
+			all_shells="${all_shells:+$all_shells }$candidate"
 		fi
 	done
-	printf '%s' "${found# }"
+	case " $all_shells " in
+		*" $current_shell "*) ;;
+		*) all_shells="$current_shell${all_shells:+ $all_shells}" ;;
+	esac
 }
 
 # Asks how to set up PATH. Sets path_mode to all, current or no.
@@ -812,19 +898,20 @@ setup_path() {
 			;;
 	esac
 
-	current_shell=$(basename "${SHELL:-sh}")
-	all_shells=$(installed_shells)
-	case " $all_shells " in
-		*" $current_shell "*) ;;
-		*) all_shells="$current_shell${all_shells:+ $all_shells}" ;;
-	esac
+	current_shell=${SHELL:-sh}
+	current_shell=${current_shell##*/}
+	all_shells=""
 
 	case "${INSTL_MODIFY_PATH:-}" in
-		all | 1) path_mode=all ;;
+		all | 1)
+			path_mode=all
+			find_shells
+			;;
 		current | 2) path_mode=current ;;
 		no | n | 0) path_mode=no ;;
 		"")
 			if can_prompt; then
+				find_shells
 				ask_path_mode
 			else
 				path_mode=current
@@ -832,7 +919,7 @@ setup_path() {
 			;;
 		*) die "INSTL_MODIFY_PATH must be all, current or no, not \"$INSTL_MODIFY_PATH\"" ;;
 	esac
-	ui_debug "PATH mode: $path_mode (shell: $current_shell, installed: $all_shells)"
+	ui_debug "PATH mode: $path_mode (shell: $current_shell${all_shells:+, all: $all_shells})"
 
 	case "$path_mode" in
 		all)
@@ -1277,9 +1364,10 @@ END {
 INSTL_AWK
 }
 
-# Install flow: resolve, download, verify, unpack, then swap the new files in
-# and link the commands. Every check that can fail runs before the first
-# change on disk.
+# Install flow: resolve, download, unpack, verify, then swap the new files in
+# and link the commands. The files unpack into a staging directory while the
+# download arrives and its checksum is computed. Every check that can fail
+# runs before the swap, so a failed install leaves the previous one alone.
 
 # Derives a command name from a file name ("jq-linux64" -> "jq").
 command_name_of() {
@@ -1307,12 +1395,11 @@ valid_command_name() {
 	return 0
 }
 
-# Unpacks the asset into $tmp_dir/stage and sets payload_root to the
-# directory that becomes the app directory.
-unpack() {
-	stage="$tmp_dir/stage"
-	mkdir "$stage"
-	archive="$tmp_dir/asset"
+# Creates the directory the asset unpacks into and sets single_name for an
+# asset that is one command instead of an archive. The directory lies in
+# $instl_home, where the swap is a rename; unpacked in $tmp_dir, the files
+# would be copied across file systems wherever /tmp is one of its own.
+prepare_stage() {
 	single_name=""
 	case "$asset_format" in
 		gz | xz) single_name=$(command_name_of "${asset_name%.*}") ;;
@@ -1323,20 +1410,81 @@ unpack() {
 			valid_command_name "$single_name" || die "Cannot name a command after $asset_name"
 			;;
 	esac
-	ui_debug "unpacking $asset_format into $stage"
-	# tar -o: root gets files owned by root, not by the IDs in the archive.
+	staging_dir=$(staging_path)
+	stage="$staging_dir/stage"
+	rm -rf "$staging_dir"
+	mkdir -p "$stage" || die "Could not write to $(tilde "$instl_home")"
+}
+
+# Unpacks the tar archive on stdin into $stage, then reads the input to its
+# end: tar stops at the end of the archive, and a writer cut off there would
+# leave the download short.
+# tar -o: root gets files owned by root, not by the IDs in the archive.
+untar() {
+	untar_status=0
 	case "$asset_format" in
-		tar.gz) tar -xzof "$archive" -C "$stage" ;;
-		tar.xz) xz -dc "$archive" | tar -xof - -C "$stage" ;;
-		tar.bz2) bzip2 -dc "$archive" | tar -xof - -C "$stage" ;;
-		tar.zst) zstd -dc "$archive" | tar -xof - -C "$stage" ;;
-		tar) tar -xof "$archive" -C "$stage" ;;
-		zip) unzip_to "$archive" "$stage" ;;
-		gz) gzip -dc "$archive" >"$stage/$single_name" ;;
-		xz) xz -dc "$archive" >"$stage/$single_name" ;;
-		binary | appimage) cp "$archive" "$stage/$single_name" ;;
-		*) false ;;
-	esac || die "Could not unpack $asset_name"
+		tar.gz) tar -xzof - -C "$stage" ;;
+		tar.xz) xz -dc | tar -xof - -C "$stage" ;;
+		tar.bz2) bzip2 -dc | tar -xof - -C "$stage" ;;
+		tar.zst) zstd -dc | tar -xof - -C "$stage" ;;
+		tar) tar -xof - -C "$stage" ;;
+	esac || untar_status=1
+	cat >/dev/null
+	return "$untar_status"
+}
+
+# Downloads a tar archive and unpacks it from the stream, which saves the
+# time tar would take after the download. Returns non-zero when any part
+# failed; the caller then downloads to a file, which also tells a failed
+# download from a broken archive.
+stream_asset() {
+	rm -f "$tmp_dir/download.failed"
+	{ download "$asset_url" - 2>"$tmp_dir/stream.err" || : >"$tmp_dir/download.failed"; } |
+		tee "$tmp_dir/asset" | untar 2>>"$tmp_dir/stream.err" || return 1
+	[ ! -e "$tmp_dir/download.failed" ] && size_matches "$tmp_dir/asset"
+}
+
+# Downloads the asset to $tmp_dir/asset. Sets asset_unpacked=1 when the
+# files are in $stage already.
+download_asset() {
+	archive="$tmp_dir/asset"
+	asset_unpacked=0
+	case "$asset_format" in
+		tar | tar.*)
+			# Only a known size proves that the stream arrived whole.
+			case "$asset_size" in
+				"" | *[!0-9]*) ;;
+				*)
+					if stream_asset; then
+						asset_unpacked=1
+						return
+					fi
+					ui_debug "unpacking from the stream failed, downloading to a file"
+					rm -rf "$stage"
+					mkdir "$stage"
+					;;
+			esac
+			;;
+	esac
+	download "$asset_url" "$archive" || die "Could not download $asset_name" "$asset_url"
+	size_matches "$archive" || die "The download of $asset_name is incomplete" \
+		"received $actual_size of $asset_size bytes" "Run the command again."
+}
+
+# Unpacks the asset into $stage, unless the download did so, and sets
+# payload_root to the directory that becomes the app directory.
+unpack() {
+	ui_debug "unpacking $asset_format into $stage"
+	if [ "$asset_unpacked" = 0 ]; then
+		case "$asset_format" in
+			tar | tar.*) untar <"$archive" ;;
+			zip) unzip_to "$archive" "$stage" ;;
+			gz) gzip -dc "$archive" >"$stage/$single_name" ;;
+			xz) xz -dc "$archive" >"$stage/$single_name" ;;
+			binary | appimage) cp "$archive" "$stage/$single_name" ;;
+			*) false ;;
+		esac || die "Could not unpack $asset_name"
+	fi
 
 	# Root unpacks with the modes in the archive. Nobody else may write to the
 	# files, and none of them runs with the rights of its owner.
@@ -1347,27 +1495,35 @@ unpack() {
 	# An archive that wraps everything in one folder gets that folder unwrapped.
 	payload_root="$stage"
 	entries=$(ls -A "$stage")
-	if [ -n "$entries" ] && [ "$(printf '%s\n' "$entries" | wc -l | tr -d ' ')" = 1 ] &&
-		[ -d "$stage/$entries" ] && [ ! -L "$stage/$entries" ]; then
-		payload_root="$stage/$entries"
-	fi
+	case "$entries" in
+		"" | *"
+"*) ;;
+		*) [ -d "$stage/$entries" ] && [ ! -L "$stage/$entries" ] && payload_root="$stage/$entries" ;;
+	esac
+	return 0
 }
 
 is_native_binary() {
-	magic=$(od -An -tx1 -N4 "$1" 2>/dev/null | tr -d ' \n')
-	case "$magic" in
+	# Unquoted on purpose: the split drops the spacing, which differs per od.
+	# shellcheck disable=SC2046
+	set -- $(od -An -tx1 -N4 "$1" 2>/dev/null)
+	case "${1:-}${2:-}${3:-}${4:-}" in
 		7f454c46 | cffaedfe | cefaedfe | feedfacf | feedface | cafebabe) return 0 ;;
 	esac
 	return 1
 }
 
+# Tests whether an executable file starts with a shebang.
 is_script() {
-	[ -x "$1" ] && [ "$(dd if="$1" bs=2 count=1 2>/dev/null)" = '#!' ]
+	[ "$(dd if="$1" bs=2 count=1 2>/dev/null)" = '#!' ]
 }
 
 # Finds the commands in the payload and writes "relative path<TAB>name" lines
 # to $tmp_dir/commands.txt, shallowest first. Native binaries win; scripts
-# only count when the payload has no binary at all.
+# only count when the payload has no binary at all. Reading a file's first
+# bytes costs a process, so the files marked executable are read first, and
+# the others only when no binary is among those: a zip packed on Windows
+# marks nothing.
 find_commands() {
 	: >"$tmp_dir/commands.txt"
 	if [ -n "$single_name" ]; then
@@ -1378,19 +1534,29 @@ find_commands() {
 		awk -F/ '{ print NF "\t" $0 }' | sort -n | cut -f 2- >"$tmp_dir/files.txt"
 	: >"$tmp_dir/binaries.txt"
 	: >"$tmp_dir/scripts.txt"
+	: >"$tmp_dir/plain.txt"
 	while IFS= read -r rel; do
 		case "$rel" in
 			*.so | *.so.* | *.dylib | *.a | *.o | *.class | *.jar | *.dll | *.node | *.wasm) continue ;;
 		esac
-		if is_native_binary "$payload_root/$rel"; then
+		if [ ! -x "$payload_root/$rel" ]; then
+			printf '%s\n' "$rel" >>"$tmp_dir/plain.txt"
+		elif is_native_binary "$payload_root/$rel"; then
 			printf '%s\n' "$rel" >>"$tmp_dir/binaries.txt"
 		elif is_script "$payload_root/$rel"; then
-			case "$(basename "$rel")" in
+			case "${rel##*/}" in
 				install* | uninstall* | setup* | *.bash | *.zsh | *.fish) ;;
 				*) printf '%s\n' "$rel" >>"$tmp_dir/scripts.txt" ;;
 			esac
 		fi
 	done <"$tmp_dir/files.txt"
+	if [ ! -s "$tmp_dir/binaries.txt" ]; then
+		while IFS= read -r rel; do
+			if is_native_binary "$payload_root/$rel"; then
+				printf '%s\n' "$rel" >>"$tmp_dir/binaries.txt"
+			fi
+		done <"$tmp_dir/plain.txt"
+	fi
 	found_list="$tmp_dir/binaries.txt"
 	[ -s "$found_list" ] || found_list="$tmp_dir/scripts.txt"
 	# The second awk applies the rule of valid_command_name.
@@ -1463,13 +1629,10 @@ links_intact() {
 }
 
 # Moves the payload into place and links the commands. The payload gets its
-# receipt in a staging directory on the file system of $instl_home, so the
+# receipt in the staging directory, on the file system of $instl_home, so the
 # swap is two renames and the install directory always holds a whole install.
 commit() {
 	mkdir -p "$(dirname "$app_dir")" "$bin_dir" || die "Could not create $(tilde "$bin_dir")"
-	staging_dir=$(staging_path)
-	rm -rf "$staging_dir"
-	mkdir -p "$staging_dir" || die "Could not write to $(tilde "$instl_home")"
 	mv "$payload_root" "$staging_dir/new" || die "Could not write to $(tilde "$instl_home")"
 	while IFS='	' read -r rel name; do
 		chmod 755 "$staging_dir/new/$rel" || die "Could not make $name executable"
@@ -1605,14 +1768,16 @@ install_release() {
 	fi
 
 	check_app_dir
+	prepare_stage
+	prepare_verify
 	ui_wait "Downloading $asset_name"
-	download "$asset_url" "$tmp_dir/asset" || die "Could not download $asset_name" "$asset_url"
-	check_size "$tmp_dir/asset"
+	download_asset
+	start_hash
 	size_text=$(human_size "$asset_size")
 	ui_step "Downloaded" "$asset_name${size_text:+ $(dim "$g_dot $size_text")}"
-	verify_asset "$tmp_dir/asset"
-
 	unpack
+	verify_asset
+
 	find_commands
 	check_conflicts
 	commit
