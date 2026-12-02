@@ -1,0 +1,33 @@
+---
+import type { DailyCount } from "../lib/stats";
+
+interface Props {
+  /** Both periods, oldest first: the previous period, then the current one of the same length. */
+  daily: DailyCount[];
+}
+
+const { daily } = Astro.props;
+
+const width = 280;
+const height = 56;
+const pad = 3;
+const max = Math.max(...daily.map((d) => d.count), 1);
+const step = width / (daily.length - 1);
+const half = daily.length / 2;
+
+const points = daily.map((d, i) => [i * step, pad + (1 - d.count / max) * (height - 2 * pad)] as const);
+const line = (from: number, to: number) => points.slice(from, to).map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+
+// The current period starts at the last day of the previous one, so the two lines meet.
+const previous = line(0, half);
+const current = line(half - 1, daily.length);
+const splitX = (half - 1) * step;
+const area = `${current}L${width},${height}L${splitX.toFixed(1)},${height}Z`;
+---
+
+<svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" class="h-14 w-full overflow-visible" aria-hidden="true">
+  <line x1={splitX} x2={splitX} y1="0" y2={height} class="stroke-border" stroke-width="1" vector-effect="non-scaling-stroke" />
+  <path d={area} class="fill-accent" fill-opacity="0.12" />
+  <path d={previous} fill="none" class="stroke-subtle" stroke-width="1.5" stroke-linejoin="round" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />
+  <path d={current} fill="none" class="stroke-accent" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+</svg>

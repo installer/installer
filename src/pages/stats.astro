@@ -1,21 +1,24 @@
 ---
 import DailyChart from "../components/DailyChart.astro";
+import TrendSpark from "../components/TrendSpark.astro";
 import Base from "../layouts/Base.astro";
 import { platformNames, platforms } from "../lib/instl";
 import { statsCacheControl, statsErrorCacheControl } from "../lib/server/http";
 import { getStatsDatabase } from "../lib/server/stats";
-import { fullCount, getSiteStats, historyDays, listingThreshold, platformShade, type SiteStats } from "../lib/stats";
+import { fullCount, getSiteStats, getTrending, historyDays, listingThreshold, platformShade, trendingDays, type SiteStats, type TrendingRepo } from "../lib/stats";
 
 export const prerender = false;
 
 let stats: SiteStats | undefined;
+// Trending is an extra: when its query fails, the page leaves the section out.
+let trending: TrendingRepo[] = [];
 const db = getStatsDatabase();
 if (db) {
-  try {
-    stats = await getSiteStats(db);
-  } catch (error) {
-    console.error("instl: site stats failed", error);
-  }
+  const [site, trend] = await Promise.allSettled([getSiteStats(db), getTrending(db)]);
+  if (site.status === "fulfilled") stats = site.value;
+  else console.error("instl: site stats failed", site.reason);
+  if (trend.status === "fulfilled") trending = trend.value;
+  else console.error("instl: trending failed", trend.reason);
 }
 Astro.response.headers.set("Cache-Control", stats ? statsCacheControl : statsErrorCacheControl);
 
@@ -39,6 +42,11 @@ const topCount = stats?.top[0]?.count ?? 0;
 const ranking = (stats?.top ?? []).map(({ repo, count }) => {
   const [owner, name] = repo.split("/");
   return { repo, owner, name, count, scale: topCount ? (count / topCount) * 100 : 0, share: stats?.total ? (count / stats.total) * 100 : 0 };
+});
+
+const trends = trending.map(({ repo, count, previous, daily }) => {
+  const [owner, name] = repo.split("/");
+  return { repo, owner, name, count, previous, daily, growth: previous ? `+${fullCount(Math.round((count / previous - 1) * 100))}%` : "New" };
 });
 
 function formatShare(percent: number): string {
@@ -105,6 +113,41 @@ function formatShare(percent: number): string {
             </div>
             <DailyChart daily={stats.daily} label="Daily installs" />
           </section>
+
+          {trends.length > 0 && (
+            <section class="mt-24" aria-labelledby="trending">
+              <h2 id="trending" class="text-2xl font-semibold tracking-tight">Trending</h2>
+              <p class="mt-2 max-w-2xl text-muted">
+                Repositories with the fastest growing installs in the last {trendingDays} days. The dashed line is the {trendingDays} days before.
+              </p>
+              <ol class="mt-8 grid gap-x-12 sm:grid-cols-2">
+                {trends.map(({ repo, owner, name, count, previous, daily, growth }) => (
+                  <li class="border-t border-border">
+                    <a href={`/${repo}`} class="group block pt-4 pb-7">
+                      <span class="flex items-baseline justify-between gap-4">
+                        <span class="truncate font-mono text-[15px]">
+                          <span class="text-muted">{owner}/</span>
+                          <span class="decoration-subtle underline-offset-4 group-hover:underline">{name}</span>
+                        </span>
+                        <span class="shrink-0 text-accent tabular-nums">{growth}</span>
+                      </span>
+                      <span class="mt-4 block">
+                        <TrendSpark daily={daily} />
+                      </span>
+                      <span class="mt-3 block text-sm text-muted">
+                        <span class="text-fg tabular-nums">{fullCount(count)}</span> installs in {trendingDays} days
+                        {previous > 0 && (
+                          <>
+                            , <span class="tabular-nums">{fullCount(previous)}</span> in the {trendingDays} before
+                          </>
+                        )}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
 
           <section class="mt-24" aria-labelledby="top">
             <div class="flex flex-wrap items-end justify-between gap-4">
