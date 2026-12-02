@@ -43,6 +43,8 @@ Every response is JSON with `Content-Type: application/json`. Every endpoint all
 
 Stats are cached for up to a minute. Commands and options only change with installer itself, so they are cached for a day.
 
+Each client can send 120 requests per minute. Cache the responses on your side instead of polling faster.
+
 ## Errors
 
 An error response has a status code and a message:
@@ -55,6 +57,7 @@ An error response has a status code and a message:
 | --- | --- |
 | `400` | A query parameter has a value the endpoint does not accept. |
 | `404` | `{owner}` or `{repo}` is a name GitHub would not accept. |
+| `429` | More than 120 requests in a minute from one client. Wait for the minute to pass. |
 | `503` | The stats database is unreachable. Send the request again later. |
 
 The API does not check whether a repository exists on GitHub. A repository nobody installed yet returns zero counts, not `404`.
