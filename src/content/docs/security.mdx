@@ -39,6 +39,8 @@ less install.sh
 sh install.sh
 ```
 
+Maintainers can serve such a reviewed copy from their own repository. [Host the script yourself](/docs/self-hosting) shows how.
+
 ## Tokens
 
 `GITHUB_TOKEN` or `GH_TOKEN`, when set, raises GitHub's API rate limit. The script sends it only to `api.github.com`. With curl it passes the token through a configuration file on standard input, so it never appears in the process list. GNU wget reads it from a temporary startup file for the same reason. busybox wget has neither option, so there the token is a command-line argument: prefer curl on shared machines.
