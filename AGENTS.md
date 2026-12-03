@@ -10,7 +10,7 @@ The script URLs are a public contract embedded in READMEs across GitHub. A chang
 
 `task --list` shows everything. The ones every change needs:
 
-- `task dev`: Astro dev server on http://localhost:4321.
+- `task dev`: Astro dev server on http://localhost:4321. Starts the local Postgres from `compose.yaml` and migrates it first, so it needs Docker; `pnpm dev` runs the site alone.
 - `task check`: typecheck, tests and `astro build`. Run it before every commit.
 - `task test:e2e`: the full install cycle of `installer/demo` (install, `update.`, `un.` for the repository, `un.` for everything) through the one-liners, on a clean Alpine container with busybox `sh`, against GitHub. The scripts come from the working tree through a local server. Run it after a template or route change; `task test:e2e:prod` runs it against installer.dev. CI runs it on Linux, macOS and Windows.
 - `task test:update`: refresh the script snapshots after an intended template change, then review the diff.

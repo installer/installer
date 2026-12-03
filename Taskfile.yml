@@ -6,7 +6,8 @@ vars:
 
 tasks:
   dev:
-    desc: Start the Astro dev server on http://localhost:4321
+    desc: Start the local Postgres, apply pending migrations and run the Astro dev server on http://localhost:4321
+    deps: [db:migrate]
     cmd: pnpm dev
 
   test:

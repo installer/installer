@@ -11,20 +11,17 @@ Thanks for helping. installer.dev is small, and most of it is two shell template
 
 ## Setup
 
-You need Node.js 24 or newer, [pnpm](https://pnpm.io) and [Task](https://taskfile.dev).
+You need Node.js 24 or newer, [pnpm](https://pnpm.io), [Task](https://taskfile.dev) and Docker.
 
 ```sh
 pnpm install
-task dev       # http://localhost:4321
-```
-
-The site runs without a database. `DATABASE_URL` only feeds the install counts and the stats, and the dev server never counts installs. For the stats pages, run a local Postgres with mock data (needs Docker):
-
-```sh
 cp .env.example .env.local
-task db:seed   # starts Postgres on port 54320, migrates it and fills it with mock installs
-task db:down   # stops it, add -- --volumes to delete the data
+task dev       # starts Postgres on port 54320, migrates it and serves http://localhost:4321
+task db:seed   # fills the local Postgres with mock installs for the stats pages
+task db:down   # stops Postgres, add -- --volumes to delete the data
 ```
+
+`DATABASE_URL` only feeds the install counts and the stats, and the dev server never counts installs. Without Docker, `pnpm dev` runs the site without a database.
 
 A change to `src/lib/stats/schema.ts` needs a migration from `task db:generate -- <name>`. `task db:migrate` applies it to the local Postgres, and the production deploy applies it to production, so it must also work with the code that is live before the deploy: add columns and tables first, and drop or rename them in a later pull request.
 
