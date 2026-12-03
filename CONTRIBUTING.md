@@ -1,13 +1,13 @@
 # Contributing
 
-Thanks for helping. installer.dev is small, and most of it is two shell templates that run on other people's machines. That decides most of the rules below.
+Thanks for helping. installer.dev is small, and most of it is two shell templates that run on other people's machines, which is where most of the rules below come from.
 
 ## Before you start
 
-- **A bug or an install that fails:** open an issue with the output of the `/verbose` script. The [issue form](https://github.com/installer/installer/issues/new/choose) asks for it.
-- **A small fix** (a typo, a broken link, an obvious bug): send the pull request directly.
-- **Anything bigger** (a new option, a new route, a change to how the script picks a file): open a feature request first. It gets the `proposal` label, and once it is `proposal-accepted` the pull request has a good chance of landing. A pull request for a design nobody agreed on often gets closed, however good the code is.
-- **A security problem:** don't open an issue. [SECURITY.md](https://github.com/installer/.github/blob/main/SECURITY.md) explains how to report it privately.
+- For a bug or a failed install, open an issue with the output of the `/verbose` script. The [issue form](https://github.com/installer/installer/issues/new/choose) asks for it.
+- For a small fix such as a typo, a broken link or an obvious bug, send the pull request directly.
+- For anything bigger, such as a new option, a new route or a change to how the script picks a file, open a feature request first. It gets the `proposal` label, and once it is `proposal-accepted` the pull request has a good chance of landing. A pull request for a design nobody agreed on often gets closed, however good the code is.
+- For a security problem, don't open an issue. [SECURITY.md](https://github.com/installer/.github/blob/main/SECURITY.md) explains how to report it privately.
 
 ## Setup
 
@@ -43,7 +43,7 @@ curl -H "Host: update.installer.dev" localhost:4321/linux
 
 ## Rules for the scripts
 
-The generated scripts run on machines we have never seen, often piped straight into a shell. So:
+The generated scripts run on machines we have never seen, often piped straight into a shell:
 
 - The Unix script is POSIX `sh`. It must run under `bash`, `dash`, `zsh` and busybox `ash`, and pass `shellcheck -s sh`.
 - The Windows script runs on Windows PowerShell 5.1 and on PowerShell 7.
