@@ -3,6 +3,7 @@ import { getCollection, render } from "astro:content";
 import CodeBlock from "../../components/docs/CodeBlock.astro";
 import H2 from "../../components/docs/H2.astro";
 import H3 from "../../components/docs/H3.astro";
+import NavList from "../../components/docs/NavList.astro";
 import Table from "../../components/docs/Table.astro";
 import Base from "../../layouts/Base.astro";
 
@@ -31,17 +32,7 @@ const editUrl = `https://github.com/installer/installer/edit/main/src/content/do
           sections.map((section) => (
             <div>
               <p class="mb-2.5 text-sm font-medium text-fg">{section}</p>
-              <ul class="nav-list">
-                {docs
-                  .filter((d) => d.data.section === section)
-                  .map((d) => (
-                    <li>
-                      <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined}>
-                        {d.data.sidebarTitle ?? d.data.title}
-                      </a>
-                    </li>
-                  ))}
-              </ul>
+              <NavList docs={docs.filter((d) => d.data.section === section)} current={doc.id} />
             </div>
           ))
         }
@@ -58,17 +49,7 @@ const editUrl = `https://github.com/installer/installer/edit/main/src/content/do
             sections.map((section) => (
               <div>
                 <p class="mb-2 text-sm font-medium">{section}</p>
-                <ul class="nav-list">
-                  {docs
-                    .filter((d) => d.data.section === section)
-                    .map((d) => (
-                      <li>
-                        <a href={href(d.id)} aria-current={d.id === doc.id ? "page" : undefined}>
-                          {d.data.sidebarTitle ?? d.data.title}
-                        </a>
-                      </li>
-                    ))}
-                </ul>
+                <NavList docs={docs.filter((d) => d.data.section === section)} current={doc.id} />
               </div>
             ))
           }
@@ -172,38 +153,6 @@ const editUrl = `https://github.com/installer/installer/edit/main/src/content/do
       grid-template-columns: 13rem minmax(0, 40rem) 11rem;
       justify-content: space-between;
     }
-  }
-
-  /*
-   * The sidebar borrows the gutter of the script's output: a thin rule like
-   * its │ column, and the current page marked with its ◆.
-   */
-  .nav-list {
-    border-left: 1px solid var(--border);
-  }
-  .nav-list a {
-    position: relative;
-    display: block;
-    padding: 0.3rem 0 0.3rem 1rem;
-    color: var(--muted);
-    transition: color 120ms;
-  }
-  .nav-list a:hover {
-    color: var(--fg);
-  }
-  .nav-list a[aria-current="page"] {
-    color: var(--fg);
-    font-weight: 500;
-  }
-  .nav-list a[aria-current="page"]::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: -0.25rem;
-    width: 0.5rem;
-    height: 0.5rem;
-    background: var(--accent);
-    transform: translateY(-50%) rotate(45deg);
   }
 
   .mobile-nav summary::-webkit-details-marker {

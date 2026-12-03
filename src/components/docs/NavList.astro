@@ -1,0 +1,117 @@
+---
+import type { CollectionEntry } from "astro:content";
+import { scriptEndpointHref, scriptEndpoints, scriptPages } from "../../lib/docs/scripts";
+
+interface Props {
+  /** The pages of one sidebar section, in order. */
+  docs: CollectionEntry<"docs">[];
+  /** Id of the page the reader is on. */
+  current: string;
+}
+
+const { docs, current } = Astro.props;
+const href = (id: string) => (id === "index" ? "/docs" : `/docs/${id}`);
+const format = new Intl.NumberFormat("en-US");
+
+type Item = { kind: "page"; doc: CollectionEntry<"docs"> } | { kind: "scripts" };
+
+// The script pages collapse into one "Scripts" group, placed where the first of them sits.
+const firstScriptPage = docs.findIndex((doc) => scriptPages.has(doc.id));
+const items = docs.flatMap((doc, index): Item[] => {
+  if (!scriptPages.has(doc.id)) return [{ kind: "page", doc }];
+  return index === firstScriptPage ? [{ kind: "scripts" }] : [];
+});
+---
+
+<ul class="nav-list">
+  {
+    items.map((item) =>
+      item.kind === "page" ? (
+        <li>
+          <a href={href(item.doc.id)} aria-current={item.doc.id === current ? "page" : undefined}>
+            {item.doc.data.sidebarTitle ?? item.doc.data.title}
+          </a>
+        </li>
+      ) : (
+        <li>
+          <span class="nav-group">Scripts</span>
+          <ul class="nav-sublist">
+            {scriptEndpoints.map((endpoint) => (
+              <li>
+                <a
+                  href={scriptEndpointHref(endpoint)}
+                  aria-current={!endpoint.anchor && endpoint.page === current ? "page" : undefined}
+                  title={`${format.format(endpoint.lines.unix)} lines on Linux and macOS, ${format.format(endpoint.lines.windows)} on Windows`}
+                >
+                  <span>{endpoint.name}</span>
+                  <span class="lines">{format.format(endpoint.lines.unix)}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ),
+    )
+  }
+</ul>
+
+<style>
+  /*
+   * The sidebar borrows the gutter of the script's output: a thin rule like
+   * its │ column, and the current page marked with its ◆.
+   */
+  .nav-list {
+    border-left: 1px solid var(--border);
+  }
+  .nav-list a,
+  .nav-group {
+    position: relative;
+    display: block;
+    padding: 0.3rem 0 0.3rem 1rem;
+    color: var(--muted);
+  }
+  .nav-list a {
+    transition: color 120ms;
+  }
+  .nav-list a:hover {
+    color: var(--fg);
+  }
+  .nav-list a[aria-current="page"] {
+    color: var(--fg);
+    font-weight: 500;
+  }
+  .nav-list a[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: -0.25rem;
+    width: 0.5rem;
+    height: 0.5rem;
+    background: var(--accent);
+    transform: translateY(-50%) rotate(45deg);
+  }
+
+  /* A script branches off the gutter like a nested step in the script's output. */
+  .nav-sublist {
+    margin-left: 1rem;
+    border-left: 1px solid var(--border);
+  }
+  .nav-sublist a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .lines {
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--subtle);
+  }
+  .nav-sublist a:hover .lines,
+  .nav-sublist a[aria-current="page"] .lines {
+    color: var(--muted);
+  }
+  .nav-sublist a[aria-current="page"] .lines {
+    font-weight: 400;
+  }
+</style>
