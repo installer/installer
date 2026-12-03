@@ -37,20 +37,20 @@ A release with one archive or binary per platform is enough, and GoReleaser and 
 
 ## Why maintainers use it
 
-- **No install script to maintain.** musl, Rosetta 2, ARM, busybox `ash` and Windows PowerShell 5.1 are already handled, and a fix reaches every repository at once.
-- **Anyone can paste one line.** Your users need a terminal, not a package manager, which counts for projects that reach people without Homebrew.
-- **Before and beside package managers.** The commands work from your first release, before Homebrew, winget or apt pick the project up, and next to them afterwards. In CI they need no package manager setup, and most installs finish in under a second.
-- **Update and uninstall included.** `update.installer.dev` upgrades every install at once, and the same command on `un.installer.dev` removes it.
-- **No lock-in.** Installed programs never call installer.dev, and [Self-hosting](https://installer.dev/docs/self-hosting) shows how to serve the script next to your releases.
-- **Release notes.** [Release tools](https://installer.dev/docs/release-tools) adds the commands to every release from GoReleaser, Release Drafter, semantic-release, action-gh-release or cargo-dist.
+- You maintain no install script. musl, Rosetta 2, ARM, busybox `ash` and Windows PowerShell 5.1 are already handled, and a fix reaches every repository at once.
+- Your users need a terminal, not a package manager. That helps projects whose users don't have Homebrew.
+- The commands work from your first release, before Homebrew, winget or apt pick the project up, and keep working next to them afterwards. In CI they need no package manager setup, and most installs finish in under a second.
+- Update and uninstall come with it: `update.installer.dev` upgrades every install at once, and the same command on `un.installer.dev` removes it.
+- You are not locked in. Installed programs never call installer.dev, and [Self-hosting](https://installer.dev/docs/self-hosting) shows how to serve the script next to your releases.
+- [Release tools](https://installer.dev/docs/release-tools) adds the commands to the notes of every release from GoReleaser, Release Drafter, semantic-release, action-gh-release or cargo-dist.
 
 ## What your users get
 
-- The script asks GitHub for the release from the user's machine. The installer.dev server never calls GitHub and never sees a token.
-- It picks the file that fits the OS, the CPU and the C library, with Rosetta 2 and x64 emulation as fallbacks.
-- It verifies the download against GitHub's SHA-256 digest or the release's checksum file.
-- It installs into `~/.local` or `%LOCALAPPDATA%`, and asks before it edits a shell file or the user PATH.
-- It upgrades in place on the next run.
+- The script asks GitHub for the release from the user's machine, so the installer.dev server never calls GitHub and never sees a token.
+- It picks the file that fits the OS, the CPU and the C library, and falls back to Rosetta 2 or x64 emulation.
+- Each download is checked against GitHub's SHA-256 digest or the release's checksum file.
+- Programs land in `~/.local` or `%LOCALAPPDATA%`, and the script asks before it edits a shell file or the user PATH.
+- Running the same line again upgrades in place.
 
 Every URL also works on the short domain `instl.sh`. Open the URL in a browser to read the script first. [How it works](https://installer.dev/docs/how-it-works) walks through every step.
 
