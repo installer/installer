@@ -8,6 +8,13 @@
       "when": 1796082719486,
       "tag": "0000_installs",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796263203864,
+      "tag": "0001_repo_totals",
+      "breakpoints": true
     }
   ]
 }

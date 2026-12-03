@@ -1,0 +1,1 @@
+CREATE VIEW "public"."repo_totals" AS (select "repo", sum("count") as "total_installs" from "installs" group by "installs"."repo" order by "total_installs" desc, "installs"."repo");
