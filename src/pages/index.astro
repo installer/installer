@@ -13,7 +13,7 @@ type OutputLine =
 
 const steps: { title: string; text: string; lines: OutputLine[] }[] = [
   {
-    title: "Your machine talks to GitHub",
+    title: "The user's machine talks to GitHub",
     text: "The script looks up the release from the user's machine. installer.dev only hands out the script, so a GITHUB_TOKEN goes to api.github.com and nowhere else.",
     lines: [{ glyph: "◆", title: "installer.dev", detail: "· installer/demo" }],
   },
@@ -32,7 +32,7 @@ const steps: { title: string; text: string; lines: OutputLine[] }[] = [
   },
   {
     title: "Needs no admin rights",
-    text: "No sudo, no UAC prompt. Files go to ~/.local on Linux and macOS and to %LOCALAPPDATA% on Windows.",
+    text: "The script never calls sudo or opens a UAC prompt. Files go to ~/.local on Linux and macOS and to %LOCALAPPDATA% on Windows.",
     lines: [{ glyph: "◇", label: "Installed", value: "~/.local/share/instl/installer/demo" }],
   },
   {
@@ -63,11 +63,11 @@ const hosts: HostRow[] = [
 const reasons: { title: string; text: string; link?: { href: string; label: string } }[] = [
   {
     title: "No install script to maintain",
-    text: "musl, Rosetta 2, ARM, busybox ash and Windows PowerShell 5.1 are already handled. A fix to the script reaches every repository at once.",
+    text: "The script already handles musl, Rosetta 2, ARM, busybox ash and Windows PowerShell 5.1. A fix to the script reaches every repository at once.",
   },
   {
     title: "Anyone can paste one line",
-    text: "Your users need a terminal, not a package manager. That counts when a project reaches people who never installed Homebrew.",
+    text: "Your users need only a terminal. Many of the people a project reaches never installed Homebrew or any other package manager.",
   },
   {
     title: "Windows from the same URL",
@@ -130,7 +130,7 @@ const faq = [
   {
     question: "Is it safe to pipe the script into my shell?",
     answer:
-      'The script keeps its own part of the trust small. It is the same text for everyone, so you can open the URL and read it first. It runs nothing until its last line arrives, checks the SHA-256 of every download and never asks for admin rights. A matching checksum still can\'t tell you whether the binary itself is harmless, so pin a version you reviewed when that matters. <a href="/docs/security">Security</a> covers the details.',
+      'The script is the same text for everyone, so you can open the URL and read it first. It runs nothing until its last line arrives, checks the SHA-256 of every download and never asks for admin rights. A matching checksum still can\'t tell you whether the binary itself is harmless, so pin a version you reviewed when that matters. <a href="/docs/security">Security</a> covers the details.',
   },
   {
     question: "What does installer.dev learn about my machine?",
@@ -140,7 +140,7 @@ const faq = [
   {
     question: "Which systems and CPUs does it support?",
     answer:
-      "Linux, macOS and Windows, plus FreeBSD, NetBSD and OpenBSD. On the CPU side, x86_64, ARM64, 32-bit x86, ARMv6 and ARMv7, and a few more such as RISC-V. The Linux and macOS script runs in any POSIX <code>sh</code>, including <code>dash</code> and busybox <code>ash</code>. The Windows script runs in Windows PowerShell 5.1 and PowerShell 7.",
+      "Linux, macOS and Windows, plus FreeBSD, NetBSD and OpenBSD. It runs on x86_64, ARM64, 32-bit x86, ARMv6 and ARMv7 CPUs, and a few more such as RISC-V. The Linux and macOS script runs in any POSIX <code>sh</code>, including <code>dash</code> and busybox <code>ash</code>. The Windows script runs in Windows PowerShell 5.1 and PowerShell 7.",
   },
   {
     question: "Do I need sudo or admin rights?",
@@ -184,7 +184,7 @@ const faqSchema = {
 };
 ---
 
-<Base title="installer" description="Give your GitHub releases a one-line install for macOS, Linux and Windows. No install script to maintain, no config file, and no admin rights for your users.">
+<Base title="installer" description="Give your GitHub releases a one-line install for macOS, Linux and Windows. You maintain no install script or config file, and your users need no admin rights.">
   <main>
     <section class="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 pt-16 sm:px-6 sm:pt-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
       <div>
@@ -320,7 +320,7 @@ const faqSchema = {
         <div class="output-grid grid grid-cols-1 gap-x-12 gap-y-4 lg:items-baseline">
           <h2 id="what" class="text-3xl font-semibold tracking-tight">What your users get</h2>
           <p class="max-w-xl text-lg leading-relaxed text-pretty text-muted">
-            The output of the install above, line by line, next to what the script did to print it. The test suite runs every step against real release layouts.{" "}
+            Each line of the install above sits next to what the script did to print it. The test suite runs every step against real release layouts.{" "}
             <a href="/docs/how-it-works" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">Read the full walkthrough</a>.
           </p>
         </div>
@@ -367,7 +367,7 @@ const faqSchema = {
         <h2 id="after" class="text-3xl font-semibold tracking-tight text-balance">Update and remove with the same command</h2>
         <div class="max-w-xl">
           <p class="text-lg leading-relaxed text-pretty text-muted">
-            Change the host and the script does a different job. Each one is generated the same way, prints the same kind of output and never asks for admin rights.
+            Change the host and the script does a different job. All of them come from the same generator, print the same kind of output and never ask for admin rights.
           </p>
           <p class="mt-4 leading-relaxed text-pretty text-muted">
             Without a repository in the path, the update and uninstall scripts work on every project installer.dev installed for your user. They find them through the
