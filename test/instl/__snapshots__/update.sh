@@ -386,6 +386,9 @@ resolve_paths() {
 	fi
 	instl_home="${INSTL_HOME:-$default_home}"
 	bin_dir="${INSTL_BIN_DIR:-$default_bin}"
+	# A quoted or YAML value reaches the script with its tilde unexpanded.
+	case "$instl_home" in \~ | \~/*) instl_home="$HOME${instl_home#"~"}" ;; esac
+	case "$bin_dir" in \~ | \~/*) bin_dir="$HOME${bin_dir#"~"}" ;; esac
 	# Receipts and the lists the scripts work through hold one path per line.
 	case "$instl_home$bin_dir" in
 		*"

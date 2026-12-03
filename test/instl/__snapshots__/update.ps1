@@ -212,7 +212,8 @@
     }
 
     function Resolve-InstlHome {
-        $base = if ($env:INSTL_HOME) { $env:INSTL_HOME } else { Join-Path $env:LOCALAPPDATA 'Programs\instl' }
+        # A single-quoted or YAML value such as %LOCALAPPDATA%\tools reaches the script unexpanded.
+        $base = if ($env:INSTL_HOME) { [Environment]::ExpandEnvironmentVariables($env:INSTL_HOME) } else { Join-Path $env:LOCALAPPDATA 'Programs\instl' }
         if (-not [IO.Path]::IsPathRooted($base)) { Stop-Instl "INSTL_HOME must be an absolute path: $base" }
         $Instl.Home = $base
     }

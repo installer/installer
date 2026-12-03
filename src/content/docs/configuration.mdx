@@ -39,8 +39,8 @@ The script reads these variables at run time. Environment variables override the
 | `INSTL_VERSION` | latest | Release tag to install. Overrides `?version=`. |
 | `INSTL_MATCH` | unset | Terms the file name must contain. Overrides `?match=`. |
 | `INSTL_VERBOSE` | `0` | `1` prints every decision, like the `/verbose` URL. |
-| `INSTL_HOME` | see [Install locations](/docs/install-locations) | Directory for the installed files. Absolute path. |
-| `INSTL_BIN_DIR` | see [Install locations](/docs/install-locations) | Directory for the command links. Linux and macOS only. Absolute path. |
+| `INSTL_HOME` | see [Install locations](/docs/install-locations) | Directory for the installed files. Absolute path. The scripts expand `%VARIABLES%` on Windows and a leading `~` on Linux and macOS. |
+| `INSTL_BIN_DIR` | see [Install locations](/docs/install-locations) | Directory for the command links. Linux and macOS only. Absolute path, a leading `~` expands to your home directory. |
 | `INSTL_MODIFY_PATH` | ask, or `current` without a terminal | `all`, `current` or `no`. On Windows, `all` and `current` both mean yes. |
 | `INSTL_FORCE` | `0` | `1` reinstalls the same version, and replaces conflicting commands and an install directory without a receipt. |
 | `INSTL_REQUIRE_CHECKSUM` | `0` | `1` refuses releases without a checksum. |

@@ -472,6 +472,13 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(readlinkSync(link())).toBe(join(appDir(), "tool"));
   });
 
+  it("expands a leading tilde in INSTL_HOME and INSTL_BIN_DIR", () => {
+    publish("v1.0.0", [archive("v1.0.0")]);
+    const result = install({ INSTL_HOME: "~/apps", INSTL_BIN_DIR: "~/cmd" });
+    expect(result.status).toBe(0);
+    expect(readlinkSync(join(home, "cmd/tool"))).toBe(join(home, "apps/acme/tool/tool"));
+  });
+
   it("rejects a token that would break out of the request header", () => {
     publish("v1.0.0", [archive("v1.0.0")]);
     const result = install({ GITHUB_TOKEN: 'ghp_x"\nurl = "https://example.com' });

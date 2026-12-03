@@ -70,10 +70,13 @@ function hang(line: { indent: string; key: string }): number {
   return line.indent.length + line.key.length + 2;
 }
 
-/** Whether the scripts accept path as an absolute directory on platform. */
+/**
+ * Whether the scripts accept path as an absolute directory on platform. They
+ * expand a leading %VAR% on Windows and a leading ~ on Linux and macOS.
+ */
 function isAbsolutePath(path: string, platform: CommandPlatform): boolean {
   if (/[\r\n]/.test(path)) return false;
-  return platform === "windows" ? /^([A-Za-z]:[\\/]|\\\\)/.test(path) : path.startsWith("/");
+  return platform === "windows" ? /^([A-Za-z]:[\\/]|\\\\|%[^%]+%([\\/]|$))/.test(path) : /^(\/|~(\/|$))/.test(path);
 }
 
 interface PathFieldProps {
