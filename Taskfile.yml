@@ -1,5 +1,9 @@
 version: "3"
 
+vars:
+  # The local Postgres from compose.yaml.
+  DEV_DATABASE_URL: postgres://instl:instl@localhost:54320/instl
+
 tasks:
   dev:
     desc: Start the Astro dev server on http://localhost:4321
@@ -46,6 +50,23 @@ tasks:
     desc: Generate a migration from src/lib/stats/schema.ts
     cmd: pnpm drizzle-kit generate --name {{.CLI_ARGS}}
 
+  db:up:
+    desc: Start the local Postgres from compose.yaml and wait until it accepts connections
+    cmd: docker compose up --detach --wait postgres
+
+  db:down:
+    desc: Stop the local Postgres and keep its data (pass -- --volumes to delete the data too)
+    cmd: docker compose down {{.CLI_ARGS}}
+
   db:migrate:
-    desc: Apply migrations over the direct connection (reads the URL from the vault)
-    cmd: mjw secrets run instl-database-url-unpooled -- pnpm drizzle-kit migrate
+    desc: Apply pending migrations to the local Postgres (production deploys migrate on their own)
+    deps: [db:up]
+    cmd: pnpm drizzle-kit migrate
+    env:
+      # Set here, not read from .env.local, so the task can never reach another database.
+      DATABASE_URL_UNPOOLED: "{{.DEV_DATABASE_URL}}"
+
+  db:seed:
+    desc: Replace the installs in the local Postgres with mock data (pass options after --, see --help)
+    deps: [db:migrate]
+    cmd: ./scripts/seed-dev-db.sh {{.CLI_ARGS}}

@@ -18,9 +18,15 @@ pnpm install
 task dev       # http://localhost:4321
 ```
 
-The site runs without a database. `DATABASE_URL` in `.env.local` only feeds the install counts and the stats, and the dev server never counts installs.
+The site runs without a database. `DATABASE_URL` only feeds the install counts and the stats, and the dev server never counts installs. For the stats pages, run a local Postgres with mock data (needs Docker):
 
-A change to `src/lib/stats/schema.ts` needs a migration from `task db:generate -- <name>`. The production deploy applies it, so it must also work with the code that is live before the deploy: add columns and tables first, and drop or rename them in a later pull request.
+```sh
+cp .env.example .env.local
+task db:seed   # starts Postgres on port 54320, migrates it and fills it with mock installs
+task db:down   # stops it, add -- --volumes to delete the data
+```
+
+A change to `src/lib/stats/schema.ts` needs a migration from `task db:generate -- <name>`. `task db:migrate` applies it to the local Postgres, and the production deploy applies it to production, so it must also work with the code that is live before the deploy: add columns and tables first, and drop or rename them in a later pull request.
 
 Test a script subdomain locally through the `Host` header:
 

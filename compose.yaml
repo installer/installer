@@ -1,0 +1,23 @@
+# Local Postgres for development. `task db:up` starts it, `task db:seed` fills
+# it with mock installs. The production database runs Postgres 18 too.
+name: installer
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: instl
+      POSTGRES_PASSWORD: instl
+      POSTGRES_DB: instl
+    ports:
+      - "127.0.0.1:54320:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "--username=instl", "--dbname=instl"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres:
