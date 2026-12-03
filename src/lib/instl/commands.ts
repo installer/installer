@@ -1,5 +1,5 @@
 import { primaryOrigin, subdomainOrigin } from "./hosts";
-import { scriptCommand, scriptUrl } from "./urls";
+import { scriptCommand, scriptQuery, scriptUrl } from "./urls";
 import { platforms, scriptFile, type Action, type Platform, type ScriptPlatform } from "./request";
 
 export interface PlatformCommand<P extends ScriptPlatform = ScriptPlatform> {
@@ -17,6 +17,7 @@ interface CommandOptions {
   action?: Action;
   verbose?: boolean;
   version?: string;
+  match?: string;
 }
 
 /** The install (or uninstall) command for each of the platforms. Linux and macOS get the same command. */
@@ -24,10 +25,10 @@ export function commandsFor<P extends ScriptPlatform>(
   owner: string,
   repo: string,
   forPlatforms: readonly P[],
-  { origin = primaryOrigin, action = "install", verbose = false, version }: CommandOptions = {},
+  { origin = primaryOrigin, action = "install", verbose = false, version, match }: CommandOptions = {},
 ): PlatformCommand<P>[] {
   return forPlatforms.map((platform) => {
-    const request = { owner, repo, platform, action, verbose, origin, ...(version ? { version } : {}) };
+    const request = { owner, repo, platform, action, verbose, origin, ...(version ? { version } : {}), ...(match ? { match } : {}) };
     return { platform, name: platformNames[platform], command: scriptCommand(request), url: scriptUrl(request) };
   });
 }
@@ -41,7 +42,7 @@ export type CommandPartKind = "shell" | "origin" | "repo" | "platform" | "option
 export interface CommandPart {
   text: string;
   kind: CommandPartKind;
-  /** The setting that produced an option part, such as "version" or "INSTL_FORCE". */
+  /** The setting that produced an option part, such as "version", "match" or "INSTL_FORCE". */
   source?: string;
 }
 
@@ -55,6 +56,7 @@ export interface ConfiguredCommand {
   action?: Action;
   verbose?: boolean;
   version?: string;
+  match?: string;
   /** Variables set for the run, in the order given. */
   env?: ScriptEnv;
   origin?: string;
@@ -65,7 +67,7 @@ export interface ConfiguredCommand {
  * reads the same as scriptCommand. Variables go in front of the shell that
  * runs the script, or into the PowerShell session before it.
  */
-export function commandParts({ owner, repo, platform, action = "install", verbose = false, version, env = [], origin = primaryOrigin }: ConfiguredCommand): CommandPart[] {
+export function commandParts({ owner, repo, platform, action = "install", verbose = false, version, match, env = [], origin = primaryOrigin }: ConfiguredCommand): CommandPart[] {
   const uninstallHost = action === "uninstall" ? subdomainOrigin(origin, "un") : undefined;
   const url: CommandPart[] = uninstallHost
     ? [
@@ -77,7 +79,14 @@ export function commandParts({ owner, repo, platform, action = "install", verbos
   url.push({ text: `${owner}/${repo}`, kind: "repo" }, { text: "/", kind: "origin" }, { text: scriptFile(platform), kind: "platform" });
   if (action === "uninstall" && !uninstallHost) url.push({ text: "/uninstall", kind: "option", source: "action" });
   else if (action === "install" && verbose) url.push({ text: "/verbose", kind: "option", source: "verbose" });
-  if (version) url.push({ text: `?version=${encodeURIComponent(version)}`, kind: "option", source: "version" });
+  // One part per option, each with the separator in front of it.
+  const params = scriptQuery({ version, match: action === "install" ? match : undefined }).match(/[?&][^&]+/g) ?? [];
+  for (const param of params) url.push({ text: param, kind: "option", source: param.slice(1, param.indexOf("=")) });
+  // Quoted like quoteUrl, so the copied command reads the same as the script header.
+  if (params.length > 0) {
+    url.unshift({ text: '"', kind: "shell" });
+    url.push({ text: '"', kind: "shell" });
+  }
 
   if (platform === "windows") {
     const assignments = env.map(([name, value]): CommandPart => ({ text: `$env:${name} = '${value.replaceAll("'", "''")}'; `, kind: "option", source: name }));

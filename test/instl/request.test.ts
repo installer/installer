@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isValidOwner, isValidRepo, isValidVersion, parseScriptRequest } from "../../src/lib/instl";
+import { isValidMatch, isValidOwner, isValidRepo, isValidVersion, parseScriptRequest } from "../../src/lib/instl";
 
 const origin = "https://installer.dev";
 
@@ -31,6 +31,13 @@ describe("parseScriptRequest", () => {
     expect(latest.ok && "version" in latest.value).toBe(false);
   });
 
+  it("keeps a file match and drops an empty one", () => {
+    const matched = parseScriptRequest({ owner: "a", repo: "b", platform: "install.sh", match: " musl,static ", origin });
+    expect(matched.ok && matched.value.match).toBe("musl,static");
+    const empty = parseScriptRequest({ owner: "a", repo: "b", platform: "install.sh", match: "", origin });
+    expect(empty.ok && "match" in empty.value).toBe(false);
+  });
+
   it.each([
     ["unknown platform", { owner: "a", repo: "b", platform: "solaris" }],
     ["other script file", { owner: "a", repo: "b", platform: "install.bat" }],
@@ -38,6 +45,7 @@ describe("parseScriptRequest", () => {
     ["shell in the owner", { owner: "$(id)", repo: "b", platform: "linux" }],
     ["quote in the repo", { owner: "a", repo: "b'c", platform: "linux" }],
     ["quote in the version", { owner: "a", repo: "b", platform: "linux", version: "v1'2" }],
+    ["quote in the match", { owner: "a", repo: "b", platform: "linux", match: "mu'sl" }],
   ])("rejects %s", (_, raw) => {
     expect(parseScriptRequest({ ...raw, origin }).ok).toBe(false);
   });
@@ -66,5 +74,13 @@ describe("validators", () => {
 
   it.each(["v1 2", "v1;2", "v1$x", "../etc", "v1'2", '"v1"'])("version %s is invalid", (version) => {
     expect(isValidVersion(version)).toBe(false);
+  });
+
+  it.each(["musl", "MUSL", "extended,musl", "x86_64-unknown-linux-musl", "c++"])("match %s is valid", (match) => {
+    expect(isValidMatch(match)).toBe(true);
+  });
+
+  it.each(["", ",", "musl,", ",musl", "a,,b", "mu sl", "*musl", "a/b", "a\\b", "x".repeat(129)])("match %s is invalid", (match) => {
+    expect(isValidMatch(match)).toBe(false);
   });
 });

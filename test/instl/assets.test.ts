@@ -104,6 +104,22 @@ const syntheticCases: { names: string[]; repo: string; host: Host; asset: string
   { names: ["darwintool_linux_amd64.tar.gz"], repo: "other", host: win, asset: null },
 ];
 
+/** Picks with INSTL_MATCH set: the terms narrow the files that fit the host. */
+const matchCases: { names: string[]; repo: string; host: Host; want: string; asset: string | null }[] = [
+  { names: ["tool-x86_64-unknown-linux-gnu.tar.gz", "tool-x86_64-unknown-linux-musl.tar.gz"], repo: "tool", host: linux, want: "musl", asset: "tool-x86_64-unknown-linux-musl.tar.gz" },
+  { names: ["hugo_0.150.0_linux-amd64.tar.gz", "hugo_extended_0.150.0_linux-amd64.tar.gz"], repo: "hugo", host: linux, want: "EXTENDED", asset: "hugo_extended_0.150.0_linux-amd64.tar.gz" },
+  {
+    names: ["tool-full-linux-gnu-amd64.tar.gz", "tool-full-linux-musl-amd64.tar.gz", "tool-linux-musl-amd64.tar.gz"],
+    repo: "tool",
+    host: linux,
+    want: "full,musl",
+    asset: "tool-full-linux-musl-amd64.tar.gz",
+  },
+  { names: ["tool-linux-musl-amd64.tar.gz", "tool-darwin-arm64.tar.gz"], repo: "tool", host: macArm, want: "musl", asset: null },
+  { names: ["tool-windows-amd64.zip", "tool-windows-amd64-msvc.zip"], repo: "tool", host: win, want: "msvc", asset: "tool-windows-amd64-msvc.zip" },
+  { names: ["tool-windows-amd64.zip"], repo: "tool", host: win, want: "gnu", asset: null },
+];
+
 const commandNames: [string, string][] = [
   ["yq_linux_amd64", "yq"],
   ["jq-linux64", "jq"],
@@ -127,7 +143,7 @@ function fixtureLines(fixture: string): string {
   return releaseLines(release.assets.map((asset) => asset.name));
 }
 
-function selectWithAwk(awk: string, input: string, repo: string, host: Host) {
+function selectWithAwk(awk: string, input: string, repo: string, host: Host, want = "") {
   const dir = mkdtempSync(join(tmpdir(), "instl-assets-"));
   const file = join(dir, "release.txt");
   writeFileSync(file, input);
@@ -142,6 +158,7 @@ function selectWithAwk(awk: string, input: string, repo: string, host: Host) {
     have_xz: "1",
     have_bzip2: "1",
     have_zstd: "0",
+    want,
   };
   const args = [
     ...(awk === "busybox" ? ["awk"] : []),
@@ -154,7 +171,8 @@ function selectWithAwk(awk: string, input: string, repo: string, host: Host) {
   expect(result.stderr).toBe("");
   const lines = result.stdout.split("\n");
   const field = (kind: string) => lines.find((line) => line.startsWith(`${kind}\t`))?.split("\t")[1] ?? null;
-  return { asset: field("best"), sums: field("sums") };
+  const skipped = lines.filter((line) => line.startsWith("skip\t")).map((line) => line.split("\t")[2]);
+  return { asset: field("best"), sums: field("sums"), skipped };
 }
 
 describe.each(awks)("assets.awk with %s", (awk) => {
@@ -166,6 +184,16 @@ describe.each(awks)("assets.awk with %s", (awk) => {
 
   it.each(syntheticCases)("$names on $host.os/$host.arch picks $asset", ({ names, repo, host, asset }) => {
     expect(selectWithAwk(awk, releaseLines(names), repo, host).asset).toBe(asset);
+  });
+
+  it.each(matchCases)("$names with match $want picks $asset", ({ names, repo, host, want, asset }) => {
+    expect(selectWithAwk(awk, releaseLines(names), repo, host, want).asset).toBe(asset);
+  });
+
+  it("lists the files that fit but miss the match", () => {
+    const choice = selectWithAwk(awk, releaseLines(["tool-linux-gnu-amd64.tar.gz", "tool-linux-arm64.tar.gz"]), "tool", linux, "musl");
+    expect(choice.asset).toBeNull();
+    expect(choice.skipped).toEqual(["tool-linux-gnu-amd64.tar.gz"]);
   });
 
   it("derives command names from file names", () => {
@@ -226,6 +254,7 @@ describe.skipIf(!pwsh)("PowerShell port of the asset rules", () => {
         "Set-StrictMode -Version 3.0",
         "$ErrorActionPreference = 'Stop'",
         "$InstlVerbose = $false",
+        "$InstlMatch = ''",
         `. '${join(templates, "powershell/lib.ps1")}'`,
         `. '${join(templates, "powershell/install.ps1")}'`,
         "Initialize-InstlUi",
@@ -253,6 +282,21 @@ describe.skipIf(!pwsh)("PowerShell port of the asset rules", () => {
       expect(asset === "-" ? null : asset, JSON.stringify(c)).toBe(c.asset);
       if (c.sums) expect(sums).toBe(c.sums);
     });
+  });
+
+  it("applies the same file match", () => {
+    const windowsMatches = matchCases.filter((c) => c.host.os === "windows");
+    const calls = windowsMatches.map(({ names, repo, host, want }, i) => {
+      const assets = names.map((name) => `[pscustomobject]@{ name = '${name}'; browser_download_url = 'https://github.com/o/r/${name}'; digest = $null; size = 1 }`).join(", ");
+      return [
+        `$InstlRepo = '${repo}'`,
+        `$InstlMatch = '${want}'`,
+        `$choice = Select-InstlAsset ([pscustomobject]@{ tag_name = 'v1'; assets = @(${assets}) }) '${host.arch}' $true`,
+        `"${i}=" + $(if ($choice) { $choice.Asset.name } else { '-' })`,
+      ].join("\n");
+    });
+    const results = Object.fromEntries(runPwsh(calls.join("\n")).split("\n").map((line) => line.split("=") as [string, string]));
+    windowsMatches.forEach((c, i) => expect(results[String(i)] === "-" ? null : results[String(i)], JSON.stringify(c)).toBe(c.asset));
   });
 
   it("derives the same command names", () => {

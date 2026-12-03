@@ -1,6 +1,7 @@
 # Update flow: finds every install under $instl_home by its receipt and
 # installs the latest release of each, one subshell per install, so a failure
-# stops only that install. Pinned installs keep their version.
+# stops only that install. Pinned installs keep their version, and every
+# install keeps the file match it was installed with.
 
 # The owner/repo a receipt came from, with its original case, from the
 # source line ("source=https://installer.dev/Owner/Repo").
@@ -30,6 +31,7 @@ update_one() {
 	INSTL_VERSION=""
 	app_dir=$2
 	receipt="$app_dir/.instl-receipt"
+	INSTL_MATCH=$(receipt_get "$receipt" match)
 	receipt_bin=$(receipt_get "$receipt" bin_dir)
 	[ -n "$receipt_bin" ] && bin_dir=$receipt_bin
 	tmp_dir="$update_tmp/$3"

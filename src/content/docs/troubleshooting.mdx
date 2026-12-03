@@ -28,6 +28,12 @@ In PowerShell, set `$env:GITHUB_TOKEN` first.
 
 The release has no file for your OS and CPU, or none the script recognizes. The error lists the published files. If one of them is the right one, open an issue in the project's repository and point the maintainers to [Make your releases installable](/docs/maintainers).
 
+With `?match=` or `INSTL_MATCH`, the error lists the files that fit the machine instead. None of them contains every term. Pick a word from one of those names.
+
+## The script installs the wrong build
+
+When a release ships several builds for your machine, such as `gnu` and `musl`, the script picks one by itself. Add `?match=` with a word from the name of the build you want. See [Pick a build](/docs/configuration#pick-a-build).
+
 ## The command is not found after the install
 
 Open a new terminal. A shell reads its configuration only at start, so the new PATH line takes effect in new shells.

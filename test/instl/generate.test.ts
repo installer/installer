@@ -20,6 +20,8 @@ const variants: { name: string; script: string }[] = [
   { name: "install.sh", script: generateScript(base) },
   { name: "install-verbose.sh", script: generateScript({ ...base, verbose: true }) },
   { name: "install-pinned.sh", script: generateScript({ ...base, version: "v1.0.4" }) },
+  { name: "install-match.sh", script: generateScript({ ...base, match: "musl" }) },
+  { name: "install-match.ps1", script: generateScript({ ...base, platform: "windows", match: "musl" }) },
   { name: "uninstall.sh", script: generateScript({ ...base, action: "uninstall" }) },
   { name: "update.sh", script: generateMachineScript(machine({ action: "update", platform: "unix" })) },
   { name: "remove.sh", script: generateMachineScript(machine({ action: "remove", platform: "unix" })) },
@@ -69,7 +71,10 @@ describe("generateScript", () => {
   it("shows the matching command in the header", () => {
     expect(scriptCommand(base)).toBe("curl -fsSL https://installer.dev/installer/demo/install.sh | sh");
     expect(scriptCommand({ ...base, platform: "windows", version: "v1.0.0" })).toBe(
-      "irm https://installer.dev/installer/demo/install.ps1?version=v1.0.0 | iex",
+      'irm "https://installer.dev/installer/demo/install.ps1?version=v1.0.0" | iex',
+    );
+    expect(scriptCommand({ ...base, version: "v1.0.0", match: "musl" })).toBe(
+      'curl -fsSL "https://installer.dev/installer/demo/install.sh?version=v1.0.0&match=musl" | sh',
     );
   });
 

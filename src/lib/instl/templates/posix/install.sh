@@ -284,6 +284,7 @@ commit() {
 		printf 'installed=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 		printf 'bin_dir=%s\n' "$bin_dir"
 		[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && printf 'pinned=true\n'
+		[ -n "$INSTL_MATCH" ] && printf 'match=%s\n' "$INSTL_MATCH"
 		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
 	} >"$staging_dir/new/.instl-receipt" || die "Could not write the install receipt"
 
@@ -419,7 +420,8 @@ install_release() {
 
 	previous_version=$(receipt_get "$receipt" version)
 	if [ "${INSTL_FORCE:-0}" != 1 ] && [ "$previous_version" = "$release_tag" ] &&
-		[ "$(receipt_get "$receipt" asset)" = "$asset_name" ] && links_intact; then
+		[ "$(receipt_get "$receipt" asset)" = "$asset_name" ] &&
+		[ "$(receipt_get "$receipt" match)" = "$INSTL_MATCH" ] && links_intact; then
 		sed -n 's/^command=//p' "$receipt" | sed 's/^/x	/' >"$tmp_dir/commands.txt"
 		install_result=current
 		return

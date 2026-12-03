@@ -43,10 +43,14 @@ Each project goes through the same steps as its install: release lookup, downloa
 
 A project installed with `?version=TAG` or `INSTL_VERSION` stays at that version. Its receipt records `pinned=true`, and the update skips it. To move it to the latest release, run its install command without a version.
 
+## File matches
+
+A project installed with `?match=` or `INSTL_MATCH` keeps its match. The receipt records it, and the update picks the file of the new release with the same terms, so a `musl` build stays a `musl` build. To return to the automatic pick, run its install command without a match.
+
 ## What the update leaves alone
 
 - PATH and shell files. The update installs into the same directories as before.
 - Projects installed with a different `INSTL_HOME`. Run the update with the same `INSTL_HOME` to reach them.
 - Installs of other users. Root installs live in `/usr/local/lib/instl`, so run the update as the user who installed.
 
-The update reads `INSTL_HOME`, `INSTL_FORCE`, `INSTL_REQUIRE_CHECKSUM`, `INSTL_VERBOSE` and `GITHUB_TOKEN` like the install script. It ignores `INSTL_VERSION`. [Configuration](/docs/configuration) describes each variable.
+The update reads `INSTL_HOME`, `INSTL_FORCE`, `INSTL_REQUIRE_CHECKSUM`, `INSTL_VERBOSE` and `GITHUB_TOKEN` like the install script. It ignores `INSTL_VERSION` and `INSTL_MATCH`. [Configuration](/docs/configuration) describes each variable.

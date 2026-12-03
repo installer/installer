@@ -4,10 +4,12 @@
 # mode=select reads "asset<TAB>name<TAB>url<TAB>digest<TAB>size" lines (the
 # output of release.awk) and prints:
 #   cand<TAB>score<TAB>name           every asset that fits the host
+#   skip<TAB>score<TAB>name           an asset that fits but misses a want term
 #   best<TAB>name<TAB>url<TAB>digest<TAB>size<TAB>format<TAB>note
 #   sums<TAB>name<TAB>url             checksum file covering the best asset
 # Variables: os, arch, libc, avx2, repo, have_unzip, have_xz, have_bzip2,
-# have_zstd.
+# have_zstd, and want: comma-separated terms that the asset name must all
+# contain, ignoring case (INSTL_MATCH). An empty want matches every asset.
 #
 # mode=names reads one file path per line and prints "path<TAB>command".
 # Variables: repo.
@@ -37,8 +39,19 @@ BEGIN {
 	split("debug dbg symbols pdb dsym source sources src", skip_words, " ")
 	for (i in skip_words) skip_word[skip_words[i]] = 1
 
+	want_count = split(tolower(want), want_term, ",")
+
 	best_score = -1
 	sums_rank = 0
+}
+
+# Tests whether a name contains every want term.
+function wanted(name,    lc, i) {
+	lc = tolower(name)
+	for (i = 1; i <= want_count; i++) {
+		if (want_term[i] != "" && index(lc, want_term[i]) == 0) return 0
+	}
+	return 1
 }
 
 # Lowercases a name and splits it into tokens on anything that is not a letter
@@ -276,6 +289,10 @@ mode == "select" && $1 == "asset" {
 	a_url[assets] = $3
 	s = rate($2)
 	if (s < 0) next
+	if (!wanted($2)) {
+		print "skip\t" s "\t" $2
+		next
+	}
 	print "cand\t" s "\t" $2
 	if (s > best_score || s == best_score && (length($2) < length(best_name) || length($2) == length(best_name) && $2 < best_name)) {
 		best_score = s

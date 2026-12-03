@@ -1,6 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { generateMachineScript } from "../../src/lib/instl";
-import { machineScriptResponse } from "../../src/lib/instl/response";
+import { generateMachineScript, generateScript } from "../../src/lib/instl";
+import { machineScriptResponse, repoScriptResponse } from "../../src/lib/instl/response";
+
+describe("repository script response", () => {
+  const params = { owner: "installer", repo: "demo", platform: "install.sh" };
+  const route = { action: "install", verbose: false } as const;
+
+  it("bakes the version and the file match of the query into the script", async () => {
+    const result = repoScriptResponse(new URL("https://installer.dev/installer/demo/install.sh?version=v1.0.0&match=musl"), params, route);
+    expect(await result?.response.text()).toBe(
+      generateScript({ ...params, platform: "unix", ...route, version: "v1.0.0", match: "musl", origin: "https://installer.dev" }),
+    );
+  });
+
+  it("answers an invalid file match with a script that fails", async () => {
+    const result = repoScriptResponse(new URL("https://installer.dev/installer/demo/install.sh?match=a$b"), params, route);
+    expect(result?.response.status).toBe(404);
+    expect(await result?.response.text()).toContain("is not a valid file match");
+  });
+});
 
 describe("machine script response", () => {
   it.each([

@@ -3,6 +3,7 @@ export { machineScriptCommand, machineScriptUrl, scriptCommand, scriptUrl } from
 export {
   commandPlatforms,
   isPlatform,
+  isValidMatch,
   isValidOwner,
   isValidRepo,
   isValidVersion,

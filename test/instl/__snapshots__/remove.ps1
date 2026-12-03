@@ -32,6 +32,7 @@
     $InstlRepo = ''
     $InstlSlug = ''
     $InstlVersion = ''
+    $InstlMatch = ''
     $InstlVerbose = $env:INSTL_VERBOSE -eq '1'
 
     # Shared runtime for the Windows scripts. Runs on Windows PowerShell 5.1 and

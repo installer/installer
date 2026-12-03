@@ -6,7 +6,7 @@ const base = { owner: "installer", repo: "demo", origin: "https://installer.dev"
 describe("commandParts", () => {
   it("reads like scriptCommand without variables", () => {
     for (const platform of ["unix", "linux", "macos", "windows"] as const) {
-      const request = { ...base, platform, action: "install" as const, verbose: true, version: "v1.2.3" };
+      const request = { ...base, platform, action: "install" as const, verbose: true, version: "v1.2.3", match: "musl" };
       expect(joinParts(commandParts(request))).toBe(scriptCommand(request));
     }
   });
@@ -31,6 +31,21 @@ describe("commandParts", () => {
   it("tags each option with the setting that produced it", () => {
     const parts = commandParts({ ...base, platform: "macos", version: "v2", env: [["INSTL_FORCE", "1"]] });
     expect(parts.filter((part) => part.kind === "option").map((part) => part.source)).toEqual(["version", "INSTL_FORCE"]);
+  });
+
+  it("joins version and match into one query, one part each", () => {
+    const parts = commandParts({ ...base, platform: "unix", version: "v2", match: "musl" });
+    expect(joinParts(parts)).toBe('curl -fsSL "https://installer.dev/installer/demo/install.sh?version=v2&match=musl" | sh');
+    expect(parts.filter((part) => part.kind === "option").map((part) => [part.source, part.text])).toEqual([
+      ["version", "?version=v2"],
+      ["match", "&match=musl"],
+    ]);
+  });
+
+  it("leaves the match out of uninstall commands", () => {
+    expect(joinParts(commandParts({ ...base, platform: "unix", action: "uninstall", match: "musl" }))).toBe(
+      "curl -fsSL https://un.installer.dev/installer/demo/install.sh | sh",
+    );
   });
 
   it("serves uninstall commands from the un subdomain and flashes it", () => {

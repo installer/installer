@@ -175,7 +175,7 @@ function comment(lines: string[], marker: string): string {
 }
 
 function repoConfigSh(request: ScriptRequest, windowsCommand: string): string[] {
-  const { owner, repo, origin, verbose, version, action } = request;
+  const { owner, repo, origin, verbose, version, match, action } = request;
   return [
     // Only installs record the origin, in the receipt.
     ...(action === "install" ? [`INSTL_ORIGIN=${shQuote(origin)}`] : []),
@@ -183,6 +183,7 @@ function repoConfigSh(request: ScriptRequest, windowsCommand: string): string[] 
     `INSTL_REPO=${shQuote(repo)}`,
     `INSTL_SLUG=${shQuote(slug(request))}`,
     `INSTL_VERSION="\${INSTL_VERSION:-${version ?? ""}}"`,
+    ...(action === "install" ? [`INSTL_MATCH="\${INSTL_MATCH:-${match ?? ""}}"`] : []),
     `INSTL_VERBOSE="\${INSTL_VERBOSE:-${verbose ? 1 : 0}}"`,
     `instl_windows_command=${shQuote(windowsCommand)}`,
   ];
@@ -193,7 +194,7 @@ function machineConfigSh({ origin, action }: MachineScriptRequest, windowsComman
   return [
     ...(action === "update" ? [`INSTL_ORIGIN=${shQuote(origin)}`, "INSTL_OWNER=''", "INSTL_REPO=''"] : []),
     "INSTL_SLUG=''",
-    ...(action === "update" ? ["INSTL_VERSION=''"] : []),
+    ...(action === "update" ? ["INSTL_VERSION=''", "INSTL_MATCH=''"] : []),
     'INSTL_VERBOSE="${INSTL_VERBOSE:-0}"',
     `instl_windows_command=${shQuote(windowsCommand)}`,
   ];
@@ -214,13 +215,14 @@ function posix(head: string[], config: string[], templates: string[]): string {
 }
 
 function repoConfigPs(request: ScriptRequest): string[] {
-  const { owner, repo, origin, verbose, version } = request;
+  const { owner, repo, origin, verbose, version, match, action } = request;
   return [
     `$InstlOrigin = ${psQuote(origin)}`,
     `$InstlOwner = ${psQuote(owner)}`,
     `$InstlRepo = ${psQuote(repo)}`,
     `$InstlSlug = ${psQuote(slug(request))}`,
     `$InstlVersion = if ($env:INSTL_VERSION) { $env:INSTL_VERSION } else { ${psQuote(version ?? "")} }`,
+    ...(action === "install" ? [`$InstlMatch = if ($env:INSTL_MATCH) { $env:INSTL_MATCH } else { ${psQuote(match ?? "")} }`] : []),
     `$InstlVerbose = if ($env:INSTL_VERBOSE) { $env:INSTL_VERBOSE -eq '1' } else { $${verbose ? "true" : "false"} }`,
   ];
 }
@@ -233,6 +235,7 @@ function machineConfigPs({ origin }: MachineScriptRequest): string[] {
     "$InstlRepo = ''",
     "$InstlSlug = ''",
     "$InstlVersion = ''",
+    "$InstlMatch = ''",
     "$InstlVerbose = $env:INSTL_VERBOSE -eq '1'",
   ];
 }

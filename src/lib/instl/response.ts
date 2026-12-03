@@ -46,6 +46,7 @@ export function repoScriptResponse(url: URL, params: RepoScriptParams, route: Sc
     action,
     verbose: route.verbose,
     version: url.searchParams.get("version"),
+    match: url.searchParams.get("match"),
     origin: siteOrigin(url),
   });
   if (!parsed.ok) {

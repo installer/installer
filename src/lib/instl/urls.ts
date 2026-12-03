@@ -3,8 +3,17 @@ import { scriptFile, type MachineScriptRequest, type ScriptRequest } from "./req
 
 /** The command a reader runs for this script, shown in its header. */
 export function scriptCommand(request: ScriptRequest): string {
-  const url = scriptUrl(request);
+  const url = quoteUrl(scriptUrl(request));
   return request.platform === "windows" ? `irm ${url} | iex` : `curl -fsSL ${url} | sh`;
+}
+
+/**
+ * A URL as one word for sh and PowerShell. A query needs quotes: zsh expands
+ * "?" as a glob, and "&" ends the command in both shells. The validated
+ * options never contain a quote, "$" or a backtick.
+ */
+export function quoteUrl(url: string): string {
+  return url.includes("?") ? `"${url}"` : url;
 }
 
 /**
@@ -13,14 +22,20 @@ export function scriptCommand(request: ScriptRequest): string {
  * uninstall subdomain where the origin has one, and the /uninstall path
  * everywhere else.
  */
-export function scriptUrl({ origin, owner, repo, platform, action, verbose, version }: ScriptRequest): string {
-  const query = version ? `?version=${encodeURIComponent(version)}` : "";
+export function scriptUrl({ origin, owner, repo, platform, action, verbose, version, match }: ScriptRequest): string {
+  const query = scriptQuery({ version, match: action === "install" ? match : undefined });
   const file = scriptFile(platform);
   if (action === "uninstall") {
     const host = subdomainOrigin(origin, "un");
     return host ? `${host}/${owner}/${repo}/${file}${query}` : `${origin}/${owner}/${repo}/${file}/uninstall${query}`;
   }
   return `${origin}/${owner}/${repo}/${file}${verbose ? "/verbose" : ""}${query}`;
+}
+
+/** The query of a script URL, or "" without options. */
+export function scriptQuery({ version, match }: { version?: string | undefined; match?: string | undefined }): string {
+  const params = [...(version ? [`version=${encodeURIComponent(version)}`] : []), ...(match ? [`match=${encodeURIComponent(match)}`] : [])];
+  return params.length > 0 ? `?${params.join("&")}` : "";
 }
 
 /**

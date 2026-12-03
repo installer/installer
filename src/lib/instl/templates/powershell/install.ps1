@@ -224,12 +224,25 @@ function Get-InstlSumsRank([string]$Lower, [string]$BestLower) {
     return $rank
 }
 
+# Tests whether a file name contains every comma-separated term of
+# $InstlMatch, ignoring case. An empty match takes every name.
+function Test-InstlMatch([string]$Name) {
+    foreach ($term in ($InstlMatch -split ',')) {
+        if ($term -and $Name.IndexOf($term, [StringComparison]::OrdinalIgnoreCase) -lt 0) { return $false }
+    }
+    return $true
+}
+
 function Select-InstlAsset($Release, [string]$HostArch, [bool]$Avx2) {
     $repo = $InstlRepo.ToLowerInvariant()
     $best = $null
     foreach ($asset in @($Release.assets)) {
         $rating = Measure-InstlAsset $asset.name $HostArch $Avx2 $repo
         if (-not $rating) { continue }
+        if (-not (Test-InstlMatch $asset.name)) {
+            Write-InstlDebug "no match: $($asset.name)"
+            continue
+        }
         Write-InstlDebug "candidate: $($rating.Score) $($asset.name)"
         if (-not $best -or $rating.Score -gt $best.Score -or
             ($rating.Score -eq $best.Score -and ($asset.name.Length -lt $best.Asset.name.Length -or
@@ -442,12 +455,21 @@ function Add-InstlToPath([string[]]$Dirs) {
 # download, verify, unpack, record. Returns the outcome; the caller reports it.
 # Result is current, installed or upgraded.
 function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
+    if ($InstlMatch -and $InstlMatch -cnotmatch '^[A-Za-z0-9._+,-]+\z') {
+        Stop-Instl "INSTL_MATCH is not a valid file match: $InstlMatch" @('Use letters, digits and . _ + -, with commas between terms.')
+    }
+    if ($InstlMatch) { Write-InstlDebug "match: $InstlMatch" }
     $release = Get-InstlRelease
     $tag = [string]$release.tag_name
     $choice = Select-InstlAsset $release $HostArch $Avx2
     if (-not $choice) {
         $names = @($release.assets | ForEach-Object { $_.name } | Select-Object -First 12) -join ' '
         if (-not $names) { Stop-Instl "Release $tag of $InstlOwner/$InstlRepo has no files attached" @('installer.dev installs prebuilt binaries from release assets.') }
+        $repo = $InstlRepo.ToLowerInvariant()
+        $fits = @($release.assets | Where-Object { Measure-InstlAsset $_.name $HostArch $Avx2 $repo } | ForEach-Object { $_.name } | Select-Object -First 12)
+        if ($InstlMatch -and $fits.Count -gt 0) {
+            Stop-Instl "No file in release $tag for windows/$HostArch matches ""$InstlMatch""" @("Files that fit: $($fits -join ' ')", 'Every comma-separated term has to appear in the file name.')
+        }
         Stop-Instl "No file in release $tag fits windows/$HostArch" @("Published files: $names", "How installer.dev picks files: $(Format-Em "$InstlOrigin/docs/maintainers")")
     }
     $asset = $choice.Asset
@@ -468,6 +490,8 @@ function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
     $installed = Get-InstlReceipt 'version'
     $previous = if ($installed.Count -gt 0) { $installed[0] } else { '' }
     $installedAsset = Get-InstlReceipt 'asset'
+    $installedMatch = Get-InstlReceipt 'match'
+    $sameMatch = $(if ($installedMatch.Count -gt 0) { $installedMatch[0] } else { '' }) -ceq $InstlMatch
     $receiptPaths = Get-InstlReceipt 'path'
     $commandNames = Get-InstlReceipt 'command'
     # The install is whole when every command is still in one of its folders.
@@ -476,7 +500,7 @@ function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
         if (@($receiptPaths | Where-Object { Test-Path -LiteralPath (Join-Path $_ "$name.exe") }).Count -eq 0) { $intact = $false }
     }
     if ($env:INSTL_FORCE -ne '1' -and $previous -eq $tag -and
-        $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $intact) {
+        $installedAsset.Count -gt 0 -and $installedAsset[0] -eq $asset.name -and $sameMatch -and $intact) {
         return @{ Result = 'current'; Tag = $tag; Previous = $previous; Dirs = $receiptPaths; FirstCommand = $commandNames[0] }
     }
 
@@ -535,7 +559,7 @@ function Install-InstlRelease([string]$HostArch, [bool]$Avx2) {
         "version=$tag",
         "asset=$($asset.name)",
         "installed=$([DateTime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'"))"
-    ) + @($dirs | ForEach-Object { "path=$_" }) + @(if ($pinned) { 'pinned=true' }) + @($commands | ForEach-Object { "command=$($_.Name)" })
+    ) + @($dirs | ForEach-Object { "path=$_" }) + @(if ($pinned) { 'pinned=true' }) + @(if ($InstlMatch) { "match=$InstlMatch" }) + @($commands | ForEach-Object { "command=$($_.Name)" })
 
     # The payload gets its receipt in a staging folder on the drive of the
     # instl folder, so the swap is two renames and the install folder always

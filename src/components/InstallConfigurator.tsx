@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { commandParts, joinParts, platformNames, type CommandPart, type ScriptEnv } from "../lib/instl/commands";
 import { domains, primaryDomain, type Domain } from "../lib/instl/hosts";
-import { commandPlatforms, isValidVersion, type Action, type CommandPlatform } from "../lib/instl/request";
+import { commandPlatforms, isValidMatch, isValidVersion, type Action, type CommandPlatform } from "../lib/instl/request";
 import { scriptUrl } from "../lib/instl/urls";
 import { parseRepoInput } from "./CommandBuilder";
 import { Checkbox, Corners, CopyButton, detectPlatform, Field, Segmented } from "./ui";
@@ -112,6 +112,7 @@ function PathField({ label, value, onChange, placeholder, invalid, hint }: PathF
 export default function InstallConfigurator({ repository }: Props) {
   const repoId = useId();
   const versionId = useId();
+  const matchId = useId();
   const allSettings = !repository;
   const [repoInput, setRepoInput] = useState("");
   const [platform, setPlatform] = useState<CommandPlatform>("unix");
@@ -119,6 +120,7 @@ export default function InstallConfigurator({ repository }: Props) {
   const [action, setAction] = useState<Action>("install");
   const [domain, setDomain] = useState<Domain>(primaryDomain);
   const [version, setVersion] = useState("");
+  const [match, setMatch] = useState("");
   const [pathMode, setPathMode] = useState<PathMode>("ask");
   const [home, setHome] = useState("");
   const [binDir, setBinDir] = useState("");
@@ -147,6 +149,8 @@ export default function InstallConfigurator({ repository }: Props) {
 
   const trimmedVersion = version.trim();
   const versionInvalid = trimmedVersion !== "" && trimmedVersion !== "latest" && !isValidVersion(trimmedVersion);
+  const trimmedMatch = match.trim();
+  const matchInvalid = trimmedMatch !== "" && !isValidMatch(trimmedMatch);
   const installing = action === "install";
   const windows = platform === "windows";
   const actions = format === "actions";
@@ -177,6 +181,7 @@ export default function InstallConfigurator({ repository }: Props) {
     origin: `https://${domain}`,
     verbose: installing && verbose,
     ...(installing && trimmedVersion && trimmedVersion !== "latest" && !versionInvalid ? { version: trimmedVersion } : {}),
+    ...(installing && trimmedMatch && !matchInvalid ? { match: trimmedMatch } : {}),
   };
   const parts = commandParts({ ...options, env: actions ? [] : env });
   const lines = actions ? actionsLines(`${owner}/${repo}`, platform, parts, env) : [];
@@ -305,6 +310,34 @@ export default function InstallConfigurator({ repository }: Props) {
               ) : (
                 <>
                   A release tag, such as <code className="font-mono">v1.2.3</code>. Empty installs the latest.
+                </>
+              )}
+            </p>
+          </Field>
+        )}
+
+        {installing && (
+          <Field label="File" htmlFor={matchId}>
+            <input
+              id={matchId}
+              type="text"
+              value={match}
+              onChange={(event) => track("match", setMatch)(event.target.value)}
+              placeholder="auto"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-invalid={matchInvalid}
+              aria-describedby={`${matchId}-hint`}
+              className={inputClass}
+            />
+            <p id={`${matchId}-hint`} className="mt-1.5 text-[13px] text-muted">
+              {matchInvalid ? (
+                "A term uses letters, digits and . _ + - only. Separate terms with commas."
+              ) : (
+                <>
+                  Words the file name must contain, such as <code className="font-mono">musl</code>, for releases with several builds per machine. Empty picks
+                  the build that fits.
                 </>
               )}
             </p>

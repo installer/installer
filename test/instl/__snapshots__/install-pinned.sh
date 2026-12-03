@@ -9,7 +9,7 @@
 #
 # Installer for github.com/installer/demo
 #
-#   curl -fsSL https://installer.dev/installer/demo/install.sh?version=v1.0.4 | sh
+#   curl -fsSL "https://installer.dev/installer/demo/install.sh?version=v1.0.4" | sh
 #
 # This script installs release v1.0.4 of installer/demo into your home directory.
 # It needs no sudo and touches nothing outside your user account.
@@ -32,8 +32,9 @@ INSTL_OWNER='installer'
 INSTL_REPO='demo'
 INSTL_SLUG='installer/demo'
 INSTL_VERSION="${INSTL_VERSION:-v1.0.4}"
+INSTL_MATCH="${INSTL_MATCH:-}"
 INSTL_VERBOSE="${INSTL_VERBOSE:-0}"
-instl_windows_command='irm https://installer.dev/installer/demo/install.ps1?version=v1.0.4 | iex'
+instl_windows_command='irm "https://installer.dev/installer/demo/install.ps1?version=v1.0.4" | iex'
 
 # Terminal output. Everything goes to stderr so stdout stays free for callers.
 # Colors use the 16 standard ANSI colors, so the terminal theme decides the
@@ -627,14 +628,23 @@ take_field() {
 # asset_size, asset_format, asset_note, and sums_name/sums_url when the
 # release publishes a checksum file.
 choose_asset() {
+	# The terms go into awk -v, which reads backslashes as escapes.
+	case "$INSTL_MATCH" in
+		*[!A-Za-z0-9._+,-]*) die "INSTL_MATCH is not a valid file match: $INSTL_MATCH" \
+			"Use letters, digits and . _ + -, with commas between terms." ;;
+	esac
+	[ -z "$INSTL_MATCH" ] || ui_debug "match: $INSTL_MATCH"
 	LC_ALL=C awk -v mode=select -v os="$host_os" -v arch="$host_arch" -v libc="$host_libc" \
-		-v avx2="$host_avx2" -v repo="${INSTL_SLUG#*/}" \
+		-v avx2="$host_avx2" -v repo="${INSTL_SLUG#*/}" -v want="$INSTL_MATCH" \
 		-v have_unzip="$have_unzip" -v have_xz="$have_xz" -v have_bzip2="$have_bzip2" -v have_zstd="$have_zstd" \
 		-f "$tmp_dir/assets.awk" "$tmp_dir/release.txt" >"$tmp_dir/choice.txt"
 
 	if [ "$INSTL_VERBOSE" = 1 ]; then
 		sort -t '	' -k2,2nr "$tmp_dir/choice.txt" | sed -n 's/^cand	\([^	]*\)	\(.*\)$/\1 \2/p' | while IFS= read -r line; do
 			ui_debug "candidate: $line"
+		done
+		sed -n 's/^skip	[^	]*	\(.*\)$/\1/p' "$tmp_dir/choice.txt" | while IFS= read -r line; do
+			ui_debug "no match: $line"
 		done
 	fi
 
@@ -656,6 +666,11 @@ choose_asset() {
 		if [ "$asset_count" = 0 ]; then
 			die "Release $release_tag of $INSTL_OWNER/$INSTL_REPO has no files attached" \
 				"installer.dev installs prebuilt binaries from release assets."
+		fi
+		if grep -q '^skip	' "$tmp_dir/choice.txt"; then
+			die "No file in release $release_tag for $host_os/$host_arch matches \"$INSTL_MATCH\"" \
+				"Files that fit: $(sed -n 's/^skip	[^	]*	\(.*\)$/\1/p' "$tmp_dir/choice.txt" | head -n 12 | tr '\n' ' ')" \
+				"Every comma-separated term has to appear in the file name."
 		fi
 		die "No file in release $release_tag fits $host_os/$host_arch" \
 			"Published files: $(sed -n 's/^asset	\([^	]*\).*/\1/p' "$tmp_dir/release.txt" | head -n 12 | tr '\n' ' ')" \
@@ -1106,10 +1121,12 @@ instl_awk_assets() {
 # mode=select reads "asset<TAB>name<TAB>url<TAB>digest<TAB>size" lines (the
 # output of release.awk) and prints:
 #   cand<TAB>score<TAB>name           every asset that fits the host
+#   skip<TAB>score<TAB>name           an asset that fits but misses a want term
 #   best<TAB>name<TAB>url<TAB>digest<TAB>size<TAB>format<TAB>note
 #   sums<TAB>name<TAB>url             checksum file covering the best asset
 # Variables: os, arch, libc, avx2, repo, have_unzip, have_xz, have_bzip2,
-# have_zstd.
+# have_zstd, and want: comma-separated terms that the asset name must all
+# contain, ignoring case (INSTL_MATCH). An empty want matches every asset.
 #
 # mode=names reads one file path per line and prints "path<TAB>command".
 # Variables: repo.
@@ -1139,8 +1156,19 @@ BEGIN {
 	split("debug dbg symbols pdb dsym source sources src", skip_words, " ")
 	for (i in skip_words) skip_word[skip_words[i]] = 1
 
+	want_count = split(tolower(want), want_term, ",")
+
 	best_score = -1
 	sums_rank = 0
+}
+
+# Tests whether a name contains every want term.
+function wanted(name,    lc, i) {
+	lc = tolower(name)
+	for (i = 1; i <= want_count; i++) {
+		if (want_term[i] != "" && index(lc, want_term[i]) == 0) return 0
+	}
+	return 1
 }
 
 # Lowercases a name and splits it into tokens on anything that is not a letter
@@ -1378,6 +1406,10 @@ mode == "select" && $1 == "asset" {
 	a_url[assets] = $3
 	s = rate($2)
 	if (s < 0) next
+	if (!wanted($2)) {
+		print "skip\t" s "\t" $2
+		next
+	}
 	print "cand\t" s "\t" $2
 	if (s > best_score || s == best_score && (length($2) < length(best_name) || length($2) == length(best_name) && $2 < best_name)) {
 		best_score = s
@@ -1694,6 +1726,7 @@ commit() {
 		printf 'installed=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 		printf 'bin_dir=%s\n' "$bin_dir"
 		[ -n "$INSTL_VERSION" ] && [ "$INSTL_VERSION" != latest ] && printf 'pinned=true\n'
+		[ -n "$INSTL_MATCH" ] && printf 'match=%s\n' "$INSTL_MATCH"
 		cut -f 2 "$tmp_dir/commands.txt" | sed 's/^/command=/'
 	} >"$staging_dir/new/.instl-receipt" || die "Could not write the install receipt"
 
@@ -1829,7 +1862,8 @@ install_release() {
 
 	previous_version=$(receipt_get "$receipt" version)
 	if [ "${INSTL_FORCE:-0}" != 1 ] && [ "$previous_version" = "$release_tag" ] &&
-		[ "$(receipt_get "$receipt" asset)" = "$asset_name" ] && links_intact; then
+		[ "$(receipt_get "$receipt" asset)" = "$asset_name" ] &&
+		[ "$(receipt_get "$receipt" match)" = "$INSTL_MATCH" ] && links_intact; then
 		sed -n 's/^command=//p' "$receipt" | sed 's/^/x	/' >"$tmp_dir/commands.txt"
 		install_result=current
 		return

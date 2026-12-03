@@ -49,6 +49,8 @@ export interface ScriptRequest {
   verbose: boolean;
   /** Release tag to install instead of the latest release. */
   version?: string;
+  /** Comma-separated terms that every name of the installed release file must contain. */
+  match?: string;
   /** Base URL the script was served from, used in messages. */
   origin: string;
 }
@@ -73,6 +75,9 @@ const repoPattern = /^[A-Za-z0-9._-]{1,100}$/;
 // Tags may contain slashes ("cli/v1.2.0"). The set excludes every character
 // with a meaning inside single-quoted shell or PowerShell strings.
 const versionPattern = /^[A-Za-z0-9._+/-]{1,128}$/;
+// Terms of a file name, separated by commas. The scripts accept the same
+// characters, and none of them means anything inside a quoted URL or awk -v.
+const matchPattern = /^(?=.{1,128}$)[A-Za-z0-9._+-]+(?:,[A-Za-z0-9._+-]+)*$/;
 
 export function isPlatform(value: string): value is Platform {
   return (platforms as readonly string[]).includes(value);
@@ -90,6 +95,10 @@ export function isValidVersion(version: string): boolean {
   return versionPattern.test(version) && !version.includes("..");
 }
 
+export function isValidMatch(match: string): boolean {
+  return matchPattern.test(match);
+}
+
 export interface RawScriptRequest {
   owner: string | undefined;
   repo: string | undefined;
@@ -97,6 +106,7 @@ export interface RawScriptRequest {
   action?: Action;
   verbose?: boolean;
   version?: string | null;
+  match?: string | null;
   origin: string;
 }
 
@@ -112,6 +122,10 @@ export function parseScriptRequest(raw: RawScriptRequest): ParseResult<ScriptReq
   if (version && version !== "latest" && !isValidVersion(version)) {
     return { ok: false, error: `"${version}" is not a valid release tag.` };
   }
+  const match = raw.match?.trim();
+  if (match && !isValidMatch(match)) {
+    return { ok: false, error: `"${match}" is not a valid file match. Use letters, digits and . _ + -, with commas between terms.` };
+  }
   return {
     ok: true,
     value: {
@@ -121,6 +135,7 @@ export function parseScriptRequest(raw: RawScriptRequest): ParseResult<ScriptReq
       action: raw.action ?? "install",
       verbose: raw.verbose ?? false,
       ...(version && version !== "latest" ? { version } : {}),
+      ...(match ? { match } : {}),
       origin: raw.origin,
     },
   };

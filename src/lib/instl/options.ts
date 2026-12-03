@@ -24,6 +24,13 @@ const unix: Platform[] = ["linux", "macos"];
  */
 export const environmentVariables: EnvironmentVariable[] = [
   { name: "INSTL_VERSION", default: "latest", values: null, platforms: [...platforms], description: "Release tag to install. Overrides the version query parameter." },
+  {
+    name: "INSTL_MATCH",
+    default: null,
+    values: null,
+    platforms: [...platforms],
+    description: "Comma-separated terms that the release file name must all contain, ignoring case, such as musl. Overrides the match query parameter. Updates keep it.",
+  },
   { name: "INSTL_VERBOSE", default: "0", values: flag, platforms: [...platforms], description: "1 prints every decision, like the /verbose URL." },
   { name: "INSTL_HOME", default: null, values: null, platforms: [...platforms], description: "Directory for the installed files, as an absolute path. The default depends on the platform." },
   { name: "INSTL_BIN_DIR", default: null, values: null, platforms: unix, description: "Directory for the command links, as an absolute path. The default depends on the platform." },
@@ -55,6 +62,11 @@ export interface QueryParameter {
 
 export const queryParameters: QueryParameter[] = [
   { name: "version", default: null, description: "Release tag to install instead of the latest release. INSTL_VERSION overrides it." },
+  {
+    name: "match",
+    default: null,
+    description: "Comma-separated terms that the release file name must all contain, ignoring case, such as musl. Picks one build among several for the same machine. INSTL_MATCH overrides it.",
+  },
 ];
 
 /** The body of GET /api/options: what a tool needs to build and configure install commands. */

@@ -166,14 +166,23 @@ take_field() {
 # asset_size, asset_format, asset_note, and sums_name/sums_url when the
 # release publishes a checksum file.
 choose_asset() {
+	# The terms go into awk -v, which reads backslashes as escapes.
+	case "$INSTL_MATCH" in
+		*[!A-Za-z0-9._+,-]*) die "INSTL_MATCH is not a valid file match: $INSTL_MATCH" \
+			"Use letters, digits and . _ + -, with commas between terms." ;;
+	esac
+	[ -z "$INSTL_MATCH" ] || ui_debug "match: $INSTL_MATCH"
 	LC_ALL=C awk -v mode=select -v os="$host_os" -v arch="$host_arch" -v libc="$host_libc" \
-		-v avx2="$host_avx2" -v repo="${INSTL_SLUG#*/}" \
+		-v avx2="$host_avx2" -v repo="${INSTL_SLUG#*/}" -v want="$INSTL_MATCH" \
 		-v have_unzip="$have_unzip" -v have_xz="$have_xz" -v have_bzip2="$have_bzip2" -v have_zstd="$have_zstd" \
 		-f "$tmp_dir/assets.awk" "$tmp_dir/release.txt" >"$tmp_dir/choice.txt"
 
 	if [ "$INSTL_VERBOSE" = 1 ]; then
 		sort -t '	' -k2,2nr "$tmp_dir/choice.txt" | sed -n 's/^cand	\([^	]*\)	\(.*\)$/\1 \2/p' | while IFS= read -r line; do
 			ui_debug "candidate: $line"
+		done
+		sed -n 's/^skip	[^	]*	\(.*\)$/\1/p' "$tmp_dir/choice.txt" | while IFS= read -r line; do
+			ui_debug "no match: $line"
 		done
 	fi
 
@@ -195,6 +204,11 @@ choose_asset() {
 		if [ "$asset_count" = 0 ]; then
 			die "Release $release_tag of $INSTL_OWNER/$INSTL_REPO has no files attached" \
 				"installer.dev installs prebuilt binaries from release assets."
+		fi
+		if grep -q '^skip	' "$tmp_dir/choice.txt"; then
+			die "No file in release $release_tag for $host_os/$host_arch matches \"$INSTL_MATCH\"" \
+				"Files that fit: $(sed -n 's/^skip	[^	]*	\(.*\)$/\1/p' "$tmp_dir/choice.txt" | head -n 12 | tr '\n' ' ')" \
+				"Every comma-separated term has to appear in the file name."
 		fi
 		die "No file in release $release_tag fits $host_os/$host_arch" \
 			"Published files: $(sed -n 's/^asset	\([^	]*\).*/\1/p' "$tmp_dir/release.txt" | head -n 12 | tr '\n' ' ')" \

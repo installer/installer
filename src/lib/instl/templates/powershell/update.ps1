@@ -1,6 +1,6 @@
 # Update flow: finds every install under $Instl.Home by its receipt and
 # installs the latest release of each. A failure stops only that install.
-# Pinned installs keep their version.
+# Pinned installs keep their version, and every install keeps its file match.
 
 # The owner/repo a receipt came from, with its original case, from the
 # source line ("source=https://installer.dev/Owner/Repo").
@@ -79,6 +79,9 @@ function Invoke-Instl {
         $InstlOwner, $InstlRepo = $install.Repo -split '/', 2
         $InstlSlug = $install.Repo.ToLowerInvariant()
         $InstlVersion = ''
+        # Every install keeps the file match it was installed with.
+        $match = Get-InstlReceipt 'match'
+        $InstlMatch = if ($match.Count -gt 0) { $match[0] } else { '' }
         $Instl.Changed = $false
         New-InstlTemp
         try {

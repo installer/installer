@@ -35,7 +35,7 @@ Release files have no standard names, so the script reads the words in each name
 - **The format has to be something the machine can unpack.** `.tar.gz` is preferred on Linux and macOS, `.zip` on Windows. Bare binaries work too.
 - **Plain builds beat variants.** For the repository `hugo`, `hugo_0.150.0_linux-amd64.tar.gz` wins over `hugo_extended_0.150.0_linux-amd64.tar.gz`. Debug builds, symbol files, packages (`.deb`, `.rpm`, `.msi`, `.pkg`) and signatures are never picked.
 
-When two files score the same, the shorter name wins. Run the [verbose script](/docs/configuration#url-options) to see every candidate and its score.
+When two files score the same, the shorter name wins. Run the [verbose script](/docs/configuration#url-options) to see every candidate and its score. To install another build than the one picked, add [`?match=`](/docs/configuration#pick-a-build) with a word from its name.
 
 ## What the server keeps
 

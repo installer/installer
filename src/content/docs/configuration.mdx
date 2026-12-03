@@ -21,6 +21,7 @@ Every URL works on `installer.dev` and on the short domain `instl.sh`. Both serv
 | `installer.dev/YOUR/REPO/install.ps1` | Installs the latest release on Windows, for PowerShell. |
 | `installer.dev/YOUR/REPO/install.sh/verbose` | Installs and prints every decision. |
 | `?version=TAG` | Installs the release with this tag instead of the latest. |
+| `?match=TERMS` | Installs the file whose name contains every comma-separated term, such as `?match=musl`. See [Pick a build](#pick-a-build). |
 | `un.installer.dev/YOUR/REPO/install.sh` | Removes the install. `installer.dev/YOUR/REPO/install.sh/uninstall` serves the same script. See [Uninstall](/docs/uninstall). |
 | `un.installer.dev/install.sh` | Removes every install and its PATH changes. See [Remove everything](/docs/uninstall#remove-everything). |
 | `update.installer.dev/install.sh` | Updates every install to its latest release. See [Update](/docs/update). |
@@ -36,6 +37,7 @@ The script reads these variables at run time. Environment variables override the
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `INSTL_VERSION` | latest | Release tag to install. Overrides `?version=`. |
+| `INSTL_MATCH` | unset | Terms the file name must contain. Overrides `?match=`. |
 | `INSTL_VERBOSE` | `0` | `1` prints every decision, like the `/verbose` URL. |
 | `INSTL_HOME` | see [Install locations](/docs/install-locations) | Directory for the installed files. Absolute path. |
 | `INSTL_BIN_DIR` | see [Install locations](/docs/install-locations) | Directory for the command links. Linux and macOS only. Absolute path. |
@@ -62,6 +64,18 @@ In PowerShell, set it in the session first:
 ```powershell
 $env:INSTL_VERSION = 'v1.2.3'; irm https://installer.dev/YOUR/REPO/install.ps1 | iex
 ```
+
+## Pick a build
+
+Some releases ship several builds for the same machine, such as a `gnu` and a `musl` build for Linux, or a plain and an `extended` build. The script picks one by itself, as [How a file is picked](/docs/how-it-works#how-a-file-is-picked) describes. To get another one, name a word from its file name:
+
+```sh
+curl -fsSL "https://installer.dev/YOUR/REPO/install.sh?match=musl" | sh
+```
+
+The match ignores case. With several terms, separated by commas, the name must contain all of them: `?match=extended,musl`. Use words that stay the same between releases, never the version. The OS and CPU still have to fit, so a match never installs a build for another machine. When no file that fits contains the terms, the script stops and lists the files that fit.
+
+The receipt records the match, and [Update](/docs/update) keeps it. To return to the automatic pick, run the install command without a match.
 
 ## Exit status
 

@@ -164,6 +164,10 @@ const archive = (tag: string): AssetSpec => ({
   files: { [`tool-${tag}/tool`]: fakeBinary(tag), [`tool-${tag}/README.md`]: "readme" },
 });
 
+/** The gnu and musl builds of a release; the binaries tell them apart. */
+const libcBuilds = (tag: string): AssetSpec[] =>
+  ["gnu", "musl"].map((libc) => ({ name: `tool-${tag}-x86_64-unknown-linux-${libc}.tar.gz`, files: { tool: fakeBinary(`${tag} ${libc}`) } }));
+
 describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generated install script", () => {
   it("installs, links the command and records a receipt", () => {
     publish("v1.0.0", [archive("v1.0.0"), { name: "tool_1.0.0_darwin_arm64.tar.gz", files: { tool: fakeBinary("mac") } }]);
@@ -483,6 +487,40 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(install({ INSTL_FORCE: "1" }).status).toBe(0);
     expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8")).not.toContain("pinned=");
   });
+
+  it("installs the build that a file match names and records the match", () => {
+    publish("v1.0.0", libcBuilds("v1.0.0"));
+    expect(install({}, { match: "musl" }).status).toBe(0);
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0 musl");
+    expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8")).toContain("match=musl\n");
+
+    // Dropping the match is a change, even though the release is the same.
+    expect(install().status).toBe(0);
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0 gnu");
+    expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8")).not.toContain("match=");
+  });
+
+  it("lets INSTL_MATCH override the match of the URL", () => {
+    publish("v1.0.0", libcBuilds("v1.0.0"));
+    expect(install({ INSTL_MATCH: "GNU" }, { match: "musl" }).status).toBe(0);
+    expect(readFileSync(link(), "utf8")).toContain("v1.0.0 gnu");
+  });
+
+  it("stops when no file that fits contains the match", () => {
+    publish("v1.0.0", libcBuilds("v1.0.0"));
+    const result = install({ INSTL_MATCH: "static" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('No file in release v1.0.0 for linux/x86_64 matches "static"');
+    expect(result.stderr).toContain("tool-v1.0.0-x86_64-unknown-linux-gnu.tar.gz");
+    expect(existsSync(appDir())).toBe(false);
+  });
+
+  it("rejects a match that awk would read as an escape", () => {
+    publish("v1.0.0", libcBuilds("v1.0.0"));
+    const result = install({ INSTL_MATCH: "mu\\sl" });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("INSTL_MATCH is not a valid file match");
+  });
 });
 
 describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generated update script", () => {
@@ -520,6 +558,18 @@ describe.skipIf(process.platform !== "linux" || process.arch !== "x64")("generat
     expect(result.stderr).toContain("acme/tool  v1.0.0 · pinned");
     expect(result.stderr).toContain("Done. 1 pinned");
     expect(readFileSync(link(), "utf8")).toContain("v1.0.0");
+  });
+
+  it("keeps the file match of every install", () => {
+    publish("v1.0.0", libcBuilds("v1.0.0"));
+    expect(install({}, { match: "musl" }).status).toBe(0);
+    publish("v2.0.0", libcBuilds("v2.0.0"));
+
+    const result = update({ INSTL_MATCH: "gnu" });
+    expect(result.status).toBe(0);
+    expect(result.stderr).toContain("acme/tool  v1.0.0 → v2.0.0");
+    expect(readFileSync(link(), "utf8")).toContain("v2.0.0 musl");
+    expect(readFileSync(join(appDir(), ".instl-receipt"), "utf8")).toContain("match=musl\n");
   });
 
   it("goes on after a failed install and exits non-zero", () => {
