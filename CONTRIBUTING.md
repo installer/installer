@@ -20,6 +20,8 @@ task dev       # http://localhost:4321
 
 The site runs without a database. `DATABASE_URL` in `.env.local` only feeds the install counts and the stats, and the dev server never counts installs.
 
+A change to `src/lib/stats/schema.ts` needs a migration from `task db:generate -- <name>`. The production deploy applies it, so it must also work with the code that is live before the deploy: add columns and tables first, and drop or rename them in a later pull request.
+
 Test a script subdomain locally through the `Host` header:
 
 ```sh

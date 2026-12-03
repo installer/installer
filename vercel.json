@@ -1,4 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "buildCommand": "pnpm build && if [ \"$VERCEL_ENV\" = production ]; then pnpm drizzle-kit migrate; fi"
 }
