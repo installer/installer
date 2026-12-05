@@ -38,7 +38,7 @@ const ranking = {
 };
 
 /**
- * The OpenAPI 3.1 description of the public API, served at /api/openapi.json.
+ * The OpenAPI 3.1 description of the public API, served at /openapi.json and /api/openapi.json.
  * The legacy /api/v1 routes are left out: new integrations use these.
  */
 export const openApiSpec = {
@@ -121,7 +121,16 @@ export const openApiSpec = {
   },
   components: {
     schemas: {
-      Error: { type: "object", required: ["error"], properties: { error: { type: "string" } } },
+      Error: {
+        type: "object",
+        required: ["error", "code", "hint", "docs"],
+        properties: {
+          error: { type: "string", description: "What went wrong, for a person." },
+          code: { type: "string", enum: ["bad_request", "not_found", "unavailable"], description: "Stable name of the error, for programs." },
+          hint: { type: "string", description: "How to get a working request." },
+          docs: { type: "string", format: "uri", description: "The docs on errors." },
+        },
+      },
       Platform: { type: "string", enum: [...platforms] },
       PlatformCounts: {
         type: "object",

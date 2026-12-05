@@ -1,4 +1,4 @@
-import { isValidOwner, isValidRepo } from "../instl";
+import { isValidOwner, isValidRepo, primaryOrigin } from "../instl";
 
 /** Read-only stats responses: one minute at the CDN, then stale while it refreshes. */
 export const statsCacheControl = "public, max-age=0, s-maxage=60, stale-while-revalidate=600";
@@ -17,8 +17,18 @@ export function json(data: unknown, init: ResponseInit = {}): Response {
   return new Response(JSON.stringify(data, null, 2) + "\n", { ...init, headers });
 }
 
-export function jsonError(status: number, message: string): Response {
-  return json({ error: message }, { status, headers: { "Cache-Control": "no-store" } });
+const errorCodes: Record<number, { code: string; hint: string }> = {
+  400: { code: "bad_request", hint: "Correct the value named in the message and send the request again." },
+  404: { code: "not_found", hint: `Check the path against the API description at ${primaryOrigin}/openapi.json.` },
+  503: { code: "unavailable", hint: "Send the request again later." },
+};
+
+/**
+ * An API error: `error` is the message for a person, `code` is stable for
+ * programs, and `hint` says how to get a working request.
+ */
+export function jsonError(status: keyof typeof errorCodes, message: string): Response {
+  return json({ error: message, ...errorCodes[status], docs: `${primaryOrigin}/docs/api#errors` }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
 /** The validated owner and repo of a route, or undefined. */

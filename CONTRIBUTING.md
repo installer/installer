@@ -37,6 +37,7 @@ curl -H "Host: update.installer.dev" localhost:4321/linux
 - `src/lib/instl/templates/` holds the templates as real `.sh` and `.ps1` files. Most changes to what users see on their terminal happen here.
 - `src/lib/instl/response.ts` builds the script response for both the production function and the dev server.
 - `src/pages/` holds the Astro routes and `src/content/docs/` the documentation at [installer.dev/docs](https://installer.dev/docs).
+- `src/lib/agents.ts` holds what agents read: `/llms.txt`, the Markdown start page and the API catalog. The start page answers `Accept: text/markdown` only on Vercel, through a route in the build output.
 - `test/` mirrors `src/`, and `test/instl/__snapshots__/` holds the generated scripts.
 
 [AGENTS.md](AGENTS.md) has the full architecture notes.

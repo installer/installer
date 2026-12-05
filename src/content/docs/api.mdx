@@ -1,5 +1,5 @@
 ---
-title: API
+title: installer API
 sidebarTitle: Overview
 description: Read install counts and install commands as JSON.
 order: 20
@@ -21,7 +21,7 @@ The API is public and read only. It needs no key and no account.
 
 Each endpoint page has a playground that sends a real request from your browser.
 
-[`/api/openapi.json`](/api/openapi.json) describes every endpoint in OpenAPI 3.1, for client generators and API tools such as Postman or Bruno.
+[`/openapi.json`](/openapi.json) describes every endpoint in OpenAPI 3.1, for client generators, agents and API tools such as Postman or Bruno. `/api/openapi.json` serves the same file, and [`/.well-known/api-catalog`](/.well-known/api-catalog) links to it as an API catalog (RFC 9727).
 
 ## Requests
 
@@ -47,16 +47,23 @@ Each client can send 120 requests per minute. Cache the responses on your side i
 
 ## Errors
 
-An error response has a status code and a message:
+An error response is JSON too, on every path under `/api/`:
 
 ```json
-{ "error": "Not a valid GitHub repository name." }
+{
+  "error": "Not a valid GitHub repository name.",
+  "code": "not_found",
+  "hint": "Check the path against the API description at https://installer.dev/openapi.json.",
+  "docs": "https://installer.dev/docs/api#errors"
+}
 ```
+
+`error` is the message for a person. `code` stays the same for every error of its status, so a program can branch on it: `bad_request`, `not_found` or `unavailable`. `hint` says how to get a working request.
 
 | Status | When |
 | --- | --- |
 | `400` | A query parameter has a value the endpoint does not accept. |
-| `404` | `{owner}` or `{repo}` is a name GitHub would not accept. |
+| `404` | `{owner}` or `{repo}` is a name GitHub would not accept, or the path is no endpoint. |
 | `429` | More than 120 requests in a minute from one client. Wait for the minute to pass. |
 | `503` | The stats database is unreachable. Send the request again later. |
 

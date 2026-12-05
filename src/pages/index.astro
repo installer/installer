@@ -3,6 +3,7 @@ import CommandBuilder from "../components/CommandBuilder";
 import HostList, { type HostRow } from "../components/HostList";
 import Terminal from "../components/Terminal.astro";
 import Base from "../layouts/Base.astro";
+import { softwareSchema } from "../lib/agents";
 
 // One entry per step of the script, paired with the lines it prints in the
 // terminal above. Keep the lines in sync with the demo in Terminal.astro.
@@ -417,6 +418,7 @@ const faqSchema = {
       </div>
     </section>
   </main>
+  <script type="application/ld+json" slot="head" set:html={JSON.stringify(softwareSchema)} />
   <script type="application/ld+json" slot="head" set:html={JSON.stringify(faqSchema)} />
 </Base>
 
