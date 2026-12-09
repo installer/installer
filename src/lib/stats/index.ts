@@ -13,7 +13,7 @@ export {
   getTotal,
   getTrending,
   historyDays,
-  listingThreshold,
+  indexThreshold,
   recentCounts,
   trendingDays,
   windowStart,

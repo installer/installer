@@ -51,7 +51,7 @@ Returns the install counts across every repository of one GitHub user or organiz
 | `platforms` | object | `total` split into `unix`, `linux`, `macos` and `windows`. |
 | `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), like in the repository stats. |
 | `repositories` | number | Repositories of the owner with at least one install. |
-| `top` | array | Up to 50 `{ repository, installs }` entries with at least 10 installs, most installed first. Repositories below 10 installs count in `total` but are not listed. |
+| `top` | array | Up to 50 `{ repository, installs }` entries, most installed first. |
 | `daily` | array | One `{ date, installs }` entry for each of the last 90 days, oldest first. |
 
 ```json
@@ -81,7 +81,7 @@ Returns the install counts across every repository.
 | `platforms` | object | `total` split into `unix`, `linux`, `macos` and `windows`. |
 | `recent` | object | Installs of the last 7 days (`week`) and the last 30 days (`month`), both including today. Each is an object with `installs` and `platforms`. |
 | `repositories` | number | Repositories with at least one install. |
-| `top` | array | Up to 50 `{ repository, installs }` entries with at least 10 installs, most installed first. |
+| `top` | array | Up to 50 `{ repository, installs }` entries, most installed first. |
 | `daily` | array | One `{ date, installs }` entry for each of the last 90 days, oldest first. |
 
 ```json
@@ -104,7 +104,7 @@ Returns the repositories whose installs grew the most in the last 7 days, compar
 
 <ApiPlayground client:visible path="/api/trending" />
 
-A repository needs at least 10 installs in the last 7 days, and more than in the 7 days before. The ranking divides the installs of the last 7 days by the installs of the 7 days before plus 10. The added 10 keeps a jump from 1 to 12 installs below one from 300 to 900.
+A repository needs more installs in the last 7 days than in the 7 days before. The ranking divides the installs of the last 7 days by the installs of the 7 days before plus 10. The added 10 keeps a jump from 1 to 12 installs below one from 300 to 900.
 
 | Field | Type | Meaning |
 | --- | --- | --- |

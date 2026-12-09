@@ -1,5 +1,5 @@
 import { domains, platforms, scriptPlatforms } from "./instl";
-import { historyDays, listingThreshold, trendingDays } from "./stats";
+import { historyDays, trendingDays } from "./stats";
 
 declare const __INSTL_VERSION__: string;
 
@@ -33,7 +33,7 @@ const unavailable = { "503": { description: "The stats database is unreachable. 
 
 const ranking = {
   type: "array",
-  description: `Up to 50 repositories with at least ${listingThreshold} installs, most installed first.`,
+  description: "Up to 50 repositories, most installed first.",
   items: ref("RepositoryInstalls"),
 };
 

@@ -37,13 +37,13 @@ describe.skipIf(!url)("stats against Postgres", () => {
     expect(counts).toEqual([2]);
   });
 
-  it("sums the repositories of one owner and lists only those past the threshold", async () => {
+  it("sums and ranks the repositories of one owner", async () => {
     let stats: Awaited<ReturnType<typeof getOwnerStats>> | undefined;
     await inRollback(async (tx) => {
       await tx.insert(installs).values([
-        { repo: "instl-test/listed", platform: "linux", day: "2199-06-30", count: 12 },
-        { repo: "instl-test/listed", platform: "windows", day: "2199-06-01", count: 3 },
-        { repo: "instl-test/unlisted", platform: "macos", day: "2199-06-29", count: 2 },
+        { repo: "instl-test/large", platform: "linux", day: "2199-06-30", count: 12 },
+        { repo: "instl-test/large", platform: "windows", day: "2199-06-01", count: 3 },
+        { repo: "instl-test/small", platform: "macos", day: "2199-06-29", count: 2 },
         { repo: "instl-testing/other", platform: "linux", day: "2199-06-30", count: 50 },
       ]);
       stats = await getOwnerStats(tx, "Instl-Test", { today });
@@ -54,7 +54,10 @@ describe.skipIf(!url)("stats against Postgres", () => {
       platforms: { unix: 0, linux: 12, macos: 2, windows: 3 },
       recent: { week: { installs: 14 }, month: { installs: 17 } },
       repositories: 2,
-      top: [{ repo: "instl-test/listed", count: 15 }],
+      top: [
+        { repo: "instl-test/large", count: 15 },
+        { repo: "instl-test/small", count: 2 },
+      ],
     });
   });
 
@@ -84,16 +87,18 @@ describe.skipIf(!url)("stats against Postgres", () => {
         // From 1 to 12: a big ratio on few installs, damped below the large one.
         { repo: "instl-test/small", platform: "linux", day: "2199-06-30", count: 12 },
         { repo: "instl-test/small", platform: "linux", day: "2199-06-17", count: 1 },
-        // Shrinking, and below the threshold: neither qualifies.
+        // From 0 to 3: few installs still trend, below both damped ratios.
+        { repo: "instl-test/few", platform: "linux", day: "2199-06-29", count: 3 },
+        // Shrinking: does not qualify.
         { repo: "instl-test/shrinking", platform: "linux", day: "2199-06-29", count: 20 },
         { repo: "instl-test/shrinking", platform: "linux", day: "2199-06-18", count: 40 },
-        { repo: "instl-test/few", platform: "linux", day: "2199-06-29", count: 9 },
       ]);
       trending = await getTrending(tx, { today });
     });
     expect(trending.map(({ repo, count, previous }) => ({ repo, count, previous }))).toEqual([
       { repo: "instl-test/large", count: 900, previous: 300 },
       { repo: "instl-test/small", count: 12, previous: 1 },
+      { repo: "instl-test/few", count: 3, previous: 0 },
     ]);
     expect(trending[0]?.daily).toHaveLength(14);
     expect(trending[0]?.daily[0]?.day).toBe("2199-06-17");

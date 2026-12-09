@@ -12,7 +12,7 @@ function escapeXml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }
 
-/** Static pages, the docs, and every repository past the listing threshold. */
+/** Static pages, the docs, and every repository past the index threshold. */
 export const GET: APIRoute = async () => {
   const docs = await getCollection("docs");
   const paths = ["/", "/stats", ...docs.map((doc) => (doc.id === "index" ? "/docs" : `/docs/${doc.id}`))];

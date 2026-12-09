@@ -13,7 +13,7 @@ usage() {
 		Deletes every install in the local Postgres from compose.yaml and fills it
 		with mock daily counts up to today: repositories that grow, shrink or spike
 		in the last week, owners with several repositories, and a few repositories
-		below the listing threshold. The same --days always gives the same counts.
+		below the index threshold. The same --days always gives the same counts.
 
 		The script only talks to the compose container, never to DATABASE_URL.
 		Start it and apply the migrations first, or run "task db:seed", which does both.
@@ -92,7 +92,7 @@ seed_sql() {
 		insert into installs (repo, platform, day, count)
 		select repo, platform, day, count from counts where count > 0;
 
-		-- Below the listing threshold, like typos and one-off requests in production.
+		-- Below the index threshold, like typos and one-off requests in production.
 		insert into installs (repo, platform, day, count)
 		values
 		  ('installer/dmeo', 'linux', current_date - 3, 2),

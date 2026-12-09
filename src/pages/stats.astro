@@ -5,7 +5,7 @@ import Base from "../layouts/Base.astro";
 import { commandPlatforms, platformNames } from "../lib/instl";
 import { statsCacheControl, statsErrorCacheControl } from "../lib/server/http";
 import { getStatsDatabase } from "../lib/server/stats";
-import { fullCount, getSiteStats, getTrending, groupCounts, historyDays, listingThreshold, platformShade, trendingDays, type SiteStats, type TrendingRepo } from "../lib/stats";
+import { fullCount, getSiteStats, getTrending, groupCounts, historyDays, platformShade, trendingDays, type SiteStats, type TrendingRepo } from "../lib/stats";
 
 export const prerender = false;
 
@@ -14,7 +14,7 @@ let stats: SiteStats | undefined;
 let trending: TrendingRepo[] = [];
 const db = getStatsDatabase();
 if (db) {
-  const [site, trend] = await Promise.allSettled([getSiteStats(db), getTrending(db)]);
+  const [site, trend] = await Promise.allSettled([getSiteStats(db, { topLimit: null }), getTrending(db)]);
   if (site.status === "fulfilled") stats = site.value;
   else console.error("instl: site stats failed", site.reason);
   if (trend.status === "fulfilled") trending = trend.value;
@@ -156,7 +156,7 @@ function formatShare(percent: number): string {
               <div>
                 <h2 id="top" class="text-2xl font-semibold tracking-tight">Most installed</h2>
                 <p class="mt-2 max-w-2xl text-muted">
-                  Repositories appear here after {listingThreshold} installs. The line under each one shows its installs next to the most installed repository.
+                  Every repository with an install appears here. The line under each one shows its installs next to the most installed repository.
                 </p>
               </div>
               {ranking.length > visibleRows && (
@@ -176,7 +176,7 @@ function formatShare(percent: number): string {
 
             {ranking.length === 0 ? (
               <p class="mt-8 max-w-2xl text-muted">
-                No repository has reached {listingThreshold} installs yet.{" "}
+                No repository has been installed yet.{" "}
                 <a href="/" class="text-fg underline decoration-subtle underline-offset-4 hover:decoration-fg">
                   Get the install command for a repository
                 </a>{" "}

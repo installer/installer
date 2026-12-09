@@ -57,11 +57,11 @@ export interface RepoStats {
 }
 
 /**
- * Repositories need this many installs to appear in public listings (the
- * top list and the sitemap). Anyone can request a script for any name, so
- * the threshold keeps typos and spam out of them.
+ * Repositories need this many installs before search engines may index their
+ * page and the sitemap lists it. Anyone can request a script for any name, so
+ * the threshold keeps typos and spam out of search results.
  */
-export const listingThreshold = 10;
+export const indexThreshold = 10;
 
 /** Days covered by the daily series. */
 export const historyDays = 90;
@@ -115,24 +115,23 @@ export function recentCounts(daily: DailyCount[]): RecentCounts {
   return { week: sumDays(daily, 7), month: sumDays(daily, 30) };
 }
 
+/** Repositories by total installs, most installed first, all of them when `limit` is null. */
+function ranking(db: Pick<StatsDatabase, "select">, where: SQL | undefined, limit: number | null) {
+  const repoTotal = sum(installs.count).mapWith(Number);
+  const query = db.select({ repo: installs.repo, count: repoTotal }).from(installs).where(where).groupBy(installs.repo).orderBy(desc(repoTotal), installs.repo);
+  return limit === null ? query : query.limit(limit);
+}
+
 /**
  * Totals, recent counts, ranking and daily series of all installs, or of the
  * repositories that `where` selects.
  */
-async function aggregateStats(db: Pick<StatsDatabase, "select">, where: SQL | undefined, { topLimit, today }: { topLimit: number; today: Date }): Promise<SiteStats> {
+async function aggregateStats(db: Pick<StatsDatabase, "select">, where: SQL | undefined, { topLimit, today }: { topLimit: number | null; today: Date }): Promise<SiteStats> {
   const since = windowStart(historyDays, today);
-  const repoTotal = sum(installs.count).mapWith(Number);
   const [platformRows, repoCount, topRows, dailyRows] = await Promise.all([
     db.select({ platform: installs.platform, count: sum(installs.count) }).from(installs).where(where).groupBy(installs.platform),
     db.select({ value: countDistinct(installs.repo) }).from(installs).where(where),
-    db
-      .select({ repo: installs.repo, count: repoTotal })
-      .from(installs)
-      .where(where)
-      .groupBy(installs.repo)
-      .having(gte(sum(installs.count), listingThreshold))
-      .orderBy(desc(repoTotal), installs.repo)
-      .limit(topLimit),
+    ranking(db, where, topLimit),
     db
       .select({ day: installs.day, platform: installs.platform, count: sum(installs.count) })
       .from(installs)
@@ -151,12 +150,18 @@ async function aggregateStats(db: Pick<StatsDatabase, "select">, where: SQL | un
   };
 }
 
-export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = new Date() } = {}): Promise<SiteStats> {
+interface StatsOptions {
+  /** Repositories in the ranking, or null for all of them. */
+  topLimit?: number | null;
+  today?: Date;
+}
+
+export async function getSiteStats(db: StatsDatabase, { topLimit = 50, today = new Date() }: StatsOptions = {}): Promise<SiteStats> {
   return aggregateStats(db, undefined, { topLimit, today });
 }
 
-/** The stats of every repository of one owner. Its ranking follows the listing threshold, like the site's. */
-export async function getOwnerStats(db: Pick<StatsDatabase, "select">, owner: string, { topLimit = 50, today = new Date() } = {}): Promise<OwnerStats> {
+/** The stats of every repository of one owner. */
+export async function getOwnerStats(db: Pick<StatsDatabase, "select">, owner: string, { topLimit = 50, today = new Date() }: StatsOptions = {}): Promise<OwnerStats> {
   // Owner names hold only letters, digits and hyphens, so the pattern needs no escaping.
   const stats = await aggregateStats(db, like(installs.repo, `${owner.toLowerCase()}/%`), { topLimit, today });
   return { owner: owner.toLowerCase(), ...stats };
@@ -254,9 +259,7 @@ export interface TrendingRepo {
 
 /**
  * Repositories whose installs grew the most in the last `trendingDays` days
- * over the days before them. Only repositories with at least
- * `listingThreshold` installs in the window qualify, which keeps them past
- * the listing threshold too. Growth is the ratio of the window to the damped
+ * over the days before them. Growth is the ratio of the window to the damped
  * previous window.
  */
 export async function getTrending(db: Pick<StatsDatabase, "select">, { limit = 10, today = new Date() } = {}): Promise<TrendingRepo[]> {
@@ -269,7 +272,7 @@ export async function getTrending(db: Pick<StatsDatabase, "select">, { limit = 1
     .from(installs)
     .where(gte(installs.day, previousSince))
     .groupBy(installs.repo)
-    .having(and(sql`${current} >= ${listingThreshold}`, sql`${current} > ${previous}`))
+    .having(sql`${current} > ${previous}`)
     .orderBy(sql`${current}::float / (${previous} + ${trendingDamping}) desc`, desc(current), installs.repo)
     .limit(limit);
   if (ranked.length === 0) return [];
@@ -282,13 +285,13 @@ export async function getTrending(db: Pick<StatsDatabase, "select">, { limit = 1
   return ranked.map((row) => ({ ...row, daily: fillDays(byRepo.get(row.repo) ?? [], 2 * trendingDays, today) }));
 }
 
-/** Repositories for the sitemap: every one past the listing threshold. */
+/** Repositories for the sitemap: every one past the index threshold. */
 export async function getListedRepos(db: StatsDatabase): Promise<string[]> {
   const rows = await db
     .select({ repo: installs.repo })
     .from(installs)
     .groupBy(installs.repo)
-    .having(gte(sum(installs.count), listingThreshold))
+    .having(gte(sum(installs.count), indexThreshold))
     .orderBy(installs.repo);
   return rows.map((row) => row.repo);
 }
